@@ -3,7 +3,7 @@ import {A,toast,sheet} from './ui.js';
 import {put,all,batch,conf} from './store.js';
 const D=['SU','MO','TU','WE','TH','FR','SA'],q=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1'),dd=(s,t)=>s.replace(/-/g,'')+(t?'T'+t.replace(':','')+'00':'');
 const fold=l=>{const o=[];while(l.length>70){o.push(l.slice(0,70));l=' '+l.slice(70)}o.push(l);return o.join('\r\n')};
-export function toIcs(evs){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Günce//TR','CALSCALE:GREGORIAN'];const st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+export function toIcs(evs){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yaprak//TR','CALSCALE:GREGORIAN'];const st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   for(const r of evs){L.push('BEGIN:VEVENT','UID:'+r.id+'@yaprak','DTSTAMP:'+st,'SUMMARY:'+q(r.title));
     if(r.allDay)L.push('DTSTART;VALUE=DATE:'+dd(r.date),'DTEND;VALUE=DATE:'+dd(addD(r.end||r.date,1)));else L.push('DTSTART:'+dd(r.date,r.start),'DTEND:'+dd(r.end||r.date,r.stop||r.start));
     if(r.rep?.f){const f=r.rep;let s='FREQ='+{d:'DAILY',w:'WEEKLY',m:'MONTHLY',mn:'MONTHLY',y:'YEARLY'}[f.f]+(f.i>1?';INTERVAL='+f.i:'');if(f.wd)s+=';BYDAY='+f.wd.map(x=>D[x]).join(',');if(f.f==='mn')s+=';BYDAY='+Math.ceil(pd(r.date).getDate()/7)+D[pd(r.date).getDay()];if(f.count)s+=';COUNT='+f.count;if(f.until)s+=';UNTIL='+dd(f.until,r.allDay?null:'23:59');L.push('RRULE:'+s)}
@@ -21,7 +21,7 @@ export function fromIcs(t){const L=t.replace(/\r?\n[ \t]/g,'').split(/\r?\n/),ou
     if(N==='EXDATE')v.split(',').forEach(z=>{const x=dt(z);x&&e.ex.push(x.d)});
     if(N==='RRULE'){const r=Object.fromEntries(v.split(';').map(x=>x.split('=')));const f={DAILY:'d',WEEKLY:'w',MONTHLY:'m',YEARLY:'y'}[r.FREQ];if(f){e.rep={f,i:+r.INTERVAL||1};if(r.BYDAY){if(f==='w')e.rep.wd=r.BYDAY.split(',').map(x=>D.indexOf(x.slice(-2))).filter(x=>x>=0);else if(f==='m')e.rep.f='mn'}if(r.COUNT)e.rep.count=+r.COUNT;if(r.UNTIL)e.rep.until=dt(r.UNTIL)?.d}}}
   return out}
-A._ics=(evs,n)=>A._save(new Blob([toIcs(evs)],{type:'text/calendar'}),(n||'Günce')+'.ics');
+A._ics=(evs,n)=>A._save(new Blob([toIcs(evs)],{type:'text/calendar'}),(n||'Yaprak')+'.ics');
 A.icsin=()=>{const i=document.createElement('input');i.type='file';i.accept='.ics,text/calendar';i.onchange=async()=>{if(i.files[0])importIcs(await i.files[0].text(),i.files[0].name.replace(/\.ics$/i,''))};i.click()};
 export function importIcs(t,name){const L=fromIcs(t);if(!L.length)return toast('Dosyada etkinlik bulunamadı');const has=new Set(all('event').map(e=>e.uid).filter(Boolean));const N=L.filter(e=>!e.uid||!has.has(e.uid.replace(/@yaprak$/,''))&&!has.has(e.uid));if(!N.length)return toast('Bu etkinlikler zaten var');
   let cal=conf('lastCal','cal:kisisel');batch(()=>{if(N.length>3)cal=put({type:'cal',name:name||'İçe aktarılan',color:'#6741d9'}).id;N.forEach(e=>put({...e,cal}))});toast(`${N.length} etkinlik eklendi`)}
