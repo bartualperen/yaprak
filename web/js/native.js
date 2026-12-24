@@ -1,0 +1,63 @@
+// Android (window.Native) ve Windows (window.Desk) köprüleri; tarayıcıda makul karşılıkları
+import {$,esc,ic,b64,today,addD,addM,plain,ds,money,color} from './util.js';
+import {A,S,toast,render} from './ui.js';
+import {db,get,put,patch,all,conf,setConf,getBlob,merge,addFile} from './store.js';
+import {alerts,days,hol,hijri,halk,moon,doy,isRed,evColor,payAmt,occ,dayRec} from './when.js';
+import {LOGOS} from './logos.js';
+export const And=window.Native||null,Desk=window.Desk||null,Art=!And&&!Desk&&!!window.claude;
+export const place=And?'android':Desk?'windows':'web';
+A._save=async(blob,name)=>{name=name.replace(/[\\/:*?"<>|]/g,'-');try{
+  if(And){And.save(name,blob.type||'application/octet-stream',await b64(blob));return}
+  if(Desk){const p=await Desk.save(name,await blob.arrayBuffer());if(p)toast('Kaydedildi');return}
+  if(Art){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}toast('Bu sürümde dosya indirilemiyor. Windows veya Android uygulamasını kullan.');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}catch(e){console.warn(e);toast('Dosya kaydedilemedi')}};
+A._openWith=async id=>{const b=await getBlob(id),m=db[id];if(And)And.openFile(m.name,m.mime,await b64(b));else if(Desk){const r=await Desk.openFile(m.name,await b.arrayBuffer());if(r)toast(r)}else A._save(b,m.name)};
+A._ext=u=>{if(!/^(https?:|mailto:|tel:)/i.test(u))return;if(And)And.open(u);else if(Desk)Desk.open(u);else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click()}};
+A._shareText=async(t,x)=>{if(And)return And.share(t,x);if(navigator.share&&!Art)try{return await navigator.share({title:t,text:x})}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(x);toast('Metin kopyalandı')}catch{toast('Kopyalanamadı')}};
+A._print=t=>{if(And)return And.print(t||'Not');if(Art)return toast('Yazdırma, Windows ve Android uygulamasında çalışır.');const o=document.title;document.title=t||o;window.print();document.title=o};
+// ---- bildirimler
+let timers=[];
+export function syncAlerts(){const L=alerts(Date.now()-1000);
+  if(And)And.schedule(JSON.stringify(L));else if(Desk)Desk.schedule(L);
+  else{timers.forEach(clearTimeout);timers=L.filter(x=>x.at-Date.now()<864e5).slice(0,60).map(x=>setTimeout(()=>{toast((x.title||'')+(x.body?' · '+x.body:''),'Aç',()=>A.open({dataset:{id:x.rec,k:x.k,s:x.id.split('|')[1]}}));if(!Art&&window.Notification?.permission==='granted')new Notification(x.title,{body:x.body,tag:x.id})},Math.max(0,x.at-Date.now())))}}
+// ---- widget verisi
+const png={};
+async function logoPng(id){if(png[id])return png[id];const l=LOGOS[id];if(!l)return null;const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.fillStyle=l.bg;g.beginPath();g.roundRect(0,0,96,96,26);g.fill();
+  if(l.s){const v=l.vb.split(' ')[2];const s=`<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="${l.vb}" color="${l.fg}">${l.s.replace(/currentColor/g,l.fg)}</svg>`;const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);try{await i.decode();g.drawImage(i,14,14,68,68)}catch{}}
+  else{g.fillStyle=l.fg;g.font=`800 ${l.t.length>2?30:42}px Archivo,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(l.t,48,51)}
+  return png[id]=c.toDataURL('image/png').split(',')[1]}
+export async function widgetData(){const T=today(),a=addD(T,-70),b=addD(T,400),D=days(a,b),o={v:1,at:Date.now(),days:{},hol:{},leaf:{},logos:{},opt:{theme:conf('wTheme','auto'),alpha:conf('wAlpha',100),first:conf('first',1)}};const need=new Set();
+  for(const d in D)o.days[d]=D[d].slice(0,12).map(x=>{const r=x.r,p=x.k==='pay';if(p&&r.logo)need.add(r.logo);return{i:r.id,k:x.k,t:(r.sticker?r.sticker+' ':'')+(r.title||''),c:p?LOGOS[r.logo]?.bg||color(r.color||'#495057'):x.k==='task'?color(r.color||'#0b8a8f'):x.k==='ext'?color(r.color):color(evColor(r)),h:x.t||undefined,e:r.stop&&x.t?r.stop:undefined,d:x.done?1:undefined,s:x.s,l:p?r.logo||undefined:undefined,m:p?money(payAmt(r,x.s),r.cur)||undefined:undefined,n:x.len?1:undefined,a:x.later?1:undefined,w:r.loc||undefined}});
+  for(let i=0,d=a;i<=470;i++,d=addD(d,1)){const h=hol(d);if(h.length)o.hol[d]=[h.map(x=>x[0]).join(' · '),isRed(d)?1:0];if(i>=68&&i<=68+120)o.leaf[d]=[hijri(d),moon(d).name,+moon(d).p.toFixed(3),halk(d),dayRec(d)?.sticker||'']}
+  o.late=all('task').filter(r=>!r.done&&r.date&&r.date<T).slice(0,20).map(r=>({i:r.id,k:'task',t:r.title,c:color(r.color||'#0b8a8f'),h:r.time||undefined,s:r.date}));
+  o.free=all('task').filter(r=>!r.done&&!r.date).slice(0,20).map(r=>({i:r.id,k:'task',t:r.title,c:color(r.color||'#0b8a8f'),s:''}));
+  o.count=all('event').filter(e=>e.count).map(e=>({i:e.id,t:e.title,c:color(evColor(e)),s:occ(e.date,e.rep,T,addD(T,3700),e.ex)[0],k:'event',g:e.sticker||''})).filter(x=>x.s).sort((x,y)=>x.s.localeCompare(y.s)).slice(0,5);
+  o.notes=all('note').filter(n=>!n.lock&&!n.in&&n.kind!=='doc').sort((x,y)=>(y.pin||0)-(x.pin||0)||y.updated-x.updated).slice(0,12).map(n=>({i:n.id,t:n.title||'Adsız not',x:(n.kind==='ink'?'Kalem notu':plain(n.html)).slice(0,600),c:n.color||''}));
+  for(const l of need)o.logos[l]=await logoPng(l);return o}
+export async function pushWidgets(){if(And)And.widgets(JSON.stringify(await widgetData()));if(Desk?.tray){const T=today(),L=(days(T,T)[T]||[]).filter(x=>!x.done);Desk.tray(L.slice(0,8).map(x=>`${x.t?x.t+' ':''}${x.r.title}`))}}
+// bildirimden / widget'tan gelen işlemler
+export function runActions(list){for(const a of list||[]){const r=get(a.id);
+  if(a.op==='done'&&r?.type==='task'){if(!r.done&&(!a.s||r.date===a.s||!r.date))A.tick({dataset:{id:a.id}})}
+  else if(a.op==='paid'&&r?.type==='pay'){if(!r.paid?.[a.s])A.paid({dataset:{id:a.id,s:a.s}})}
+  else if(a.op==='habit'&&r?.type==='habit'){if(!r.log?.[a.s])A.habit({dataset:{id:a.id,d:a.s}})}}}
+export const pullActions=()=>{if(And)try{runActions(JSON.parse(And.pending()||'[]'))}catch(e){console.warn(e)}};
+export function route(r){// {go,id,s,d,text}
+  if(!r)return;if(r.go==='open'&&r.id){const x=get(r.id);if(x)A.open({dataset:{id:r.id,k:x.type,s:r.s||x.date}});return}
+  if(r.go==='day'&&r.d){A.go({dataset:{v:'cal'}});S.sel=S.cur=r.d;if(S.calv==='year')S.calv='month';render();return}
+  if(r.go==='new')return A._quick({kind:r.k,date:r.d});if(r.go==='note')return A.newnote({dataset:{kind:r.k||'text'}});if(r.go==='pair')return A._pair(r.h,r.k);
+  if(r.go==='view')return A.go({dataset:{v:r.v}});
+  if(r.go==='text')return A._shared(r.text,r.title)}
+window.fromNative=(k,v)=>{const j=typeof v==='string'?(()=>{try{return JSON.parse(v)}catch{return v}})():v;
+  if(k==='route')route(j);if(k==='toast')toast(j);if(k==='actions')pullActions();if(k==='resume'){pullActions();document.dispatchEvent(new Event('resume'))}
+  if(k==='cal')takeCal(j);if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http')httpCb[j.id]?.(j);if(k==='file')takeFile(j)};
+// S Pen: havalı eylemler ve kalemin yuvadan çıkması
+function air(k){if(document.querySelector('.ink'))return document.dispatchEvent(new CustomEvent('air',{detail:k}));if(document.querySelector('.page,.ov'))return;if(k==='click'||k==='dbl')A.newnote({dataset:{kind:'ink'}});else if(S.view==='cal'&&/next|prev/.test(k))import('./calendar.js').then(c=>c.step(k==='next'?1:-1))}
+function penOut(out){if(out&&!document.querySelector('.ink,.ov'))toast('Kalem çıkarıldı','Kalem notu aç',()=>A.newnote({dataset:{kind:'ink'}}))}
+async function takeFile(j){try{const b=await(await fetch(j.url)).blob();if(/\.ics$/i.test(j.name)||j.mime==='text/calendar')return (await import('./ics.js')).importIcs(await b.text(),j.name.replace(/\.ics$/i,''));if(/yaprak.*\.json$/i.test(j.name))return (await import('./app.js')).restoreText(await b.text());
+  const n=await(await import('./docs.js')).importFile(new File([b],j.name,{type:j.mime||b.type}));A.note({dataset:{id:n.id}})}catch(e){console.warn(e);toast('Dosya alınamadı')}}
+// ---- telefonun takvimleri (Samsung / Google); yalnız okunur
+export const askCal=()=>{if(And&&conf('devCal',false))And.calendar()};
+function takeCal(j){if(!Array.isArray(j))return;const id='ext:'+conf('dev','tel');const o=db[id];const items=j.slice(0,4000);if(o&&!o.gone&&JSON.stringify(o.items)===JSON.stringify(items))return;put({...(o||{}),id,type:'ext',name:'Telefondaki takvimler',items,gone:undefined,trash:null})}
+// ---- http (Android'de yerel ağ isteği köprüden)
+const httpCb={};let hn=0;
+export const http=(url,buf)=>And?new Promise(async(ok,no)=>{const id=String(++hn);const t=setTimeout(()=>{delete httpCb[id];no(Error('Zaman aşımı'))},120000);httpCb[id]=async r=>{clearTimeout(t);delete httpCb[id];if(r.err)return no(Error(r.err));ok(await(await fetch(r.url)).arrayBuffer())};And.http(id,url,await b64(new Blob([buf])))}):fetch(url,{method:'POST',body:buf,signal:AbortSignal.timeout(120000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()});

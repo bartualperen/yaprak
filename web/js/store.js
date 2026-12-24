@@ -1,0 +1,75 @@
+// Kayıtlar bellekte, IndexedDB'de kalıcı. Eşitleme: kayıt başına son yazan kazanır (updated).
+import {uid} from './util.js';
+export const db={};           // id -> kayıt
+let idb=null;export let version=0;const subs=[];
+export const onChange=f=>subs.push(f);
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const mem=new Map();
+export let persistent=true;
+export async function open(){
+  try{
+    const r=indexedDB.open('yaprak',2);
+    r.onupgradeneeded=()=>{const d=r.result,h=d.objectStoreNames;h.contains('rec')||d.createObjectStore('rec',{keyPath:'id'});h.contains('blob')||d.createObjectStore('blob');h.contains('ver')||d.createObjectStore('ver')};
+    idb=await req(r);idb.onversionchange=()=>idb.close();
+    for(const x of await req(idb.transaction('rec').objectStore('rec').getAll()))db[x.id]=x;
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch(e){persistent=false;console.warn('IndexedDB yok',e)}
+}
+let pend=new Set(),tm=0,writing=Promise.resolve();
+function queue(id){pend.add(id);if(!tm)tm=setTimeout(flush,120)}
+export function flush(){
+  clearTimeout(tm);tm=0;const ids=[...pend];pend=new Set();
+  if(!idb||!ids.length)return writing;
+  const t=idb.transaction('rec','readwrite'),s=t.objectStore('rec');
+  ids.forEach(i=>db[i]?s.put(db[i]):s.delete(i));
+  return writing=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>{ids.forEach(i=>pend.add(i));no(t.error)}}).catch(e=>{document.dispatchEvent(new CustomEvent('saveerror',{detail:e}))});
+}
+let quiet=0;
+const emit=ids=>{version++;if(!quiet)subs.forEach(f=>f(ids))};
+export function batch(f){quiet++;try{f()}finally{quiet--;emit([])}}
+export function put(r){r.id||=uid();r.created||=Date.now();r.updated=Math.max(Date.now(),(db[r.id]?.updated||0)+1);db[r.id]=r;queue(r.id);emit([r.id]);return r}
+export const patch=(id,p)=>db[id]&&put({...db[id],...p});
+export const get=id=>db[id]&&!db[id].gone?db[id]:null;
+let cv=-1,cache={};
+export function all(type){if(cv!==version){cache={};cv=version}return cache[type]||=Object.values(db).filter(r=>r.type===type&&!r.trash&&!r.gone)}
+export const trashed=()=>Object.values(db).filter(r=>r.trash&&!r.gone);
+export const trash=id=>patch(id,{trash:Date.now()});
+export const restore=id=>patch(id,{trash:null});
+export function purge(id){const r=db[id];if(!r)return;for(const f of filesOf(r))if(!Object.values(db).some(o=>o.id!==id&&!o.gone&&filesOf(o).includes(f)))dropFile(f);dropVers(id);put({id,type:r.type,gone:1,created:r.created});for(const c of Object.values(db))if(c.in===id&&!c.gone)purge(c.id)}
+export const gcFile=f=>{if(f&&db[f]&&!Object.values(db).some(o=>!o.gone&&filesOf(o).includes(f)))dropFile(f)};
+export function filesOf(r){const s=new Set(r.files||[]);if(r.file)s.add(r.file);if(r.docx)s.add(r.docx);
+  for(const m of String(r.html||'').matchAll(/data-file="([^"]+)"/g))s.add(m[1]);
+  (r.pages||[]).forEach(p=>{p.pdf&&s.add(p.pdf.file);p.img&&s.add(p.img);(p.o||[]).forEach(o=>o.file&&s.add(o.file))});(r.keep||[]).forEach(f=>s.add(f));return [...s]}
+// ---- dosyalar
+export async function addFile(blob,name){const id='f'+uid();await putBlob(id,blob);put({id,type:'file',name:name||blob.name||'dosya',mime:blob.type||'',size:blob.size});return id}
+export async function putBlob(id,blob){
+  if(!idb){mem.set(id,blob);return}
+  // Bazı WebView sürümlerinde Blob saklamak sorunlu; ArrayBuffer güvenli.
+  const buf=await blob.arrayBuffer();const t=idb.transaction('blob','readwrite');t.objectStore('blob').put({buf,type:blob.type},id);
+  await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>no(t.error||Error('Depolama dolu olabilir'))});
+}
+export async function getBlob(id){if(!idb)return mem.get(id);const r=await req(idb.transaction('blob').objectStore('blob').get(id));return r&&new Blob([r.buf],{type:r.type})}
+export async function blobIds(){return idb?req(idb.transaction('blob').objectStore('blob').getAllKeys()):[...mem.keys()]}
+const urls=new Map();
+export async function fileUrl(id){if(urls.has(id))return urls.get(id);const b=await getBlob(id);if(!b)return '';const u=URL.createObjectURL(b);urls.set(id,u);return u}
+function dropFile(id){if(idb)idb.transaction('blob','readwrite').objectStore('blob').delete(id);mem.delete(id);if(db[id])put({id,type:'file',gone:1})}
+// ---- sürüm geçmişi: yalnız bu cihazda, eşitlenmez
+const mv=new Map();
+export async function getVers(id){return (idb?await req(idb.transaction('ver').objectStore('ver').get(id)):mv.get(id))||[]}
+export async function addVer(id,force){const n=db[id];if(!n||n.lock||n.gone)return;const v={at:n.updated,title:n.title||'',...(n.kind==='ink'?{pages:n.pages}:{html:n.html||''})},L=await getVers(id),p=L.at(-1);
+  if(p&&(p.at===v.at||!force&&v.at-p.at<6e5||JSON.stringify([p.title,p.html,p.pages])===JSON.stringify([v.title,v.html,v.pages])))return;
+  L.push(v);let k=L.length,z=0;while(k>0&&L.length-k<25&&(z+=JSON.stringify(L[k-1]).length)<6e6)k--;const O=L.slice(Math.min(k,L.length-1));if(!idb){mv.set(id,O);return}if(!db[id]||db[id].lock)return;idb.transaction('ver','readwrite').objectStore('ver').put(O,id)}
+export const dropVers=id=>{mv.delete(id);if(idb)idb.transaction('ver','readwrite').objectStore('ver').delete(id)};
+// ---- birleştirme
+const T=new Set(['event','task','pay','note','folder','cal','list','day','habit','file','ext']);
+export function merge(recs){let n=0;const now=Date.now();
+  for(const r of recs){if(!r||typeof r.id!=='string'||!/^[\w:.-]{1,80}$/.test(r.id)||!T.has(r.type)||!(r.updated>0))continue;
+    if(r.updated>now+864e5)r.updated=now;
+    const o=db[r.id];if(!o||r.updated>o.updated){db[r.id]=r;queue(r.id);n++}}
+  if(n)emit([]);return n}
+export const dump=since=>Object.values(db).filter(r=>r.updated>(since||0));
+export async function wipe(){pend.clear();if(idb){const t=idb.transaction(['rec','blob','ver'],'readwrite');t.objectStore('rec').clear();t.objectStore('blob').clear();t.objectStore('ver').clear();await new Promise(r=>t.oncomplete=r)}for(const k in db)delete db[k];emit([])}
+// ---- cihaz ayarları
+const L='yaprak:';
+export const conf=(k,d)=>{try{const v=localStorage.getItem(L+k);return v==null?d:JSON.parse(v)}catch{return d}};
+export const setConf=(k,v)=>{try{localStorage.setItem(L+k,JSON.stringify(v))}catch{}};

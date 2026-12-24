@@ -1,0 +1,11 @@
+# İmza anahtarı: asla depoya girmez
+*.jks
+*.keystore
+imza-parola.txt
+android/javac.*.args
+target/
+node_modules/
+cikti/
+*.apk
+*.idsig
+*.exe
