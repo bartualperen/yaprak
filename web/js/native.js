@@ -22,8 +22,9 @@ export function syncAlerts(){const L=alerts(Date.now()-1000);
   else{timers.forEach(clearTimeout);timers=L.filter(x=>x.at-Date.now()<864e5).slice(0,60).map(x=>setTimeout(()=>{toast((x.title||'')+(x.body?' · '+x.body:''),'Aç',()=>A.open({dataset:{id:x.rec,k:x.k,s:x.id.split('|')[1]}}));if(!Art&&window.Notification?.permission==='granted')new Notification(x.title,{body:x.body,tag:x.id})},Math.max(0,x.at-Date.now())))}}
 // ---- widget verisi
 const png={};
-async function logoPng(id){if(png[id])return png[id];const l=LOGOS[id];if(!l)return null;const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.fillStyle=l.bg;g.beginPath();g.roundRect(0,0,96,96,26);g.fill();
-  if(l.s){const v=l.vb.split(' ')[2];const s=`<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="${l.vb}" color="${l.fg}">${l.s.replace(/currentColor/g,l.fg)}</svg>`;const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);try{await i.decode();g.drawImage(i,14,14,68,68)}catch{}}
+async function logoPng(id){if(png[id])return png[id];const l=LOGOS[id];if(!l)return null;const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.beginPath();g.roundRect(0,0,96,96,26);g.fillStyle=l.f?l.z||'#fff':l.bg;g.fill();
+  if(l.f){const i=new Image();i.src=l.f;try{await i.decode();const w=i.naturalWidth||1,h=i.naturalHeight||1,m=l.p?96:72,k=(l.p?Math.max:Math.min)(m/w,m/h);g.save();g.clip();g.drawImage(i,48-w*k/2,48-h*k/2,w*k,h*k);g.restore();if(!l.z&&!l.p){g.beginPath();g.roundRect(1,1,94,94,25);g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.12)';g.stroke()}}catch{return null}}
+  else if(l.s){const v=l.vb.split(' ')[2];const s=`<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="${l.vb}" color="${l.fg}">${l.s.replace(/currentColor/g,l.fg)}</svg>`;const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);try{await i.decode();g.drawImage(i,14,14,68,68)}catch{}}
   else{g.fillStyle=l.fg;g.font=`800 ${l.t.length>2?30:42}px Archivo,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(l.t,48,51)}
   return png[id]=c.toDataURL('image/png').split(',')[1]}
 export async function widgetData(){const T=today(),a=addD(T,-70),b=addD(T,400),D=days(a,b),o={v:1,at:Date.now(),days:{},hol:{},leaf:{},logos:{},opt:{theme:conf('wTheme','auto'),alpha:conf('wAlpha',100),first:conf('first',1)}};const need=new Set();
@@ -49,14 +50,16 @@ export function route(r){// {go,id,s,d,text}
   if(r.go==='text')return A._shared(r.text,r.title)}
 window.fromNative=(k,v)=>{const j=typeof v==='string'?(()=>{try{return JSON.parse(v)}catch{return v}})():v;
   if(k==='route')route(j);if(k==='toast')toast(j);if(k==='actions')pullActions();if(k==='resume'){pullActions();document.dispatchEvent(new Event('resume'))}
-  if(k==='cal')takeCal(j);if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http')httpCb[j.id]?.(j);if(k==='file')takeFile(j)};
+  if(k==='cal')takeCal(j);if(k==='calno')calNo(j);if(k==='night')document.dispatchEvent(new Event('night'));if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http')httpCb[j.id]?.(j);if(k==='file')takeFile(j)};
 // S Pen: havalı eylemler ve kalemin yuvadan çıkması
 function air(k){if(document.querySelector('.ink'))return document.dispatchEvent(new CustomEvent('air',{detail:k}));if(document.querySelector('.page,.ov'))return;if(k==='click'||k==='dbl')A.newnote({dataset:{kind:'ink'}});else if(S.view==='cal'&&/next|prev/.test(k))import('./calendar.js').then(c=>c.step(k==='next'?1:-1))}
 function penOut(out){if(out&&!document.querySelector('.ink,.ov'))toast('Kalem çıkarıldı','Kalem notu aç',()=>A.newnote({dataset:{kind:'ink'}}))}
-async function takeFile(j){try{const b=await(await fetch(j.url)).blob();if(/\.ics$/i.test(j.name)||j.mime==='text/calendar')return (await import('./ics.js')).importIcs(await b.text(),j.name.replace(/\.ics$/i,''));if(/yaprak.*\.json$/i.test(j.name))return (await import('./app.js')).restoreText(await b.text());
+async function takeFile(j){try{const b=await(await fetch(j.url)).blob();if(/\.ics$/i.test(j.name)||j.mime==='text/calendar')return (await import('./ics.js')).importIcs(await b.text(),j.name.replace(/\.ics$/i,''));if(/(yaprak|g(ü|u\u0308|u)nce).*\.json$/i.test(j.name))return (await import('./app.js')).restoreText(await b.text());
   const n=await(await import('./docs.js')).importFile(new File([b],j.name,{type:j.mime||b.type}));A.note({dataset:{id:n.id}})}catch(e){console.warn(e);toast('Dosya alınamadı')}}
 // ---- telefonun takvimleri (Samsung / Google); yalnız okunur
-export const askCal=()=>{if(And&&conf('devCal',false))And.calendar()};
+export const askCal=()=>{if(And&&conf('devCal',false))And.calendar(false)};
+/* İzin yoksa anahtar kapanır; bir daha kendiliğinden sorulmaz. m: 0 sessiz, 1 reddedildi, 2 kalıcı reddedildi */
+function calNo(m){setConf('devCal',false);const i=document.querySelector('[name=devCal]');if(i)i.checked=false;if(m==1)toast('İzin verilmedi. Telefon takvimi kapalı kaldı.');if(m==2)toast('Takvim izni telefon ayarlarından kapalı','Ayarları aç',()=>And.reqPerm('app'))}
 function takeCal(j){if(!Array.isArray(j))return;const id='ext:'+conf('dev','tel');const o=db[id];const items=j.slice(0,4000);if(o&&!o.gone&&JSON.stringify(o.items)===JSON.stringify(items))return;put({...(o||{}),id,type:'ext',name:'Telefondaki takvimler',items,gone:undefined,trash:null})}
 // ---- http (Android'de yerel ağ isteği köprüden)
 const httpCb={};let hn=0;

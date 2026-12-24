@@ -63,6 +63,8 @@ export function days(from,to){
   ik=key;return idx=o}
 export const dayRec=d=>{const r=db['day:'+d];return r&&!r.gone&&!r.trash?r:null};
 export const payAmt=(r,s)=>r.amounts?.[s]??r.amount;
+/** Kartla d günü yapılan harcama: sıradaki hesap kesimi ve ondan sonraki son ödeme günü */
+export function cardDue(r,d=today()){if(!r.cut||r.stop)return null;const f=d.slice(0,8)+'01';let c=addM(f,0,r.cut);if(c<d)c=addM(f,1,r.cut);const due=occ(r.date,r.rep,addD(c,1),addD(c,75),r.ex)[0];return due?{r,cut:c,due,n:diff(d,due)}:null}
 // ---- uyarılar: bildirim katmanına giden düz liste
 export function alerts(from,span=370,cap=400){
   const A=today(),B=addD(A,span),out=[],H=conf('dayHour','09:00');
@@ -75,6 +77,9 @@ export function alerts(from,span=370,cap=400){
   for(const r of all('pay')){if(r.stop)continue;const al=r.alerts||[1];
     for(const s of occ(r.date,r.rep,A,addD(B,10),r.ex)){if(r.paid?.[s])continue;const am=payAmt(r,s);for(const n of al)push(at(addD(s,-n),conf('payHour','10:00')),{id:`${r.id}|${s}|${n}`,rec:r.id,k:'pay',logo:r.logo,title:r.title,body:[r.kind==='card'?'Kredi kartı son ödeme günü':r.auto?'Otomatik ödeme':'Ödeme günü',n===0?'bugün':n===1?'yarın':n+' gün sonra',am?fmtA(am,r.cur):''].filter(Boolean).join(' · '),style:'normal'})}}
   for(const r of all('habit'))if(r.time)for(let i=0;i<14;i++){const d=addD(A,i);if(r.wd?.length&&!r.wd.includes(dow(d))||r.log?.[d])continue;push(at(d,r.time),{id:`${r.id}|${d}|0`,rec:r.id,k:'habit',title:r.title,body:'Alışkanlık zamanı',style:'light'})}
+  if(conf('sum',false)){const D=days(A,addD(A,20)),W=[['event','etkinlik'],['task','hatırlatıcı'],['pay','ödeme']];
+    for(const d in D){const X=D[d].filter(x=>!x.done&&!x.r.done&&(d>=A));if(!X.length)continue;const c=W.map(([k,t])=>[X.filter(x=>x.k===k||k==='event'&&x.k==='ext').length,t]).filter(x=>x[0]);
+      push(at(d,conf('sumHour','08:00')),{id:`sum|${d}|0`,rec:'',k:'sum',title:'Bugün '+c.map(x=>x.join(' ')).join(', '),body:X.slice(0,6).map(x=>(x.t?x.t+' ':'')+(x.r.title||'Adsız')).join('\n')+(X.length>6?`\n+${X.length-6} kayıt daha`:''),style:'normal'})}}
   return out.sort((a,b)=>a.at-b.at).slice(0,cap)}
 const fmtA=(n,c)=>(c&&c!=='TRY'?({USD:'$',EUR:'€',GBP:'£'}[c]||''):'')+(+n).toLocaleString('tr-TR')+(c&&c!=='TRY'?'':' ₺');
 const rday=s=>`${pd(s).getDate()} ${AY[pd(s).getMonth()]} ${GUN[dow(s)]}`;

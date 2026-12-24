@@ -8,6 +8,7 @@ export const color=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#1e56d6';
 export function logo(id,name,col,cls=''){
   const l=LOGOS[id];
   if(!l){const t=(name||'?').trim().slice(0,2).toLocaleUpperCase('tr');return `<span class="logo ${cls}" style="background:${color(col||'#5b6275')};color:#fff"><b>${esc(t)}</b></span>`}
+  if(l.f)return `<span class="logo ${cls} ${l.p?'fu':''}" title="${esc(l.n)}" style="background:${l.z||'#fff'}"><img src="${l.f}" alt="" draggable="false"></span>`;
   return `<span class="logo ${cls}" title="${esc(l.n)}" style="background:${l.bg};color:${l.fg}">${l.s?`<svg viewBox="${l.vb}" aria-hidden="true">${l.s}</svg>`:`<b>${esc(l.t)}</b>`}</span>`;
 }
 // ---- tarih

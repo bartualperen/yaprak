@@ -1,5 +1,5 @@
 import {$,$$,esc,ic,logo,color,AY,AYK,GUN,GUNK,pd,ds,today,addD,addM,diff,dow,dim,wkStart,weekNo,fmt,rel,left,money,t2m,m2t} from './util.js';
-import {S,A,render,menu,toast,sheet} from './ui.js';
+import {S,A,render,menu,toast,sheet,calm} from './ui.js';
 import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,payAmt} from './when.js';
 import {db,get,patch,put,conf,setConf,all} from './store.js';
 const first=()=>conf('first',1);
@@ -20,14 +20,14 @@ function strips(html){let s='';for(let i=N-1;i>=0;i--)s=`<div class="sp" style="
 function pose(el,p){// p:0..1
   const tot=p*200,lag=Math.sin(Math.min(1,p)*Math.PI)*95;
   el.forEach((s,i)=>{const a=i===0?Math.max(0,tot-lag):lag/(N-1);s.style.transform=`rotateX(${a.toFixed(2)}deg)`;const m=Math.sin(Math.min(1,p)*Math.PI)*.3;s.style.setProperty('--s0',(m*i/N).toFixed(3));s.style.setProperty('--s1',(m*(i+1)/N).toFixed(3))})}
-export function flip(pad,dir,{p=0,done}={}){
-  if(flipping&&!p)return;flipping=true;const d=pad.dataset.leaf,to=addD(d,dir);
+export function flip(pad,dir,{p=0,done,to,ms=620}={}){
+  if(flipping&&!p){pad._w=to;return}flipping=true;const d=pad.dataset.leaf;to??=addD(d,dir);
   const top=$('.top',pad),und=$('.under',pad);
   if(!$('.curl',pad)){und.innerHTML=leafHtml(dir>0?to:d);top.innerHTML=strips(leafHtml(dir>0?d:to));}
-  const el=$$('.sp',top),t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:620*(1-p*.6);
+  const el=$$('.sp',top),t0=performance.now(),D=calm()?1:ms*(1-p*.6);
   const from=dir>0?p:1-p,end=dir>0?1:0;pose(el,from);
   const step=t=>{let k=Math.min(1,Math.max(0,(t-t0)/D));k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;pose(el,from+(end-from)*k);
-    if(k<1&&pad.isConnected)requestAnimationFrame(step);else{flipping=false;pad.dataset.leaf=to;und.innerHTML=top.innerHTML=leafHtml(to);done?.(to)}};requestAnimationFrame(step)}
+    if(k<1&&pad.isConnected)requestAnimationFrame(step);else{flipping=false;pad.dataset.leaf=to;und.innerHTML=top.innerHTML=leafHtml(to);const w=pad._w;pad._w=null;if(w&&w!==to&&pad.isConnected)flip(pad,w>to?1:-1,{to:w,ms:360});else done?.(to)}};requestAnimationFrame(step)}
 export function wireLeaf(pad,onDay){let sy=0,p=0,dir=0,on=false,id;
   const H=()=>pad.clientHeight*.9;
   pad.addEventListener('pointerdown',e=>{if(flipping||e.button)return;on=true;sy=e.clientY;p=0;dir=0;id=e.pointerId});
@@ -45,11 +45,14 @@ export function row(x,o={}){const r=x.r,p=x.k==='pay',dn=x.done;let sub=[];
   if(r.rep?.f)sub.push(ic('repeat','xs'));
   const lead=p?logo(r.logo,r.title,r.color):x.k==='task'?`<button class="ck ${dn?'on':''}" data-a="tick" data-id="${esc(r.id)}" data-s="${x.s}" aria-label="${dn?'Geri al':'Tamamla'}: ${esc(r.title)}" ${x.later?'disabled':''}>${ic('check')}</button>`:`<i class="bar" style="background:${col(x)}"></i>`;
   return `<div class="row ${dn?'done':''}">${lead}<button class="rb" ${itemAttr(x)}><b>${stick(x)}${esc(r.title||'Adsız')}</b><small>${(o.date?[rel(x.s)]:[]).concat(sub).join(' · ')}</small></button>${p?`<span class="am">${money(payAmt(r,x.s),r.cur)}</span>`:''}${r.star?ic('star','gold'):''}</div>`}
+/** Önceki yıllarda aynı gün yazılanlar */
+const past=d=>{let h='';for(let i=1;i<=10;i++){const o=addM(d,-12*i);if(o.slice(5)!==d.slice(5))continue;const r=dayRec(o),t=`<small>${i} yıl önce ${d===today()?'bugün':'aynı gün'}</small>`;if(r&&(r.text||r.sticker))h+=`<button class="dn old" data-a="dayrec" data-d="${o}">${t}${r.sticker?esc(r.sticker)+' ':''}${esc(r.text||'')}</button>`;
+  for(const n of all('note'))if(n.date===o&&!n.lock)h+=`<button class="dn old" data-a="note" data-id="${n.id}">${t}${esc(n.title||'Adsız not')}</button>`}return h};
 export function dayList(d,{head=true}={}){const L=days(d,d)[d]||[],h=hol(d),r=dayRec(d),hb=all('habit').filter(x=>!x.wd?.length||x.wd.includes(dow(d)));
   return `<div class="dl">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div><button class="ib" data-a="dayrec" data-d="${d}" aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
   ${h.map(x=>`<p class="hol ${x[1]===1?'r':''}">${esc(x[0])}${x[1]===.5?', yarım gün':''}</p>`).join('')}
   ${r?.text?`<button class="dn" data-a="dayrec" data-d="${d}">${esc(r.text)}</button>`:''}
-  ${L.length?L.map(x=>row(x)).join(''):`<p class="empty">Bu gün boş.</p>`}
+  ${L.length?L.map(x=>row(x)).join(''):`<p class="empty">Bu gün boş.</p>`}${past(d)}
   ${all('note').filter(n=>n.date===d).map(n=>`<div class="row"><span class="ni">${ic('notebook-pen')}</span><button class="rb" data-a="note" data-id="${n.id}"><b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b><small>Not</small></button></div>`).join('')}
   ${hb.length&&d<=today()?`<div class="hbs">${hb.map(x=>`<button class="hb ${x.log?.[d]?'on':''}" style="--c:${color(x.color)}" data-a="habit" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.log?.[d]}">${x.log?.[d]?ic('check'):''}${esc(x.title)}</button>`).join('')}</div>`:''}</div>`}
 // ---- ay
@@ -88,28 +91,55 @@ function year(y){const D=days(y+'-01-01',y+'-12-31');return `<div class="yg">${A
 function agenda(){const a=S.sel,b=addD(a,90),D=days(a,b);const L=Object.keys(D).concat(Array.from({length:91},(_,i)=>addD(a,i)).filter(d=>!D[d]&&hol(d).length)).sort();return `<div class="agl">${L.length?L.map(d=>`<section><button class="agd ${isRed(d)?'r':''} ${d===today()?'td':''}" data-a="goday" data-d="${d}"><b>${pd(d).getDate()}</b><small>${AYK[pd(d).getMonth()]}<br>${GUNK[dow(d)]}</small></button><div>${hol(d).map(h=>`<p class="hol ${h[1]===1?'r':''}">${esc(h[0])}</p>`).join('')}${(D[d]||[]).map(x=>row(x)).join('')}</div></section>`).join(''):'<p class="empty">Önümüzdeki 90 günde kayıt yok.</p>'}</div>`}
 export const VIEWS=[['month','Ay'],['week','Hafta'],['day','Gün'],['year','Yıl'],['agenda','Ajanda'],['leaf','Yaprak']];
 export function title(){const c=pd(S.cur);if(S.calv==='year')return String(c.getFullYear());if(S.calv==='day'||S.calv==='leaf')return small()?fmt(S.sel,'k')+' '+GUNK[dow(S.sel)]:fmt(S.sel,'yg');if(S.calv==='week'){const s=wkStart(S.sel,first()),e=addD(s,6);return s.slice(0,7)===e.slice(0,7)?`${pd(s).getDate()}–${fmt(e,small()?'k':'y')}`:`${fmt(s,'k')} – ${fmt(e,'k')}`}if(S.calv==='agenda')return 'Ajanda';return `${AY[c.getMonth()]} ${c.getFullYear()}`}
-export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf';
-  const v=S.calv,body=v==='month'?monthGrid(S.cur):v==='week'?timeGrid(Array.from({length:7},(_,i)=>addD(wkStart(S.sel,first()),i))):v==='day'?timeGrid([S.sel]):v==='year'?year(+S.cur.slice(0,4)):v==='agenda'?agenda():
-   `<div class="lv">${leafBox(S.sel,'big')}<div class="lvs">${dayList(S.sel)}</div></div>`;
+const body=()=>{const v=S.calv;return v==='month'?monthGrid(S.cur):v==='week'?timeGrid(Array.from({length:7},(_,i)=>addD(wkStart(S.sel,first()),i))):v==='day'?timeGrid([S.sel]):v==='year'?year(+S.cur.slice(0,4)):v==='agenda'?agenda():
+   `<div class="lv">${leafBox(S.sel,'big')}<div class="lvs">${dayList(S.sel)}</div></div>`};
+const ttl=()=>esc(title())+ic('chevron-down');let shown;
+export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=S.calv,nd=shown&&shown!==S.sel?'nw':'';shown=S.sel;swp=null;
   root.innerHTML=`<div class="cal ${side?'side':''} v-${v}">${side?`<aside class="desk">${leafBox(S.sel)}<div class="dsk">${dayList(S.sel)}</div></aside>`:''}
-  <div class="cm"><div class="cb">${sm?'':`<button class="ib" data-a="side" aria-pressed="${S.side}" title="Yaprağı göster / gizle" aria-label="Yaprağı göster veya gizle">${ic(S.side?'maximize-2':'panel-left')}</button>`}<h1><button data-a="jump">${esc(title())}${ic('chevron-down')}</button></h1><div class="nv"><button class="ib" data-a="step" data-n="-1" aria-label="Önceki">${ic('chevron-left')}</button><button class="btn sm" data-a="today">Bugün</button><button class="ib" data-a="step" data-n="1" aria-label="Sonraki">${ic('chevron-right')}</button></div>
+  <div class="cm"><div class="cb">${sm?'':`<button class="ib" data-a="side" aria-pressed="${S.side}" title="Yaprağı göster / gizle" aria-label="Yaprağı göster veya gizle">${ic(S.side?'maximize-2':'panel-left')}</button>`}<h1><button data-a="jump">${ttl()}</button></h1><div class="nv"><button class="ib" data-a="step" data-n="-1" aria-label="Önceki">${ic('chevron-left')}</button><button class="btn sm" data-a="today">Bugün</button><button class="ib" data-a="step" data-n="1" aria-label="Sonraki">${ic('chevron-right')}</button></div>
   ${sm?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button>`}</div>
-  <div class="cv">${body}</div>${sm&&v==='month'?`<div class="mday">${dayList(S.sel)}</div>`:''}</div></div>`;
-  $$('.pad',root).forEach(p=>wireLeaf(p,d=>{S.sel=d;S.cur=d;render()}));
-  if(v==='month'){fit(root);wireMonth(root)}
+  <div class="cv">${body()}</div>${sm&&v==='month'?`<div class="mday ${nd}">${dayList(S.sel)}</div>`:''}</div></div>`;
+  $$('.pad',root).forEach(p=>wireLeaf(p,d=>{S.sel=d;S.cur=d;render()}));const cv=$('.cv',root);
+  if(v==='month'){fit(root);wireMonth(cv)}
+  if(/month|week|day|year/.test(v))wireSwipe(cv);
   const ts=$('.ts',root);if(ts){ts.scrollTop=S.ts??HH*7.5;ts.onscroll=()=>S.ts=ts.scrollTop;wireTime(root)}}
-export function step(n){const v=S.calv;if(v==='leaf'||(v==='day'&&0)){const p=$('.pad.big');if(p)return flip(p,n,{done:d=>{S.sel=S.cur=d;render()}})}
-  if(v==='month'){S.cur=addM(S.cur.slice(0,8)+'01',n);S.sel=S.cur.slice(0,7)===today().slice(0,7)?today():S.cur}else if(v==='year'){S.cur=addM(S.cur,12*n);S.sel=S.cur}else{S.sel=addD(S.sel,n*(v==='week'?7:v==='agenda'?30:1));S.cur=S.sel}
-  S.slide=n;render();const c=$('.cv>*');if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches)c.animate([{transform:`translateX(${n*46}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'})}
-function wireMonth(root){const g=$('.cv',root);let x0,y0,t0,wt=0;
-  g.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
-  g.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<700)step(dx<0?1:-1)},{passive:true});
-  g.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();const n=Date.now();if(n-wt<350||Math.abs(e.deltaY)<8)return;wt=n;step(e.deltaY>0?1:-1)},{passive:false});
+// ---- geçişler
+const EZ='cubic-bezier(.2,.8,.2,1)',touchy=()=>matchMedia('(pointer:coarse)').matches;
+const nx=n=>{const v=S.calv;let cur=S.cur,sel=S.sel;if(v==='month'){cur=addM(cur.slice(0,8)+'01',n);sel=cur.slice(0,7)===today().slice(0,7)?today():cur}else if(v==='year')sel=cur=addM(cur,12*n);else sel=cur=addD(sel,n*(v==='week'?7:v==='agenda'?30:1));return{cur,sel}};
+/** n yönünde geçiş: eski görünüm yenisinin üstünde kalıp onunla birlikte kayar. fn, S'yi değiştirir. */
+export function swap(n,fn,ax='X'){const old=$('.cv')?.firstElementChild,t=old&&$('.ts',old)?.scrollTop;fn();render();const c=$('.cv'),nw=c?.firstElementChild;if(!n||!old||!nw||calm()||document.visibilityState!=='visible')return;
+  old.classList.add('gho');old.inert=true;c.append(old);if(t)$('.ts',old).scrollTop=t;const far=touchy()&&ax==='X',W=far?c.clientWidth:56,T=x=>`translate${ax}(${x}px)`,o={duration:far?300:230,easing:EZ};
+  nw.animate([{transform:T(n*W),opacity:far?1:0},{transform:'none',opacity:1}],o);old.animate([{transform:'none',opacity:1},{transform:T(-n*W),opacity:far?1:0}],{...o,fill:'forwards'}).onfinish=()=>old.remove()}
+/** dokunulan yerden büyüyerek açılır (yıldan aya, aydan güne) */
+export function grow(el,fn){const r=el?.getBoundingClientRect?.();fn();render();const c=$('.cv'),n=c?.firstElementChild;if(!n||!r?.width||calm())return;const q=c.getBoundingClientRect();n.style.transformOrigin='0 0';n.animate([{transform:`translate(${r.left-q.left}px,${r.top-q.top}px) scale(${r.width/q.width},${r.height/q.height})`,opacity:0},{opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:290,easing:EZ})}
+export function step(n,ax){if(S.calv==='leaf'){const p=$('.pad.big');if(p)return flip(p,n,{done:d=>{S.sel=S.cur=d;render()}})}swap(n,()=>Object.assign(S,nx(n)),ax)}
+/** Ay görünümünde gün seçimi: ızgara yeniden çizilmez, yalnız seçim, liste ve yaprak değişir */
+export function pick(d,focus){const g=$('.cv>.mg:not(.gho)'),c=g&&$(`.dc[data-d="${d}"]`,g);if(S.calv!=='month'||!g)return false;
+  if(!c||d.slice(0,7)!==S.cur.slice(0,7)){swap(d>S.cur?1:-1,()=>{S.sel=S.cur=d});if(focus)$('.cv>.mg:not(.gho) .dc.sel')?.focus();return true}
+  const was=S.sel;S.sel=shown=d;$$('.dc.sel',g).forEach(x=>{x.classList.remove('sel');x.tabIndex=-1});c.classList.add('sel');c.tabIndex=0;if(focus)c.focus();
+  detail(was);if(was!==d&&!calm())$('.nn',c).animate([{transform:'scale(1.22)'},{transform:'none'}],{duration:220,easing:EZ});return true}
+/** seçili günün listesi ve yaprağı */
+function detail(was){const d=S.sel;if(was===d)return;shown=d;const l=$('.mday')||$('.dsk');if(l){l.innerHTML=dayList(d);l.scrollTop=0;if(!calm())l.firstElementChild.animate([{opacity:0,transform:`translate${small()?'Y(8px)':'X(10px)'}`},{opacity:1,transform:'none'}],{duration:190,easing:EZ})}
+  const p=$('.desk .pad');if(p)flip(p,d>was?1:-1,{to:d,ms:430})}
+// Parmakla kaydırma: komşu ay parmağın yanında gelir, bırakınca hızına göre yerine oturur
+let swp=null;
+function wireSwipe(cv){let a=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.isPrimary)return;swp?.();a={x:e.clientX,y:e.clientY,id:e.pointerId,H:[[e.timeStamp,e.clientX]]}});
+  const side=(a,n)=>{if(a.n===n)return;a.nb?.remove();a.n=n;const o=[S.cur,S.sel];a.to=nx(n);Object.assign(S,a.to);const t=document.createElement('template');try{t.innerHTML=body()}finally{[S.cur,S.sel]=o}const b=a.nb=t.content.firstElementChild;b.classList.add('gho');b.inert=true;cv.append(b);if(S.calv==='month')fit0(b);const ts=$('.ts',b);if(ts)ts.scrollTop=S.ts??HH*7.5};
+  const put=(a,x)=>{a.dx=x;a.me.style.transform=`translate3d(${x}px,0,0)`;a.nb.style.transform=`translate3d(${x+a.n*a.W}px,0,0)`};
+  cv.addEventListener('pointermove',e=>{if(!a||e.pointerId!==a.id)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;a.H.push([e.timeStamp,e.clientX]);while(a.H.length>2&&e.timeStamp-a.H[0][0]>90)a.H.shift();
+    if(!a.on){if(Math.hypot(dx,dy)<8)return;if(Math.abs(dx)<Math.abs(dy)*1.1){a=null;return}a.on=1;a.x=e.clientX;a.W=cv.clientWidth;a.me=$(':scope>:not(.gho)',cv);cv.setPointerCapture(a.id);a.me.style.willChange='transform';side(a,dx<0?1:-1);return put(a,0)}
+    const n=dx<0?1:dx>0?-1:a.n;side(a,n);put(a,Math.max(-a.W,Math.min(a.W,dx)))});
+  const up=e=>{if(!a||e.pointerId!==a.id)return;const q=a;a=null;if(!q.on||!cv.isConnected)return;q.me.style.pointerEvents='none';const was=S.sel;const[t0,x0]=q.H[0],[t1,x1]=q.H.at(-1),v=e.timeStamp-t1>70?0:(x1-x0)/Math.max(8,t1-t0),go=e.type==='pointerup'&&(Math.abs(q.dx)>q.W*.38&&v*-q.n>-.15||v*-q.n>.28&&Math.abs(q.dx)>12),end=go?-q.n*q.W:0,ms=calm()?1:Math.max(150,Math.min(320,Math.abs(end-q.dx)/Math.max(Math.abs(v)*.8,.9))),o={duration:ms,easing:'cubic-bezier(.22,.7,.3,1)',fill:'forwards'};
+    if(go){Object.assign(S,q.to);const h=$('.cb h1 button');if(h)h.innerHTML=ttl()}let dn=0;const fin=()=>{if(dn)return;dn=1;swp=null;if(!cv.isConnected)return;A1.cancel();A2.cancel();const[k,x]=go?[q.nb,q.me]:[q.me,q.nb];x.remove();k.classList.remove('gho');k.inert=false;k.style.transform=k.style.willChange=k.style.pointerEvents='';if(go){if(S.calv==='month')ro.observe(k);const ts=$('.ts',k);if(ts){ts.scrollTop=S.ts??HH*7.5;ts.onscroll=()=>S.ts=ts.scrollTop;wireTime(k)}detail(was)}};
+    const A1=q.me.animate([{transform:`translate3d(${q.dx}px,0,0)`},{transform:`translate3d(${end}px,0,0)`}],o),A2=q.nb.animate([{transform:`translate3d(${q.dx+q.n*q.W}px,0,0)`},{transform:`translate3d(${end+q.n*q.W}px,0,0)`}],o);A2.onfinish=fin;swp=fin};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
+function wireMonth(g){let wt=0;
+  g.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();const n=Date.now(),d=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(n-wt<320||Math.abs(d)<8)return;wt=n;step(d>0?1:-1,d===e.deltaY?'Y':'X')},{passive:false});
   g.addEventListener('dragstart',e=>{const b=e.target.closest('[data-id]');if(b){e.dataTransfer.setData('text/plain',JSON.stringify([b.dataset.id,b.dataset.s]));e.dataTransfer.effectAllowed='move'}});
   g.addEventListener('dragover',e=>{const c=e.target.closest('.dc');if(c){e.preventDefault();$$('.dc.over',g).forEach(o=>o!==c&&o.classList.remove('over'));c.classList.add('over')}});
   g.addEventListener('drop',e=>{e.preventDefault();$$('.over',g).forEach(o=>o.classList.remove('over'));const c=e.target.closest('.dc');if(!c)return;try{const [id,s]=JSON.parse(e.dataTransfer.getData('text/plain'));A._move(id,s,c.dataset.d)}catch{}});
   g.addEventListener('dblclick',e=>{const c=e.target.closest('.dc');if(c&&!e.target.closest('.pl'))A.newat({dataset:{d:c.dataset.d}})});
-  g.addEventListener('keydown',e=>{const c=e.target.closest('.dc');if(!c||e.target!==c)return;const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(k){e.preventDefault();e.stopPropagation();S.sel=S.cur=addD(c.dataset.d,k);render();$('.dc.sel')?.focus()}});
+  g.addEventListener('keydown',e=>{const c=e.target.closest('.dc');if(!c||e.target!==c)return;const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(k){e.preventDefault();e.stopPropagation();pick(addD(c.dataset.d,k),1)}});
 }
 function wireTime(root){$$('.tc',root).forEach(c=>{let a=null,g=null;
   c.addEventListener('pointerdown',e=>{if(e.target!==c||e.button||e.pointerType==='touch')return;const y=e.offsetY;a=Math.floor(y/HH*2)*30;g=document.createElement('i');g.className='gh';c.append(g);c.setPointerCapture(e.pointerId);mv(e)});

@@ -1,4 +1,5 @@
 // Lawnicons (Apache-2.0), Arcticons (CC BY-SA 4.0) ve Lucide (ISC) SVG'lerinden logos.js + icons.js üretir.
+// Gerçek logolar tools/logo.js'nin yazdığı logolar.json'dan gelir; orada olmayanlarda çizgi simge kullanılır.
 const fs=require('fs'),[,,DL,NM]=process.argv;
 const inner=(f,vb)=>{const s=fs.readFileSync(f,'utf8');const a=s.match(/<svg([^>]*)>/)[1];const g=k=>(a.match(new RegExp('\\s'+k+'="([^"]*)"'))||[])[1];
  const at=['fill','stroke','stroke-width','stroke-linecap','stroke-linejoin'].map(k=>g(k)?`${k}="${g(k)}"`:'').filter(Boolean).join(' ');
@@ -31,20 +32,27 @@ alternatif|Alternatif Bank|#8c1d40|#fff|-AB
 anadolubank|Anadolubank|#0054a6|#fff|-A
 burgan|Burgan Bank|#0079c1|#fff|-B
 icbc|ICBC Turkey|#c7000b|#fff|icbc
-aktifbank|Aktif Bank / N Kolay|#5b2d8e|#fff|n_kolay
+aktifbank|Aktif Bank|#d5321f|#fff|-A
+nkolay|N Kolay|#0a6ff0|#fff|n_kolay
+atbank|A&T Bank|#00509e|#fff|-A&T
+freedombank|Freedom Bank|#2f8f3a|#fff|-F
+terabank|Tera Bank|#0b1f4b|#fff|-T
+goldenglobal|Golden Global|#aa212f|#fff|-G
 ptt|PttBank|#ffcb05|#16407a|a:ptt_bank
 citibank|Citibank|#003b70|#fff|citibank
 deutsche|Deutsche Bank|#0018a8|#fff|deutsche_bank
 hayatfinans|Hayat Finans|#00a88f|#fff|-H
 tombank|T.O.M. Bank|#20222b|#fff|-TOM
 dunyakatilim|Dünya Katılım|#1d5b8f|#fff|-DK
-getirfinans|getirfinans|#5d3ebc|#ffd300|getir
+getirfinans|getirfinans|#5d3ebc|#ffd300|-g
 colendi|Colendi Bank|#ff4f3f|#fff|-C
 papara|Papara|#111111|#fff|papara
 paycell|Paycell|#ffc900|#10357f|paycell
 tosla|Tosla|#ff2d55|#fff|tosla
 ininal|ininal|#00a0df|#fff|ininal
 param|Param|#e5007e|#fff|param
+iyzico|iyzico|#1e64ff|#fff|-iy
+pokus|Pokus|#4a1fb8|#fff|-P
 midas|Midas|#1a1a1a|#fff|a:midas`;
 const S=`netflix|Netflix|#e50914|#fff|netflix
 spotify|Spotify|#1db954|#fff|spotify
@@ -103,8 +111,8 @@ yemeksepeti|Yemeksepeti|#ea004b|#fff|yemeksepeti
 getir|getir|#5d3ebc|#ffd300|getir
 sahibinden|sahibinden|#ffd200|#111|sahibinden
 udemy|Udemy|#8710d8|#fff|udemy`;
-const out={};for(const [k,t] of [['bank',B],['sub',S]])for(const l of t.split('\n')){const[id,n,bg,fg,src]=l.split('|');const o={n,bg,fg,k};
- if(src[0]=='-')o.t=src.slice(1);else{const r=src.startsWith('a:')?inner(DL+'/arc/'+src.slice(2)+'.svg','0 0 48 48'):inner(DL+'/law/svgs/'+src+'.svg','0 0 192 192');o.vb=r.vb;o.s=r.b;if(src.startsWith('a:'))o.s='<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+o.s.replace(/<defs>.*?<\/defs>/g,'').replace(/ (class|id)="[^"]*"/g,'')+'</g>'}
+const G=JSON.parse(fs.readFileSync(__dirname+'/logolar.json','utf8')),out={};for(const [k,t] of [['bank',B],['sub',S]])for(const l of t.split('\n')){const[id,n,bg,fg,src]=l.split('|');const o={n,bg,...(G[id]?.f?{}:{fg}),k,...G[id]};
+ if(o.f);else if(src[0]=='-')o.t=src.slice(1);else{const r=src.startsWith('a:')?inner(DL+'/arc/'+src.slice(2)+'.svg','0 0 48 48'):inner(DL+'/law/svgs/'+src+'.svg','0 0 192 192');o.vb=r.vb;o.s=r.b;if(src.startsWith('a:'))o.s='<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+o.s.replace(/<defs>.*?<\/defs>/g,'').replace(/ (class|id)="[^"]*"/g,'')+'</g>'}
  out[id]=o}
 fs.writeFileSync('web/js/logos.js','// Üretilmiş dosya: tools/gen.js\nexport const LOGOS='+JSON.stringify(out).replace(/},"/g,'},\n"')+';\n');
 const I='columns-2 scan-line signature text-select replace text-cursor-input list-tree history indent-increase indent-decrease heading-3 separator-horizontal code rotate-cw rotate-ccw camera file-type files align-left align-center align-right align-justify chevron-up square-dashed file-output book-copy layout-template info check-check calendar-days calendar bell notebook-pen credit-card repeat flame settings search plus chevron-left chevron-right chevron-down x check star pin trash-2 pencil eraser highlighter lasso type image mic paperclip file-text file-spreadsheet file presentation folder lock lock-open share-2 download upload copy undo-2 redo-2 map-pin link clock sun moon menu ellipsis-vertical list bold italic underline strikethrough heading-1 heading-2 list-ordered list-checks quote palette smile zoom-in zoom-out hand minus square circle arrow-up-right pen-line printer refresh-cw smartphone monitor wallet timer tag layout-grid rows-3 panel-left maximize-2 square-play pause play external-link archive-restore sparkles table align-left hourglass file-plus-2 eye save qr-code info'.split(' ');

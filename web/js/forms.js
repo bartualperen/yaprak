@@ -1,5 +1,5 @@
 import {$,$$,esc,ic,logo,color,pd,ds,today,addD,addM,diff,dow,fmt,rel,money,num,t2m,m2t,CUR,norm,GUNK,GUN} from './util.js';
-import {S,A,render,sheet,toast,ask,askText,choose,menu,swatches,seg,val,sw,COLORS} from './ui.js';
+import {S,A,render,sheet,toast,ask,askText,choose,menu,swatches,seg,val,sw,COLORS,calm} from './ui.js';
 import {db,get,put,patch,all,trash,restore,purge,addFile,conf,setConf,batch} from './store.js';
 import {parse,repText,next,occ,hol,dayRec,payAmt} from './when.js';
 import {LOGOS} from './logos.js';
@@ -88,7 +88,7 @@ export function eventForm(r,s){const e=!!r.id,d=s||r.date,len=diff(r.date,r.end|
     const n={type:'event',title,date,end,allDay,start,stop,cal:val(el,'cal'),color:val(el,'color')||null,sticker:val(el,'sticker'),rep,alerts:val(el,'alerts').map(Number),style:val(el,'style'),loc:val(el,'loc'),url:val(el,'url'),desc:val(el,'desc'),count:val(el,'count'),files};
     setConf('lastCal',n.cal);if(!e){put(n);el.close();return toast('Etkinlik kaydedildi')}
     const sc=await scope('değiştir',r,d);if(!sc)return;if(sc==='all'&&!r.rep?.f)put({...r,...n});else applyScope(sc,r,d,n);el.close();toast('Etkinlik güncellendi')}}
-function extView(x){const r=x.r;sheet(r.title||'Etkinlik',`<p class="big">${fmt(r.date,'g')}${r.end&&r.end!==r.date?' – '+fmt(r.end,'g'):''}${r.start?', '+r.start+(r.stop?'–'+r.stop:''):''}</p>${r.loc?`<p>${ic('map-pin')} ${esc(r.loc)}</p>`:''}${r.desc?`<p class="pre">${esc(r.desc)}</p>`:''}<p class="hint">${esc(r.src||'Telefon')} takviminden geliyor. Değiştirmek için o takvimin uygulamasını kullan.</p>`,{foot:`<button class="btn" data-x>Kapat</button><button class="btn pri" data-cp>Yaprak'a kopyala</button>`}).querySelector('[data-cp]').onclick=e=>{e.target.closest('.ov').close();eventForm({type:'event',title:r.title,date:r.date,end:r.end||r.date,allDay:!r.start,start:r.start,stop:r.stop,loc:r.loc,desc:r.desc,cal:conf('lastCal','cal:kisisel'),alerts:[10]})}}
+function extView(x){const r=x.r;sheet(r.title||'Etkinlik',`<p class="big">${fmt(r.date,'g')}${r.end&&r.end!==r.date?' – '+fmt(r.end,'g'):''}${r.start?', '+r.start+(r.stop?'–'+r.stop:''):''}</p>${r.loc?`<p>${ic('map-pin')} ${esc(r.loc)}</p>`:''}${r.desc?`<p class="pre">${esc(r.desc)}</p>`:''}<p class="hint">${esc(r.src||'Telefon')} takviminden geliyor. Değiştirmek için o takvimin uygulamasını kullan.</p>`,{foot:`<button class="btn" data-x>Kapat</button><button class="btn pri" data-cp>Günce’ye kopyala</button>`}).querySelector('[data-cp]').onclick=e=>{e.target.closest('.ov').close();eventForm({type:'event',title:r.title,date:r.date,end:r.end||r.date,allDay:!r.start,start:r.start,stop:r.stop,loc:r.loc,desc:r.desc,cal:conf('lastCal','cal:kisisel'),alerts:[10]})}}
 // ---- hatırlatıcı
 export function taskForm(r){const e=!!r.id,files=[...(r.files||[])],items=structuredClone(r.items||[]);
   const el=sheet(e?'Hatırlatıcı':'Yeni hatırlatıcı',`${T(r.title,'Ne hatırlatılsın?')}
@@ -117,16 +117,17 @@ export function tick(id){const r=get(id);if(!r)return;const old=structuredClone(
   if(r.rep?.f&&r.date){let n=next(r.date,r.rep,r.date>today()?r.date:addD(today(),-1)>r.date?addD(today(),-1):r.date);const c=r.rep.count?{...r.rep,count:r.rep.count-occ(r.date,r.rep,r.date,n?addD(n,-1):'2999-12-31').length}:r.rep;
     if(n&&(c.count==null||c.count>0)){patch(id,{date:n,rep:c,snooze:null,log:[...(r.log||[]),r.date].slice(-400),items:(r.items||[]).map(i=>({...i,d:0}))});return toast(`Tamamlandı. Sıradaki: ${fmt(n,'g')}`,'Geri al',()=>put(old))}}
   patch(id,{done:Date.now(),snooze:null});toast('Tamamlandı','Geri al',()=>put(old))}
-A.tick=el=>tick(el.dataset.id);
+A.tick=el=>{const c=el.closest?.('.ck'),r=get(el.dataset.id);if(c&&r&&!r.done){c.classList.add('on','pop');c.closest('.row')?.classList.add('done');render._hold?.(300);try{navigator.vibrate?.(8)}catch{}}tick(el.dataset.id)};
 // ---- ödeme
 export const PK=[['card','Kredi kartı'],['sub','Abonelik'],['bill','Fatura'],['loan','Taksit']];
 export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'';const g=s||r.date||today();
-  const el=sheet(e?'Ödeme':'Yeni ödeme',`${seg('kind',k,PK)}<div class="lgs"><input type="search" id="lgq" placeholder="Banka veya servis ara" aria-label="Banka veya servis ara"><div class="lgg"></div></div>
+  const el=sheet(e?'Ödeme':'Yeni ödeme',`${seg('kind',k,PK)}<div class="lw" hidden></div><div class="lgs"><input type="search" id="lgq" placeholder="Banka veya servis ara" aria-label="Banka veya servis ara"><div class="lgg"></div></div>
   <label class="f"><span>Ad</span><input name="title" value="${esc(r.title||'')}" placeholder="Örneğin Bonus" autocomplete="off"></label>
   <div class="dt2"><label class="f"><span class="aml">Tutar</span><span class="io"><input name="amount" inputmode="decimal" value="${r.id?esc(String(payAmt(r,g)??'').replace('.',',')):r.amount??''}" placeholder="0,00"><select name="cur" aria-label="Para birimi">${Object.keys(CUR).map(c=>`<option ${c===(r.cur||'TRY')?'selected':''}>${c}</option>`).join('')}</select></span></label>
   <label class="f"><span class="dl2">İlk ödeme</span><input type="date" name="date" value="${e?r.date:g}"></label></div>
   <p class="hint ah"></p>
   <div class="f pr"><span>Sıklık</span>${seg('pf',r.rep?(r.rep.f==='m'&&r.rep.i===3?'q':r.rep.f):'m',[['w','Haftalık'],['m','Aylık'],['q','3 aylık'],['y','Yıllık'],['','Tek sefer']])}</div>
+  <label class="f cc"><span>Hesap kesim günü</span><input type="number" name="cut" min="1" max="31" inputmode="numeric" value="${r.cut||''}" placeholder="Ayın kaçı? İstersen boş bırak"></label>
   <label class="f lc"><span>Taksit sayısı</span><input type="number" name="count" min="1" max="360" value="${r.rep?.count||''}" placeholder="12"></label>
   <div class="f"><span>Hatırlat</span>${chips('alerts',[[0,'Aynı gün'],[1,'1 gün önce'],[3,'3 gün önce'],[7,'1 hafta önce']],r.alerts||[1])}</div>
   <label class="f"><span>Not</span><textarea name="notes" rows="2">${esc(r.notes||'')}</textarea></label>${sw('auto',r.auto,'Otomatik ödeme talimatı var')}
@@ -134,16 +135,18 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`${e&&s?`<button class="btn" data-pd>${r.paid?.[s]?'Ödenmedi yap':ic('check')+'Ödendi'}</button>`:'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});
   const draw=()=>{k=val(el,'kind');const q=norm($('#lgq',el).value),want=k==='sub'||k==='bill'?'sub':'bank';const L=Object.entries(LOGOS).filter(([i,l])=>q?norm(l.n).includes(q):l.k===want||i===lg);
     $('.lgg',el).innerHTML=L.map(([i,l])=>`<button type="button" data-lg="${i}" class="${i===lg?'on':''}" aria-pressed="${i===lg}">${logo(i)}<small>${esc(l.n)}</small></button>`).join('')||'<p class="hint">Listede yok. Adını yazman yeterli, baş harflerinden bir simge yapılır.</p>';
-    $('.lc',el).hidden=k!=='loan';$('.dl2',el).textContent=k==='card'?'Son ödeme günü':'İlk ödeme';$('.aml',el).textContent=k==='card'?'Ekstre tutarı':'Tutar';$('.pr',el).hidden=k==='card'||k==='loan';
+    $('.lc',el).hidden=k!=='loan';$('.cc',el).hidden=k!=='card';$('.dl2',el).textContent=k==='card'?'Son ödeme günü':'İlk ödeme';$('.aml',el).textContent=k==='card'?'Ekstre tutarı':'Tutar';$('.pr',el).hidden=k==='card'||k==='loan';
     $('.ah',el).textContent=k==='card'?`${e&&s?fmt(s)+' ödemesinin tutarı. ':''}Tutar her ay değişir; boş bırakıp ekstre gelince yazabilirsin. Kart numarası gerekmez.`:''};
-  draw();$('#lgq',el).oninput=draw;$$('[name=kind]',el).forEach(i=>i.onchange=draw);
-  $('.lgg',el).onclick=x=>{const b=x.target.closest('[data-lg]');if(!b)return;const o=LOGOS[lg]?.n;lg=b.dataset.lg;const t=$('[name=title]',el);if(!t.value||t.value===o)t.value=LOGOS[lg].n;el.dirty=true;draw()};
+  // Seçilen bankanın tam logosu, kart gibi
+  const wide=an=>{const l=LOGOS[lg],b=$('.lw',el);b.hidden=!l?.w;if(l?.w){b.innerHTML=`<img src="${l.w}" alt="${esc(l.n)}" style="aspect-ratio:${l.r}">`;if(an&&!calm())b.firstChild.animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}};
+  draw();wide();$('#lgq',el).oninput=draw;$$('[name=kind]',el).forEach(i=>i.onchange=draw);
+  $('.lgg',el).onclick=x=>{const b=x.target.closest('[data-lg]');if(!b)return;const o=LOGOS[lg]?.n;lg=b.dataset.lg;const t=$('[name=title]',el);if(!t.value||t.value===o)t.value=LOGOS[lg].n;el.dirty=true;$$('[data-lg]',el).forEach(q=>{q.classList.toggle('on',q===b);q.setAttribute('aria-pressed',q===b)});wide(1)};
   const mm=$('[data-mm]',el);if(mm)mm.onclick=()=>menu(mm,[{t:r.stop?'Yeniden başlat':'Durdur (iptal ettim)',icon:r.stop?'play':'pause',f(){patch(r.id,{stop:r.stop?null:today()});el.close()}},{t:'Sil',icon:'trash-2',danger:1,async f(){if(await delRec(r,g))el.close()}}]);
   const pb=$('[data-pd]',el);if(pb)pb.onclick=()=>{save(true);paid(r.id,s)};
   const save=silent=>{let title=val(el,'title')||LOGOS[lg]?.n;if(!title){toast('Banka seç veya bir ad yaz');$('[name=title]',el).focus();return}
     const kind=val(el,'kind'),pf=val(el,'pf'),cn=+val(el,'count')||0,date=val(el,'date')||g,amount=num(val(el,'amount'));
     const rep=kind==='card'?{f:'m',i:1}:kind==='loan'?{f:'m',i:1,...(cn?{count:cn}:{})}:pf===''?null:pf==='q'?{f:'m',i:3}:{f:pf||'m',i:1};
-    const n={type:'pay',kind,logo:lg,title,cur:val(el,'cur'),date,rep,alerts:val(el,'alerts').map(Number),notes:val(el,'notes'),auto:val(el,'auto')};
+    const n={type:'pay',kind,logo:lg,title,cur:val(el,'cur'),date,rep,alerts:val(el,'alerts').map(Number),notes:val(el,'notes'),auto:val(el,'auto'),cut:kind==='card'?Math.min(31,Math.max(0,Math.round(+val(el,'cut'))||0))||null:null};
     if(e&&kind==='card'&&s){n.amounts={...(r.amounts||{}),[s]:amount};n.amount=null}else n.amount=amount;
     if(!e&&kind==='card'){n.amounts={[date]:amount};n.amount=null}
     put({...(get(r.id)||r),...n});el.close();if(!silent)toast(e?'Ödeme güncellendi':'Ödeme takvime eklendi')};
