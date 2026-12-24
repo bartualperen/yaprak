@@ -127,7 +127,7 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
   <label class="f"><span class="dl2">İlk ödeme</span><input type="date" name="date" value="${e?r.date:g}"></label></div>
   <p class="hint ah"></p>
   <div class="f pr"><span>Sıklık</span>${seg('pf',r.rep?(r.rep.f==='m'&&r.rep.i===3?'q':r.rep.f):'m',[['w','Haftalık'],['m','Aylık'],['q','3 aylık'],['y','Yıllık'],['','Tek sefer']])}</div>
-  <label class="f cc"><span>Hesap kesim günü</span><input type="number" name="cut" min="1" max="31" inputmode="numeric" value="${r.cut||''}" placeholder="Ayın kaçı? İstersen boş bırak"></label>
+  <label class="f kes"><span>Hesap kesim günü</span><input type="number" name="cut" min="1" max="31" inputmode="numeric" value="${r.cut||''}" placeholder="Ayın kaçı? İstersen boş bırak"></label>
   <label class="f lc"><span>Taksit sayısı</span><input type="number" name="count" min="1" max="360" value="${r.rep?.count||''}" placeholder="12"></label>
   <div class="f"><span>Hatırlat</span>${chips('alerts',[[0,'Aynı gün'],[1,'1 gün önce'],[3,'3 gün önce'],[7,'1 hafta önce']],r.alerts||[1])}</div>
   <label class="f"><span>Not</span><textarea name="notes" rows="2">${esc(r.notes||'')}</textarea></label>${sw('auto',r.auto,'Otomatik ödeme talimatı var')}
@@ -135,7 +135,7 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`${e&&s?`<button class="btn" data-pd>${r.paid?.[s]?'Ödenmedi yap':ic('check')+'Ödendi'}</button>`:'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});
   const draw=()=>{k=val(el,'kind');const q=norm($('#lgq',el).value),want=k==='sub'||k==='bill'?'sub':'bank';const L=Object.entries(LOGOS).filter(([i,l])=>q?norm(l.n).includes(q):l.k===want||i===lg);
     $('.lgg',el).innerHTML=L.map(([i,l])=>`<button type="button" data-lg="${i}" class="${i===lg?'on':''}" aria-pressed="${i===lg}">${logo(i)}<small>${esc(l.n)}</small></button>`).join('')||'<p class="hint">Listede yok. Adını yazman yeterli, baş harflerinden bir simge yapılır.</p>';
-    $('.lc',el).hidden=k!=='loan';$('.cc',el).hidden=k!=='card';$('.dl2',el).textContent=k==='card'?'Son ödeme günü':'İlk ödeme';$('.aml',el).textContent=k==='card'?'Ekstre tutarı':'Tutar';$('.pr',el).hidden=k==='card'||k==='loan';
+    $('.lc',el).hidden=k!=='loan';$('.kes',el).hidden=k!=='card';$('.dl2',el).textContent=k==='card'?'Son ödeme günü':'İlk ödeme';$('.aml',el).textContent=k==='card'?'Ekstre tutarı':'Tutar';$('.pr',el).hidden=k==='card'||k==='loan';
     $('.ah',el).textContent=k==='card'?`${e&&s?fmt(s)+' ödemesinin tutarı. ':''}Tutar her ay değişir; boş bırakıp ekstre gelince yazabilirsin. Kart numarası gerekmez.`:''};
   // Seçilen bankanın tam logosu, kart gibi
   const wide=an=>{const l=LOGOS[lg],b=$('.lw',el);b.hidden=!l?.w;if(l?.w){b.innerHTML=`<img src="${l.w}" alt="${esc(l.n)}" style="aspect-ratio:${l.r}">`;if(an&&!calm())b.firstChild.animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}};
