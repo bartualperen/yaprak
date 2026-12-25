@@ -50,4 +50,14 @@ public class WTest{static final String S=System.getProperty("user.dir")+"/../";C
   final String[] r=new String[1];a.geoO="https://yaprak.app";a.geo=new android.webkit.GeolocationPermissions.Callback(){public void invoke(String o,boolean ok,boolean s){r[0]=o+ok;}};a.onRequestPermissionsResult(10,new String[]{"a","b"},new int[]{-1,0});assertEquals("yaklaşık konum da yeter","https://yaprak.apptrue",r[0]);
   assertEquals(1,Draw.less(new JSONArray("[{\"k\":\"lesson\"},{\"k\":\"task\"}]")).length());b.theme2(true,true);shadowOf(Looper.getMainLooper()).idle();
   long n=System.currentTimeMillis();String t=Data.today();NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);Alarms.replace(c,new JSONArray().put(al("l|"+t+"|10","lesson","normal",n-1000)).put(al("e|"+t+"|0","exam","normal",n-900)).put(al("s|"+t+"|0","study","normal",n-800)).put(al("d|"+t+"|0","doc","normal",n-700)).toString());assertEquals(4,nm.getActiveNotifications().length);Set<String> z=new HashSet<String>();for(android.service.notification.StatusBarNotification s:nm.getActiveNotifications())z.add(s.getNotification().extras.getString("android.subText"));assertTrue(z.toString(),z.containsAll(Arrays.asList("Ders","Sınav","Çalışma","Belge")));k.pause().destroy();}
+
+ @Test public void syncRequestFailure()throws Exception{
+  MainActivity.Bridge bridge=new MainActivity().new Bridge();
+  // Geçersiz veri bağlantı kurulmadan hata döndürmeli.
+  JSONObject bad=bridge.syncRequest("1","http://127.0.0.1/y","A");
+  assertEquals("1",bad.getString("id"));
+  assertTrue(bad.has("err"));assertFalse(bad.has("url"));
+  JSONObject address=bridge.syncRequest("2","invalid","");
+  assertEquals("2",address.getString("id"));assertTrue(address.has("err"));
+ }
 }

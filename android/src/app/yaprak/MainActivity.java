@@ -89,7 +89,32 @@ public class MainActivity extends Activity{
   /** ask: anahtar elle açıldı. Kendiliğinden yenilemede izin penceresi açılmaz. */
   @JavascriptInterface public void calendar(final boolean ask){runOnUiThread(new Runnable(){public void run(){if(checkSelfPermission(Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED)cal();else if(ask)requestPermissions(new String[]{Manifest.permission.READ_CALENDAR},4);else send("calno","0");}});}
   @JavascriptInterface public void pinWidget(final String k){runOnUiThread(new Runnable(){public void run(){Class<?> c=k.equals("month")?WMonth.class:k.equals("leaf")?WLeaf.class:k.equals("agenda")?WAgenda.class:k.equals("pay")?WPay.class:k.equals("note")?WNote.class:WQuick.class;AppWidgetManager m=AppWidgetManager.getInstance(MainActivity.this);if(!m.isRequestPinAppWidgetSupported()||!m.requestPinAppWidget(new ComponentName(MainActivity.this,c),null,null))send("toast",JSONObject.quote("Ana ekrana uzun basıp Widget’lar bölümünden ekleyebilirsin"));}});}
-  @JavascriptInterface public void http(final String id,final String url,final String b){io.execute(new Runnable(){public void run(){JSONObject r=new JSONObject();try{r.put("id",id);try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(3500);c.setReadTimeout(90000);c.setRequestMethod("POST");c.setDoOutput(true);byte[] d=Base64.decode(b,0);c.setFixedLengthStreamingMode(d.length);OutputStream o=c.getOutputStream();o.write(d);o.close();if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());File f=temp();FileOutputStream t=new FileOutputStream(f);InputStream i=c.getInputStream();copy(i,t);t.close();i.close();r.put("url",put(f));}catch(IOException e){r.put("err",String.valueOf(e.getMessage()));}}catch(JSONException e){}send("http",r.toString());}});}
+  @JavascriptInterface public void http(final String id,final String url,final String b){
+   try{io.execute(new Runnable(){public void run(){send("http",syncRequest(id,url,b).toString());}});}
+   catch(RejectedExecutionException e){Log.d("Yaprak","Eşitleme sırasında ekran kapandı");}
+  }
+  JSONObject syncRequest(String id,String url,String b){
+   JSONObject r=new JSONObject();HttpURLConnection c=null;File f=null;
+   try{
+    r.put("id",id);
+    c=(HttpURLConnection)new URL(url).openConnection();
+    c.setConnectTimeout(3500);c.setReadTimeout(90000);c.setRequestMethod("POST");c.setDoOutput(true);
+    byte[] d=Base64.decode(b,0);c.setFixedLengthStreamingMode(d.length);
+    try(OutputStream o=c.getOutputStream()){o.write(d);}
+    int status=c.getResponseCode();
+    if(status!=200)throw new IOException("HTTP "+status);
+    f=temp();
+    try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(f)){copy(in,out);}
+    r.put("url",put(f));f=null;
+   }catch(IOException|RuntimeException|JSONException e){
+    Log.w("Yaprak","Eşitleme bağlantısı: "+e.getClass().getSimpleName());
+    try{r.put("err",e instanceof SecurityException?"Ağ erişimine izin verilmedi":String.valueOf(e.getMessage()));}catch(JSONException ignored){}
+   }finally{
+    if(f!=null)f.delete();
+    if(c!=null)c.disconnect();
+   }
+   return r;
+  }
   @JavascriptInterface public void getText(final String id,final String url){io.execute(new Runnable(){public void run(){JSONObject r=new JSONObject();try{r.put("id",id);try{if(!url.matches("(?i)https?://.*"))throw new IOException("Geçersiz adres");URL u=new URL(url);InputStream i=null;for(int k=0;k<6&&i==null;k++){HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setConnectTimeout(15000);c.setReadTimeout(40000);c.setInstanceFollowRedirects(false);c.setRequestProperty("Accept","text/calendar, text/plain, */*");int s=c.getResponseCode();if(s>=300&&s<400&&c.getHeaderField("Location")!=null){u=new URL(u,c.getHeaderField("Location"));if(!u.getProtocol().startsWith("http"))throw new IOException("Geçersiz adres");continue;}if(s!=200)throw new IOException("HTTP "+s);i=c.getInputStream();}if(i==null)throw new IOException("Çok fazla yönlendirme");File f=temp();FileOutputStream o=new FileOutputStream(f);byte[] b=new byte[65536];int n;long t=0;while((n=i.read(b))>0){t+=n;if(t>20000000)throw new IOException("Çok büyük");o.write(b,0,n);}o.close();i.close();r.put("url",put(f));}catch(IOException e){r.put("err",String.valueOf(e.getMessage()));}}catch(JSONException e){}send("text",r.toString());}});}
   /** Günlük açıkken ekran görüntüsü ve son uygulamalar önizlemesi kapanır */
   @JavascriptInterface public void secure(final boolean on){runOnUiThread(new Runnable(){public void run(){if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}});}
@@ -105,6 +130,6 @@ public class MainActivity extends Activity{
   /** Samsung Hatırlatıcı dışarıya yazma kapısı vermiyor; metni paylaşım yoluyla alıyor */
   @JavascriptInterface public void reminder(final String t,final String x){runOnUiThread(new Runnable(){public void run(){Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,t).putExtra(Intent.EXTRA_TEXT,x);try{startActivity(new Intent(i).setPackage("com.samsung.android.app.reminder"));}catch(RuntimeException e){send("toast",JSONObject.quote("Samsung Hatırlatıcı bulunamadı"));startActivity(Intent.createChooser(i,t));}}});}
   /** Bilgisayarın adresi değiştiyse aynı ağda uygulamayı arar. */
-  @JavascriptInterface public void scan(final int port){io.execute(new Runnable(){public void run(){final JSONArray out=new JSONArray();ExecutorService p=Executors.newFixedThreadPool(48);try{for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces()))for(InetAddress a:Collections.list(n.getInetAddresses())){if(!(a instanceof Inet4Address)||!a.isSiteLocalAddress())continue;byte[] q=a.getAddress();final String base=(q[0]&255)+"."+(q[1]&255)+"."+(q[2]&255)+".";for(int i=1;i<255;i++){final String h=base+i;p.execute(new Runnable(){public void run(){try{HttpURLConnection c=(HttpURLConnection)new URL("http://"+h+":"+port+"/ping").openConnection();c.setConnectTimeout(700);c.setReadTimeout(1500);if(c.getResponseCode()==200&&"yaprak".equals(c.getHeaderField("X-App")))synchronized(out){out.put(h+":"+port);}}catch(IOException e){}}});}}}catch(SocketException e){}p.shutdown();try{p.awaitTermination(7,TimeUnit.SECONDS);}catch(InterruptedException e){}final String s;synchronized(out){s=out.toString();}runOnUiThread(new Runnable(){public void run(){w.evaluateJavascript("window._scan&&_scan("+JSONObject.quote(s)+")",null);}});}});}
+  @JavascriptInterface public void scan(final int port){io.execute(new Runnable(){public void run(){final JSONArray out=new JSONArray();ExecutorService p=Executors.newFixedThreadPool(48);try{for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces()))for(InetAddress a:Collections.list(n.getInetAddresses())){if(!(a instanceof Inet4Address)||!a.isSiteLocalAddress())continue;byte[] q=a.getAddress();final String base=(q[0]&255)+"."+(q[1]&255)+"."+(q[2]&255)+".";for(int i=1;i<255;i++){final String h=base+i;p.execute(new Runnable(){public void run(){try{HttpURLConnection c=(HttpURLConnection)new URL("http://"+h+":"+port+"/ping").openConnection();c.setConnectTimeout(700);c.setReadTimeout(1500);if(c.getResponseCode()==200&&"yaprak".equals(c.getHeaderField("X-App")))synchronized(out){out.put(h+":"+port);}}catch(IOException|RuntimeException e){}}});}}}catch(SocketException|RuntimeException e){Log.w("Yaprak","Yerel ağa erişilemedi");}p.shutdown();try{p.awaitTermination(7,TimeUnit.SECONDS);}catch(InterruptedException e){}final String s;synchronized(out){s=out.toString();}runOnUiThread(new Runnable(){public void run(){if(ready&&!isDestroyed())w.evaluateJavascript("window._scan&&_scan("+JSONObject.quote(s)+")",null);}});}});}
  }
 }

@@ -25,24 +25,35 @@ export function newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.get
 // ---- istemci tarafı (telefon)
 async function call(host,k,h,body){const n=uid();const r=await unpack(k,await http(`http://${host}/y`,await pack(k,{...h,n,t:Date.now(),dev:conf('dev')},body)));if(r.h.n!==n)throw Error('Geçersiz yanıt');if(r.h.err)throw Error(r.h.err);return r}
 let again=0;
-export async function syncNow(loud){const p=conf('pair');if(!p)return false;if(st.busy){again=1;return false}st.busy=true;st.state='Eşitleniyor…';ui();
+export async function syncNow(loud,candidate){const p=candidate||conf('pair');if(!p)return false;if(st.busy){if(candidate)toast('Eşitleme sürüyor. Bitince tekrar dene.');else again=1;return false}st.busy=true;st.state='Eşitleniyor…';ui();
   try{const k=await key(p.code);let host=null,first,last;
     for(const h of p.hosts){try{const m=man();first=await call(h,k,{op:'man',man:m});first.man=m;host=h;break}catch(e){last=e}}
-    if(!host&&And?.scan){const f=JSON.parse(await new Promise(ok=>{window._scan=ok;And.scan(+p.hosts[0].split(':')[1]);setTimeout(()=>ok('[]'),9000)}));for(const h of f)try{const m=man();first=await call(h,k,{op:'man',man:m});first.man=m;host=h;break}catch(e){last=e}}
+    if(!host&&!candidate&&And?.scan){const f=JSON.parse(await new Promise(ok=>{window._scan=ok;And.scan(+p.hosts[0].split(':')[1]);setTimeout(()=>ok('[]'),9000)}));for(const h of f)try{const m=man();first=await call(h,k,{op:'man',man:m});first.man=m;host=h;break}catch(e){last=e}}
     if(!host)throw last||Error('Bilgisayar bulunamadı');
-    if(p.hosts[0]!==host)setConf('pair',{...p,hosts:[host,...p.hosts.filter(x=>x!==host)].slice(0,5)});
+    // Yeni bağlantıyı ilk doğrulanmış yanıttan sonra, dosya aktarımından önce sakla.
+    if(candidate||p.hosts[0]!==host){
+      setConf('pair',{...p,hosts:[host,...p.hosts.filter(x=>x!==host)].slice(0,5)});
+      const saved=conf('pair');
+      if(saved?.code!==p.code||saved.hosts[0]!==host)throw Error('Eşleştirme kaydedilemedi')
+    }
     const sent={...first.man},n=mergeSync(first.h.recs,conf('base',{}));const out=first.h.want.map(i=>db[i]).filter(Boolean);for(const r of [...first.h.recs,...out])sent[r.id]=r.updated;const r=await call(host,k,{op:'recs',recs:out});setConf('base',sent);ver=r.h.ver;
     for(const id of r.h.blobs||[]){const f=await getBlob(id);if(f)await call(host,k,{op:'put',id,type:f.type},await f.arrayBuffer())}
     for(const id of await wantBlobs()){const f=await call(host,k,{op:'get',id});if(!f.h.none)await putBlob(id,new Blob([f.b],{type:f.h.type}))}
     await flush();st.at=Date.now();setConf('syncAt',st.at);st.state='';if(loud)toast('Eşitleme tamam');if(n)render._soft?.();live(host,k);return true}
-  catch(e){console.warn('eşitleme',e);st.state='Bilgisayara ulaşılamadı';if(loud)toast(/decrypt|operation/i.test(String(e?.name))?'Kod uyuşmuyor':'Bilgisayara ulaşılamadı. İkisi aynı Wi-Fi’da ve Yaprak açık olmalı.');return false}
+  catch(e){
+    console.warn('eşitleme',e);
+    st.state=e?.message==='HTTP 403'||e?.name==='OperationError'?'Kod uyuşmuyor':
+      ['Ağ erişimine izin verilmedi','Eşleştirme kaydedilemedi','Eşitleme yanıtı okunamadı'].includes(e?.message)?e.message:'Bilgisayara ulaşılamadı';
+    if(loud)toast(st.state==='Bilgisayara ulaşılamadı'?st.state+'. İkisi aynı Wi-Fi’da ve Yaprak açık olmalı.':st.state);
+    return false
+  }
   finally{st.busy=false;ui();if(again){again=0;setTimeout(syncNow,300)}}}
 // Uygulama ekrandayken bilgisayardaki değişiklikler beklenmeden gelir
 let ver,lv=0;async function live(host,k){if(lv||ver==null||document.visibilityState!=='visible')return;lv=1;let ok=0;try{const r=await call(host,k,{op:'wait',ver});ok=1;if(r.h.ver!==ver)setTimeout(syncNow,0);else setTimeout(()=>live(host,k),0)}catch{setTimeout(syncNow,20000)}finally{lv=0}}
 const ui=()=>{const e=$('#syncst');if(e)e.textContent=stText();const b=$('#syncb');if(b){b.classList.toggle('spin',!!st.busy);b.classList.toggle('bad',!!st.state&&!st.busy);b.title=stText()}};
 export const stText=()=>st.state||(st.at?`Son eşitleme ${fmt(new Date(st.at).toLocaleDateString('sv'),'k')} ${hm(st.at)}`:'Henüz eşitlenmedi');
 A.syncnow=()=>syncNow(true);
-A._pair=async(h,code)=>{const hosts=String(h||'').split(',').map(x=>x.trim()).filter(x=>/^[\w.:-]+:\d+$/.test(x));if(!hosts.length||!code)return toast('Adres veya kod eksik');if(!await ask('Bilgisayarla eşleştir',`${hosts[0]} adresindeki Yaprak ile eşitlensin mi? İki taraftaki kayıtlar birleşir, hiçbiri silinmez.`,'Eşleştir'))return;const old=conf('pair');setConf('pair',{hosts,code});if(!await syncNow(true)&&old)setConf('pair',old);render()};
+A._pair=async(h,code)=>{const hosts=String(h||'').split(',').map(x=>x.trim()).filter(x=>/^[\w.:-]+:\d+$/.test(x));if(!hosts.length||!code)return toast('Adres veya kod eksik');if(!await ask('Bilgisayarla eşleştir',`${hosts[0]} adresindeki Yaprak ile eşitlensin mi? İki taraftaki kayıtlar birleşir, hiçbiri silinmez.`,'Eşleştir'))return;await syncNow(true,{hosts,code});render()};
 A.pairform=()=>{const p=conf('pair');const el=sheet('Bilgisayarla eşleştir',`<ol class="steps"><li>Bilgisayarda Yaprak’ı aç, Diğer → Eşitleme’ye gir.</li><li>Telefonun kamerasıyla oradaki kare kodu okut. Olmazsa aşağıya yaz.</li></ol><label class="f"><span>Adres</span><input name="h" value="${esc(p?.hosts?.[0]||'')}" placeholder="192.168.1.20:47811" autocomplete="off"></label><label class="f"><span>Kod</span><input name="k" value="" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label>`,{foot:`${p?'<button class="btn danger" data-un>Bağlantıyı kes</button>':'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Eşleştir</button>`});
   $('[data-ok]',el).onclick=()=>{const h=$('[name=h]',el).value.trim(),k=$('[name=k]',el).value.trim();el.close();A._pair(/:\d+$/.test(h)?h:h+':47811',k)};const u=$('[data-un]',el);if(u)u.onclick=()=>{setConf('pair',null);el.close();render()}};
 A.pairshow=async()=>{if(!conf('pairCode'))setConf('pairCode',newCode());const i=await Desk.server(true);setConf('server',true);if(i.err)return toast('Eşitleme açılamadı: '+i.err);await script('lib/qrcode.js');const code=conf('pairCode'),hosts=i.ips.map(x=>x+':'+i.port);const q=qrcode(0,'M');q.addData(`yaprak://esle?h=${encodeURIComponent(hosts.join(','))}&k=${code}`);q.make();

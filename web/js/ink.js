@@ -78,12 +78,13 @@ const push=()=>{ed.undo.push(ed.pages);if(ed.undo.length>80)ed.undo.shift();ed.r
 const setP=(i,o)=>{ed.pages=ed.pages.map((p,j)=>j===i?{...p,o}:p);touch()};
 export function openInk(n,page){closeInk();const el=document.createElement('div');el.className='page ink';
   const c=conf('ink',{});ed={id:n.id,seen:n.updated,sv:n.pages,el,pages:structuredClone(n.pages||[{bg:'blank',o:[]}]),undo:[],redo:[],tool:'pen',pen:{c:c.pc||PENC[0],w:c.pw||4,b:c.pb||'pen'},hl:{c:c.hc||HLC[0],w:c.hw||5},er:{w:c.ew||24,m:c.em||'stroke'},sh:c.sh||'line',z:1,only:c.only??null,sel:null};
-  el.innerHTML=`<header class="ph1"><button class="ib" data-i="close" aria-label="Geri">${ic('chevron-left')}</button><input class="et" value="${esc(n.title||'')}" placeholder="Başlık" aria-label="Başlık" autocomplete="off"><span class="es"></span><button class="ib" data-i="undo" aria-label="Geri al">${ic('undo-2')}</button><button class="ib" data-i="redo" aria-label="Yinele">${ic('redo-2')}</button><button class="ib wide" data-i="find" aria-label="Metinde ara">${ic('search')}</button><button class="ib" data-i="pages" aria-label="Sayfalar" title="Sayfalar">${ic('files')}</button><button class="ib" data-i="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button><button class="ib" data-i="menu" aria-label="Seçenekler">${ic('ellipsis-vertical')}</button></header>
-  <div class="tb it1" role="toolbar" aria-label="Çizim araçları">${[...TOOLS,...(ed.pages.some(p=>p.pdf)?PT:[])].map(([k,i,t])=>`<button data-t="${k}" aria-label="${t}" title="${t}">${ic(i)}</button>`).join('')}<button data-i="img" aria-label="Resim ekle" title="Resim ekle">${ic('image')}</button><button data-i="sign" aria-label="İmza ekle" title="İmza ekle">${ic('signature')}</button><i></i><span class="opt"></span></div>
+  const pdf=ed.pages.some(p=>p.pdf);
+  el.innerHTML=`<header class="ph1"><button class="ib" data-i="close" aria-label="Geri">${ic('chevron-left')}</button><input class="et" value="${esc(n.title||'')}" placeholder="Başlık" aria-label="Başlık" autocomplete="off"><span class="es"></span>${pdf?`<button class="ib" data-i="tools">${ic('pen-line')}</button>`:''}<button class="ib" data-i="undo" aria-label="Geri al">${ic('undo-2')}</button><button class="ib" data-i="redo" aria-label="Yinele">${ic('redo-2')}</button><button class="ib wide" data-i="find" aria-label="Metinde ara">${ic('search')}</button><button class="ib" data-i="pages" aria-label="Sayfalar" title="Sayfalar">${ic('files')}</button><button class="ib" data-i="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button><button class="ib" data-i="menu" aria-label="Seçenekler">${ic('ellipsis-vertical')}</button></header>
+  <div class="tb it1" role="toolbar" aria-label="Çizim araçları">${[...TOOLS,...(pdf?PT:[])].map(([k,i,t])=>`<button data-t="${k}" aria-label="${t}" title="${t}">${ic(i)}</button>`).join('')}<button data-i="img" aria-label="Resim ekle" title="Resim ekle">${ic('image')}</button><button data-i="sign" aria-label="İmza ekle" title="İmza ekle">${ic('signature')}</button><i></i><span class="opt"></span></div>
   <div class="is"><div class="iw"></div><div class="ib2"><button data-i="add">${ic('file-plus-2')}Sayfa ekle</button></div></div><div class="zz"><button class="ib" data-i="zo" aria-label="Uzaklaştır">${ic('zoom-out')}</button><button class="zt" data-i="z1">%100</button><button class="ib" data-i="zi" aria-label="Yakınlaştır">${ic('zoom-in')}</button></div>`;
   mount(el,'ink',n.id,closeInk);el._goto=k=>go(k-1);addVer(n.id,1);$('.et',el).oninput=touch;
   ed.ob=new IntersectionObserver(es=>{es.forEach(e=>{const t=e.target;t._v=e.isIntersecting;if(!t._v){t._t=(t._t||0)+1;t.querySelectorAll('canvas').forEach(c=>{c.width=c.height=1});t._r=0}});queue()},{root:$('.is',el),rootMargin:'70% 200px'});
-  let lw=0;ed.ro=new ResizeObserver(()=>{const w=$('.is',el).clientWidth;if(w!==lw){lw=w;layout()}});ed.ro.observe($('.is',el));opts();
+  let lw=0;ed.ro=new ResizeObserver(()=>{const w=$('.is',el).clientWidth;if(w!==lw){lw=w;layout()}});ed.ro.observe($('.is',el));if(pdf){const open=conf('pdfTools',true);showTools(open);if(!open)ed.tool='ha'}opts();
   el.addEventListener('click',onClick);wire($('.is',el));if(page)setTimeout(()=>go(page-1),60)}
 const go=i=>{const e=ed&&$$('.ip',ed.el)[Math.max(0,Math.min(ed.pages.length-1,i))];if(e)$('.is',ed.el).scrollTo({top:e.offsetTop-10,behavior:'smooth'})};
 const base=()=>Math.min(980,$('.is',ed.el).clientWidth-(innerWidth<820?12:48));
@@ -109,7 +110,16 @@ const clearSel=()=>{if(ed.sel){const p=ed.sel.p;ed.sel=null;selBar();overlay(p)}
 const flay=async(i,say)=>{const p=ed.pages[i],e=$$('.ip',ed.el)[i];if(!p?.pdf||!e)return;const o=$('.frm',e);if(o){o.style.transform=`scale(${e.clientWidth/W})`;return}const E=ed,n=await formLayer(e,p,v=>{if(ed!==E)return;push();ed.pages=ed.pages.map((q,j)=>j===i?{...q,fv:{...q.fv,...v}}:q);touch()});if(!n&&say&&ed===E&&i===curPage())toast('Bu sayfada doldurulacak alan yok. Metin aracıyla istediğin yere yazabilirsin.')};
 // ---- PDF metni: seç, işaretle, düzelt, ara
 const layer=async i=>{const p=ed.pages[i],e=$$('.ip',ed.el)[i];if(!p?.pdf||!e||e._tl===e.clientWidth)return;e._tl=e.clientWidth;const ok=await textLayer(e,p);if(!ok&&!ed?.warn&&ed){ed.warn=1;toast('Bu sayfada seçilebilir metin yok; taranmış olabilir')}};
-const setTool=t=>{clearSel();ed.tool=t;ed.el.classList.toggle('txt',t==='ts');ed.el.classList.toggle('fom',t==='fo');$$('.ip',ed.el).forEach((e,i)=>{if(t==='ts'){if(e._v)layer(i)}else{$('.tl',e)?.remove();e._tl=0}if(t==='fo'){if(e._v)flay(i,1)}else if($('.frm',e)){$('.frm',e).remove()}});if(t!=='ts')textBar();opts()};
+function showTools(open){
+  const b=$('[data-i=tools]',ed.el);
+  b.title=open?'Kalem araçlarını gizle':'Kalem araçlarını göster';
+  b.setAttribute('aria-label',b.title);
+  b.setAttribute('aria-expanded',String(open));
+  $('.it1',ed.el).hidden=!open
+}
+const setTool=t=>{
+  if(t!=='ha'&&$('.it1',ed.el).hidden){showTools(true);setConf('pdfTools',true)}
+  clearSel();ed.tool=t;ed.el.classList.toggle('txt',t==='ts');ed.el.classList.toggle('fom',t==='fo');$$('.ip',ed.el).forEach((e,i)=>{if(t==='ts'){if(e._v)layer(i)}else{$('.tl',e)?.remove();e._tl=0}if(t==='fo'){if(e._v)flay(i,1)}else if($('.frm',e)){$('.frm',e).remove()}});if(t!=='ts')textBar();opts()};
 function selRects(){const s=getSelection();if(!ed||!s.rangeCount||s.isCollapsed)return[];const r=s.getRangeAt(0),out=[];$$('.ip',ed.el).forEach((e,p)=>{const t=$('.tl',e);if(!t||!r.intersectsNode(t))return;const b=e.getBoundingClientRect(),k=W/b.width,L=[];for(const x of $$('span',t)){if(!r.intersectsNode(x)||!x.firstChild)continue;const q=document.createRange();q.selectNodeContents(x);if(r.startContainer===x.firstChild)q.setStart(x.firstChild,r.startOffset);if(r.endContainer===x.firstChild)q.setEnd(x.firstChild,r.endOffset);const z=q.getBoundingClientRect();if(z.width<1)continue;const c=[(z.left-b.left)*k,(z.top-b.top)*k,z.width*k,z.height*k],l=L.at(-1);if(l&&Math.abs(l[1]-c[1])<c[3]*.5&&c[0]-l[0]-l[2]<c[3]*1.2&&c[0]>=l[0]){l[2]=c[0]+c[2]-l[0];l[3]=Math.max(l[3],c[3])}else L.push(c)}if(L.length)out.push({p,rs:L.map(c=>c.map(r1))})});return out}
 let bar=null;function textBar(){bar?.remove();bar=null;if(ed?.tool!=='ts')return;const R=selRects();if(!R.length)return;const r=getSelection().getRangeAt(0).getBoundingClientRect();bar=document.createElement('div');bar.className='sbar fx';bar.innerHTML=HLC.slice(0,3).map(c=>`<button data-m="hl" data-c="${c}" aria-label="Vurgula"><i style="background:${c}"></i></button>`).join('')+[['ul','underline','Altını çiz'],['st','strikethrough','Üstünü çiz'],['copy','copy','Kopyala'],['quote','quote','Nota aktar'],['rd','square','Karart']].map(([m,i,t])=>`<button data-m="${m}" aria-label="${t}" title="${t}">${ic(i)}</button>`).join('');document.body.append(bar);
   bar.style.left=Math.max(6,Math.min(innerWidth-bar.offsetWidth-6,r.left+r.width/2-bar.offsetWidth/2))+'px';bar.style.top=(r.bottom+bar.offsetHeight+14<innerHeight?r.bottom+10:Math.max(6,r.top-bar.offsetHeight-10))+'px';bar.onpointerdown=e=>e.preventDefault();
@@ -165,6 +175,12 @@ function opts(){$$('[data-t]',ed.el).forEach(b=>{b.classList.toggle('on',b.datas
 async function onClick(e){const t=e.target.closest('[data-t]');if(t)return setTool(t.dataset.t)
   const pm=e.target.closest('[data-pm]');if(pm)return pageMenu(pm,+pm.dataset.pm);const sb=e.target.closest('[data-sb]');if(sb)return selAct(sb.dataset.sb,sb);
   const b=e.target.closest('[data-i]');if(!b)return;const k=b.dataset.i;
+  if(k==='tools'){
+    const open=$('.it1',ed.el).hidden;
+    if(!open)ed.lastTool=ed.tool;
+    showTools(open);setConf('pdfTools',open);
+    return setTool(open?(ed.lastTool||'pen'):'ha')
+  }
   if(k==='close')closeInk();if(k==='undo'||k==='redo'){const [a,c]=k==='undo'?[ed.undo,ed.redo]:[ed.redo,ed.undo];if(!a.length)return;c.push(ed.pages);ed.pages=a.pop();ed.sel=null;selBar();touch();const n=$$('.ip',ed.el).length;n===ed.pages.length?layout():relayout()}
   if(k==='add'){push();ed.pages=[...ed.pages,{bg:ed.pages.at(-1)?.bg||'lined',o:[]}];touch();relayout();$('.ib2',ed.el).scrollIntoView({behavior:'smooth'})}
   if(k==='zi'||k==='zo')zoom(ed.z*(k==='zi'?1.25:.8));if(k==='z1')zoom(1);if(k==='find')findBar();if(k==='pages')pagesSheet();if(k==='sign')sign();if(k==='side'){save.flush();A._sideMenu(ed.el,ed.id)}

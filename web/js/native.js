@@ -77,4 +77,23 @@ function takeCal(j){if(!Array.isArray(j))return;const id='ext:'+conf('dev','tel'
 const httpCb={};let hn=0;
 /** İnternetten metin alır (takvim bağlantısı) */
 export async function getText(u){if(Desk)return Desk.getText(u);if(And)return new Promise((ok,no)=>{const id=String(++hn),t=setTimeout(()=>{delete httpCb[id];no(Error('Zaman aşımı'))},60000);httpCb[id]=async r=>{clearTimeout(t);delete httpCb[id];if(r.err)return no(Error(r.err));ok(await(await fetch(r.url)).text())};And.getText(id,u)});const r=await fetch(u,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);return r.text()}
-export const http=(url,buf)=>And?new Promise(async(ok,no)=>{const id=String(++hn);const t=setTimeout(()=>{delete httpCb[id];no(Error('Zaman aşımı'))},120000);httpCb[id]=async r=>{clearTimeout(t);delete httpCb[id];if(r.err)return no(Error(r.err));ok(await(await fetch(r.url)).arrayBuffer())};And.http(id,url,await b64(new Blob([buf])))}):fetch(url,{method:'POST',body:buf,signal:AbortSignal.timeout(120000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()});
+export async function http(url,buf){
+  if(!And){
+    const r=await fetch(url,{method:'POST',body:buf,signal:AbortSignal.timeout(120000)});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    return r.arrayBuffer()
+  }
+  const data=await b64(new Blob([buf])),id=String(++hn);
+  let timer;
+  try{
+    const reply=await new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(Error('Zaman aşımı')),120000);
+      httpCb[id]=resolve;
+      And.http(id,url,data)
+    });
+    if(reply.err!=null)throw Error(reply.err||'Bağlantı hatası');
+    const r=await fetch(reply.url);
+    if(!r.ok)throw Error('Eşitleme yanıtı okunamadı');
+    return await r.arrayBuffer()
+  }finally{clearTimeout(timer);delete httpCb[id]}
+}
