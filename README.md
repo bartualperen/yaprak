@@ -14,6 +14,7 @@ Takvim, hatırlatıcı, not ve ödeme uygulaması. Tek web kodu (`web/`), üç k
 - **Dosyalar:** Fotoğraf, konum ve nottan oluşan klasörler; PDF raporu.
 - **Sesten yazı:** Notta söyleyerek yazma ve kaydı yazıya çevirme. Windows'ta ilk kullanımda 564 MB'lık paket iner, çözme bilgisayarda yapılır (en az 3 GB boş bellek). Telefonda tanımayı telefonun konuşma servisi yapar; hazır kaydı çevirmek Android 13 ister.
 - **Tam siyah zemin (AMOLED):** Diğer → Görünüm → Zemin. Cam biçeminde de çalışır.
+- Sağlık kartları boşluksuz diziliyor, Cam görünümünde ödeme takviminin son satırından geçen katman kalktı, simgenin üst köşesi koyu temada düzgün.
 - Takvimde çok dolu gün artık alttaki haftanın üstüne taşmıyor.
 
 ## 1.4'te değişenler
