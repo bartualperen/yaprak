@@ -7,7 +7,9 @@ import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,payAmt} from '
 import {turn,sheet3} from './peel.js';
 import {db,get,patch,put,conf,setConf,all} from './store.js';
 const first=()=>conf('first',1);
-export const small=()=>innerWidth<820;
+// innerWidth okumak, çizim ortasında bütün sayfanın yerleşimini baştan hesaplatır; genişlik yalnız değişince okunur
+let vw=innerWidth;addEventListener('resize',()=>vw=innerWidth);
+export const small=()=>vw<820;
 const col=x=>color(x.k==='pay'?(x.r.color||'#495057'):x.k==='task'?(x.r.color||'#0b8a8f'):x.k==='ext'?x.r.color:evColor(x.r));
 export const itemAttr=x=>`data-a="open" data-k="${x.k}" data-id="${esc(x.r.id)}" data-s="${x.s}"`;
 const stick=x=>x.r.sticker?`<em class="st">${esc(x.r.sticker)}</em>`:'';
@@ -69,11 +71,17 @@ export function monthGrid(c){const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7
     h+='</div>'}
   return h+'</div>'}
 // taşanları "+3" olarak göster
-const ro=new ResizeObserver(e=>{for(const x of e)if(x.target.isConnected)fit0(x.target);else ro.unobserve(x.target)});
-export function fit(root){fit0(root);const g=$('.mg',root)||root;if(g?.nodeType===1)ro.observe(g)}
+// Gözlemci, izlemeye başlayınca da haber verir; boyu değişmemiş ızgara ikinci kez sığdırılmaz
+const fs=new WeakMap(),dimOf=e=>e.offsetWidth+'x'+e.offsetHeight;
+const ro=new ResizeObserver(e=>{for(const {target:t} of e){if(!t.isConnected){ro.unobserve(t);continue}const d=dimOf(t);if(fs.get(t)===d)continue;fs.set(t,d);keepFit(t,d);fit0(t)}});
+// Aynı ekranda hücre ölçüleri değişmez: bir kez ölçülür, sonraki aylar ölçüm beklemeden sığdırılır. Tahmin tutmazsa gözlemci düzeltir
+let vh=innerHeight;addEventListener('resize',()=>vh=innerHeight);
+const fc=new Map(),fk=g=>{const h=document.documentElement.dataset;return[vw,vh,g.style.getPropertyValue('--r'),h.style,h.dens,h.size,h.rad,S.side].join()};
+function keepFit(g,d){const b=$$('.dc .its',g).find(x=>x.children.length);if(b&&b.clientHeight)fc.set(fk(g),{d,H:b.clientHeight,h:b.children[0].offsetHeight+2||20})}
+export function fit(root){const g=$('.mg',root)||root;if(!g?.matches?.('.mg'))return fit0(root);const c=fc.get(fk(g));if(c){fs.set(g,c.d);fit0(root,c)}else{const d=dimOf(g);fs.set(g,d);keepFit(g,d);fit0(root)}ro.observe(g)}
 // önce hepsini ölç, sonra yaz: her gün için ayrı yerleşim hesabı yapılmaz
-function fit0(root){const L=$$('.dc .its',root),K=[];L.forEach(b=>{$('.more',b)?.remove();for(const e of b.children)if(e.hidden)e.hidden=false});
-  for(const b of L)if(b.children.length)K.push([b,b.clientHeight,b.children[0].offsetHeight+2||20]);
+function fit0(root,c){const L=$$('.dc .its',root),K=[];L.forEach(b=>{for(const e of [...b.children])if(e.className==='more')e.remove();else if(e.hidden)e.hidden=false});
+  for(const b of L)if(b.children.length)K.push(c?[b,c.H,c.h]:[b,b.clientHeight,b.children[0].offsetHeight+2||20]);
   for(const [b,H,h] of K){if(!H)continue;const k=[...b.children],max=Math.max(1,Math.floor((H+2)/h));if(k.length<=max)continue;const show=Math.max(0,max-1);let n=0;k.slice(show).forEach(e=>{e.hidden=true;if(!e.classList.contains('gap'))n++});if(n)b.insertAdjacentHTML('beforeend',`<span class="more">+${n}</span>`)}}
 // ---- hafta / gün
 const HH=52;
@@ -105,7 +113,10 @@ export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=
 const EZ='cubic-bezier(.2,.8,.2,1)',touchy=()=>matchMedia('(pointer:coarse)').matches;
 const nx=n=>{const v=S.calv;let cur=S.cur,sel=S.sel;if(v==='month'){cur=addM(cur.slice(0,8)+'01',n);sel=cur.slice(0,7)===today().slice(0,7)?today():cur}else if(v==='year')sel=cur=addM(cur,12*n);else sel=cur=addD(sel,n*(v==='week'?7:v==='agenda'?30:1));return{cur,sel}};
 /** n yönünde geçiş: eski görünüm yenisinin üstünde kalıp onunla birlikte kayar. fn, S'yi değiştirir. */
-export function swap(n,fn,ax='X'){const cv0=$('.cv'),old=cv0?.firstElementChild,m0=S.calv==='month'&&S.cur.slice(0,7),t=old&&$('.ts',old)?.scrollTop;fn();const fly=m0?$$(':scope>.peel,:scope>.pclip,:scope>.pcov',cv0):[];render();const c=$('.cv'),nw=c?.firstElementChild;if(fly.length){c.append(...fly);c.classList.add('pe')}if(!n||!old||!nw||calm()||document.visibilityState!=='visible')return;
+export function swap(n,fn,ax='X'){if(n&&S.calv==='month'&&!calm()&&document.visibilityState==='visible'){swp?.();const cv=$('.cv'),o=cv&&$(':scope>.mg:not(.gho)',cv),m=S.cur.slice(0,7),was=S.sel;
+    // aydan aya: sayfa baştan kurulmaz; yalnız ızgara, başlık ve günün listesi değişir
+    if(o){fn();if(S.calv!=='month')return render();if(S.cur.slice(0,7)===m)return render();const t=document.createElement('template');t.innerHTML=body();const w=t.content.firstElementChild;o.replaceWith(w);fit(w);const h=$('.cb h1 button');if(h)h.innerHTML=ttl();detail(was);turn(cv,o,w,n);return}}
+  const cv0=$('.cv'),old=cv0?.firstElementChild,m0=S.calv==='month'&&S.cur.slice(0,7),t=old&&$('.ts',old)?.scrollTop;fn();const fly=m0?$$(':scope>.peel,:scope>.pclip,:scope>.pcov',cv0):[];render();const c=$('.cv'),nw=c?.firstElementChild;if(fly.length){c.append(...fly);c.classList.add('pe')}if(!n||!old||!nw||calm()||document.visibilityState!=='visible')return;
   if(m0&&S.calv==='month'){if(m0!==S.cur.slice(0,7))turn(c,old,nw,n);return}
   old.classList.add('gho');old.inert=true;c.append(old);if(t)$('.ts',old).scrollTop=t;const far=touchy()&&ax==='X',W=far?c.clientWidth:56,T=x=>`translate${ax}(${x}px)`,o={duration:far?300:230,easing:EZ};
   nw.animate([{transform:T(n*W),opacity:far?1:0},{transform:'none',opacity:1}],o);old.animate([{transform:'none',opacity:1},{transform:T(-n*W),opacity:far?1:0}],{...o,fill:'forwards'}).onfinish=()=>old.remove()}
@@ -123,7 +134,7 @@ function detail(was){const d=S.sel;if(was===d)return;shown=d;const l=$('.mday')|
 // Parmakla kaydırma: komşu ay parmağın yanında gelir, bırakınca hızına göre yerine oturur
 let swp=null;
 function wireSwipe(cv){let a=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.isPrimary)return;swp?.();a={x:e.clientX,y:e.clientY,id:e.pointerId,H:[[e.timeStamp,e.clientX]]}});
-  const side=(a,n)=>{if(a.n===n)return;a.nb?.remove();a.n=n;const o=[S.cur,S.sel];a.to=nx(n);Object.assign(S,a.to);const t=document.createElement('template');try{t.innerHTML=body()}finally{[S.cur,S.sel]=o}const b=a.nb=t.content.firstElementChild;b.classList.add('gho');b.inert=true;cv.append(b);if(S.calv==='month')fit0(b);const ts=$('.ts',b);if(ts)ts.scrollTop=S.ts??HH*7.5};
+  const side=(a,n)=>{if(a.n===n)return;a.nb?.remove();a.n=n;const o=[S.cur,S.sel];a.to=nx(n);Object.assign(S,a.to);const t=document.createElement('template');try{t.innerHTML=body()}finally{[S.cur,S.sel]=o}const b=a.nb=t.content.firstElementChild;b.classList.add('gho');b.inert=true;cv.append(b);if(S.calv==='month')fit0(b,fc.get(fk(b)));const ts=$('.ts',b);if(ts)ts.scrollTop=S.ts??HH*7.5};
   const put=(a,x)=>{a.dx=x;a.me.style.transform=`translate3d(${x}px,0,0)`;a.nb.style.transform=`translate3d(${x+a.n*a.W}px,0,0)`};
   cv.addEventListener('pointermove',e=>{if(!a||e.pointerId!==a.id)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;a.H.push([e.timeStamp,e.clientX]);while(a.H.length>2&&e.timeStamp-a.H[0][0]>90)a.H.shift();
     if(!a.on){if(Math.hypot(dx,dy)<8)return;if(Math.abs(dx)<Math.abs(dy)*1.1){a=null;return}a.on=1;a.x=e.clientX;a.W=cv.clientWidth;a.me=$(':scope>:not(.gho)',cv);cv.setPointerCapture(a.id);a.me.style.willChange='transform';side(a,dx<0?1:-1);return put(a,0)}

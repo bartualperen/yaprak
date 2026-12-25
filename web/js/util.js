@@ -36,7 +36,9 @@ export const fmt=(s,o='')=>{const d=pd(s),y=d.getFullYear()!==new Date().getFull
 export const rel=s=>{const n=diff(today(),s);return n===0?'Bugün':n===1?'Yarın':n===-1?'Dün':n>1&&n<7?GUN[dow(s)]:fmt(s,'k')};
 export const left=s=>{const n=diff(today(),s);return n===0?'bugün':n===1?'yarın':n>0?n+' gün kaldı':-n+' gün geçti'};
 export const CUR={TRY:'₺',USD:'$',EUR:'€',GBP:'£'};
-export const money=(n,c='TRY')=>{if(n==null||n==='')return '';const v=+n;return (c==='TRY'?'':CUR[c]||'')+v.toLocaleString('tr-TR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+(c==='TRY'?' ₺':'')};
+// biçimleyici kurmak pahalıdır; iki hali bir kez kurulur
+const nf=[0,2].map(k=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:k,maximumFractionDigits:2}));
+export const money=(n,c='TRY')=>{if(n==null||n==='')return '';const v=+n;return (c==='TRY'?'':CUR[c]||'')+nf[v%1?1:0].format(v)+(c==='TRY'?' ₺':'')};
 export const num=s=>{if(typeof s==='number')return s;s=String(s||'').replace(/[^\d.,-]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isNaN(n)?null:n};
 export const norm=s=>String(s||'').toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 export const size=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
