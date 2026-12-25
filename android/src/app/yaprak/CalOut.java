@@ -5,7 +5,7 @@ final class CalOut{static final String ACC="Yaprak";
  static String mode(Context c){return Wid.sp(c).getString("calout","off");}
  static boolean can(Context c){return c.checkSelfPermission(Manifest.permission.WRITE_CALENDAR)==PackageManager.PERMISSION_GRANTED&&c.checkSelfPermission(Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED;}
  static void set(final Context x,String m){final Context c=x.getApplicationContext();Wid.sp(c).edit().putString("calout",m).remove("calh").apply();MainActivity.bg.execute(new Runnable(){public void run(){sync(c);}});}
- static boolean fits(JSONObject x){String k=x.optString("k");return !k.equals("test")&&!k.equals("water")&&!k.equals("focus")&&!k.equals("diary")&&!x.optString("style").equals("strong");}
+ static boolean fits(JSONObject x){String k=x.optString("k");return !k.equals("test")&&!k.equals("water")&&!k.equals("focus")&&!k.equals("diary")&&!k.equals("lesson")&&!x.optString("style").equals("strong");}
  /** "Yalnız takvim" seçiliyse ve uyarı takvime yazıldıysa Yaprak ayrıca bildirmez (ertelenenler hariç) */
  static boolean takes(Context c,JSONObject x){return mode(c).equals("cal")&&can(c)&&fits(x)&&Wid.sp(c).getStringSet("calids",Collections.<String>emptySet()).contains(x.optString("id")+x.optLong("at"));}
  static Uri as(Uri u){return u.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER,"true").appendQueryParameter(Calendars.ACCOUNT_NAME,ACC).appendQueryParameter(Calendars.ACCOUNT_TYPE,CalendarContract.ACCOUNT_TYPE_LOCAL).build();}

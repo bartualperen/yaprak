@@ -61,7 +61,7 @@ export async function addVer(id,force){const n=db[id];if(!n||n.lock||n.gone)retu
   L.push(v);let k=L.length,z=0;while(k>0&&L.length-k<25&&(z+=JSON.stringify(L[k-1]).length)<6e6)k--;const O=L.slice(Math.min(k,L.length-1));if(!idb){mv.set(id,O);return}if(!db[id]||db[id].lock)return;idb.transaction('ver','readwrite').objectStore('ver').put(O,id)}
 export const dropVers=id=>{mv.delete(id);if(idb)idb.transaction('ver','readwrite').objectStore('ver').delete(id)};
 // ---- birleştirme
-const T=new Set(['event','task','pay','note','folder','cal','list','day','habit','file','ext','med','meas','work','meal','hday','dia','code','web','rule','focus']);
+const T=new Set(['event','task','pay','note','folder','cal','list','day','habit','file','ext','med','meas','work','meal','hday','dia','code','web','rule','focus','lesson','exam','study','doc','exp','dos','ent']);
 export function merge(recs){let n=0;const now=Date.now();
   for(const r of recs){if(!r||typeof r.id!=='string'||!/^[\w:.-]{1,80}$/.test(r.id)||!T.has(r.type)||!(r.updated>0))continue;
     if(r.updated>now+864e5)r.updated=now;
@@ -70,7 +70,7 @@ export function merge(recs){let n=0;const now=Date.now();
 /** Eşitleme birleştirmesi. base: iki tarafın en son aynı olduğu andaki sürümler. Kayıt iki tarafta da değiştiyse not kopyalanır, işaret geçmişleri toplanır; yazılan hiçbir şey kaybolmaz. */
 const nk=n=>JSON.stringify([n.title||'',n.html||'',n.pages||0,n.lock?.d||0]);
 export function mergeSync(recs,base={}){const C=[],M=[];for(const r of recs){const o=db[r?.id],b=base[r?.id];if(!o||o.gone||r.gone||!(r.updated>o.updated)||!b||b===o.updated)continue;
-    if(o.type==='note'){if(nk(o)!==nk(r))C.push(o)}else if(['med','habit','pay','hday'].includes(o.type))M.push(o)}
+    if(o.type==='note'){if(nk(o)!==nk(r))C.push(o)}else if(['med','habit','pay','hday','exam','lesson'].includes(o.type))M.push(o)}
   const n=merge(recs);C.forEach(keepCopy);M.forEach(o=>{const r=db[o.id],p={};for(const k of['log','paid','amounts'])if(o[k]&&!Array.isArray(o[k])&&JSON.stringify({...o[k],...r[k]})!==JSON.stringify(r[k]||{}))p[k]={...o[k],...r[k]};if(Object.keys(p).length)put({...r,...p})});return n}
 export function keepCopy(o){const{id,created,...x}=structuredClone(o);const d=new Date(o.updated);return put({...x,...(o.lock?{}:{title:(o.title||'Adsız not')+` (diğer cihazdaki hali, ${d.toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})})`}),dup:id})}
 export const dump=since=>Object.values(db).filter(r=>r.updated>(since||0));

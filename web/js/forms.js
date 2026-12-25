@@ -23,8 +23,8 @@ const chips=(name,opts,on)=>`<div class="chips">${opts.map(([v,t])=>`<label><inp
 const STY=[['light','Hafif'],['normal','Normal'],['strong','Güçlü']];
 const styF=v=>`<div class="f"><span>Uyarı şekli</span>${seg('style',v||'normal',STY)}<small class="hint">Hafif: sessiz bildirim. Güçlü: çalar saat gibi tam ekran (Android).</small></div>`;
 // ---- dosya ekleri
-const attF=r=>`<div class="f"><span>Ekler</span><div class="atts" data-atts></div><label class="btn sm">${ic('paperclip')}Dosya ekle<input type="file" multiple hidden data-att></label></div>`;
-function wireAtt(el,files){const draw=()=>$('[data-atts]',el).innerHTML=files.map(f=>`<span class="att"><button type="button" data-a="file" data-id="${f}">${ic(/^image/.test(db[f]?.mime)?'image':'file-text')}${esc(db[f]?.name||'Dosya')}</button><button type="button" data-rm="${f}" aria-label="Eki kaldır">${ic('x')}</button></span>`).join('');draw();
+export const attF=r=>`<div class="f"><span>Ekler</span><div class="atts" data-atts></div><label class="btn sm">${ic('paperclip')}Dosya ekle<input type="file" multiple hidden data-att></label></div>`;
+export function wireAtt(el,files){const draw=()=>$('[data-atts]',el).innerHTML=files.map(f=>`<span class="att"><button type="button" data-a="file" data-id="${f}">${ic(/^image/.test(db[f]?.mime)?'image':'file-text')}${esc(db[f]?.name||'Dosya')}</button><button type="button" data-rm="${f}" aria-label="Eki kaldır">${ic('x')}</button></span>`).join('');draw();
   $('[data-att]',el).onchange=async e=>{for(const f of e.target.files)files.push(await addFile(f,f.name));e.target.value='';el.dirty=true;draw()};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){files.splice(files.indexOf(b.dataset.rm),1);el.dirty=true;draw()}})}
 const T=(v,ph)=>`<input class="ti" name="title" value="${esc(v||'')}" placeholder="${ph}" autofocus autocomplete="off" aria-label="${ph}">`;
@@ -48,7 +48,7 @@ A._move=async(id,s,to)=>{const r=get(id);if(!r||s===to)return;const n=diff(s,to)
 const pick=({id,created,updated,ex,...r})=>r;
 // ---- hızlı ekleme
 A.newat=(el)=>quick({date:el.dataset?.d,time:el.dataset?.t,stop:el.dataset?.e});
-A.new=()=>quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
+A.new=()=>S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
 export function quick({date,time,stop,kind,text}={}){
   let k=kind||'event';
   const el=sheet('Yeni',`<div class="kinds">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['ink','pen-line','Kalem notu'],['pay','credit-card','Ödeme'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
@@ -165,7 +165,7 @@ A.dayrec=b=>{const d=b.dataset.d,r=dayRec(d)||{};const el=sheet(fmt(d,'g'),`<div
   $('[data-ok]',el).onclick=()=>{const st=val(el,'sticker'),text=val(el,'text');put({id:'day:'+d,type:'day',date:d,sticker:st,text,gone:!st&&!text?1:undefined});el.close()}};
 // ---- aç
 A.open=(el,ev)=>{const {id,k,s}=el.dataset;ev?.stopPropagation?.();if(k==='ext'){const x=db[id]?.items?.find(i=>i.d<=s&&(i.e||i.d)>=s&&i.t===el.textContent.trim())||null;const L=(db[id]?.items||[]);const t=$('b,span',el)?.textContent?.trim()||el.textContent.trim();const i=x||L.find(i=>i.d===s&&i.t===t)||L.find(i=>i.d===s);if(i)extView({r:{title:i.t,date:i.d,end:i.e,start:i.s,stop:i.f,loc:i.l,desc:i.n,src:i.k}});return}
-  const r=get(id);if(!r)return;if(r.type==='event')eventForm(r,s||r.date);else if(r.type==='task')taskForm(r);else if(r.type==='pay')payForm(r,s);else if(r.type==='habit')habitForm(r);else if(r.type==='note')A.note({dataset:{id}})};
+  const r=get(id);if(!r)return;if(r.type==='event')eventForm(r,s||r.date);else if(r.type==='task')taskForm(r);else if(r.type==='pay')payForm(r,s);else if(r.type==='habit')habitForm(r);else if(r.type==='note')A.note({dataset:{id}});else A._op?.[r.type]?.(r,s)};
 // ---- takvimler
 A.cals=()=>{const body=()=>`<div class="cl">${all('cal').map(c=>`<div class="ln2"><label class="cx"><input type="checkbox" data-cv="${c.id}" ${c.hidden?'':'checked'}><i style="--c:${color(c.color)}"></i><span>${esc(c.name)}</span></label><button class="ib" data-ce="${c.id}" aria-label="${esc(c.name)} takvimini düzenle">${ic('pencil')}</button></div>`).join('')}${all('ext').map(c=>`<div class="ln2"><label class="cx"><input type="checkbox" data-cv="${c.id}" ${c.hidden?'':'checked'}><i style="--c:#5f6470"></i><span>${esc(c.name)} <small>(salt okunur)</small></span></label>${c.url?`<button class="ib" data-a="webref" data-id="${c.id}" aria-label="${esc(c.name)} takvimini yenile">${ic('refresh-cw')}</button><button class="ib" data-a="websub" data-id="${c.id}" aria-label="${esc(c.name)} takvimini düzenle">${ic('pencil')}</button>`:''}</div>`).join('')}</div>${sw('hol',conf('holidays',true),'Resmî ve dinî tatiller')}`;
   const el=sheet('Takvimler',body(),{cls:'small',foot:`<button class="btn" data-a="websub">${ic('rss')}Bağlantı ekle</button><button class="btn" data-ni>${ic('upload')}.ics al</button><button class="btn pri" data-nc>${ic('plus')}Yeni takvim</button>`});const re=()=>$('.sb',el).innerHTML=body();

@@ -51,7 +51,7 @@ let ik='',idx={};
 export const calOf=r=>db[r.cal]||{};
 export const evColor=r=>r.color||calOf(r).color||'#1e56d6';
 export function days(from,to){
-  const key=[from,to,version,conf('holidays',true),today()].join();if(key===ik)return idx;
+  const key=[from,to,version,conf('holidays',true),conf('dersCal',true),conf('dersHol',true),conf('ders',null),today()].join();if(key===ik)return idx;
   const o={},p=(d,x)=>{if(d>=from&&d<=to)(o[d]||=[]).push(x)};
   for(const r of all('event')){if(calOf(r).hidden)continue;const len=Math.max(0,diff(r.date,r.end||r.date));
     for(const s of occ(r.date,r.rep,addD(from,-len),to,r.ex))for(let i=0;i<=len;i++)p(addD(s,i),{k:'event',r,s,i,len,t:r.allDay?'':i?'':r.start})}
@@ -59,8 +59,14 @@ export function days(from,to){
   for(const r of all('task')){if(!r.date)continue;if(r.done)p(r.date,{k:'task',r,s:r.date,done:1,t:r.time||''});
     else for(const s of occ(r.date,r.rep,from,to))p(s,{k:'task',r,s,t:r.time||'',later:s!==r.date})}
   for(const r of all('pay'))if(!r.stop)for(const s of occ(r.date,r.rep,from,to,r.ex))p(s,{k:'pay',r,s,t:'',done:!!r.paid?.[s]});
+  if(conf('dersCal',true)&&all('lesson').length)for(let d=from;d<=to;d=addD(d,1))for(const x of lessonsOn(d))p(d,x);
+  for(const r of all('exam'))p(r.date,{k:'exam',r:{...r,color:r.color||'#c91f2b',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||''});
+  for(const r of all('study'))p(r.date,{k:'study',r:{...r,color:r.color||'#6741d9',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||'',done:r.done?1:0});
+  for(const r of all('doc'))p(r.date,{k:'doc',r:{...r,color:'#c76a00',allDay:true,start:''},s:r.date,t:''});
   for(const d in o)o[d].sort((a,b)=>(b.len||0)-(a.len||0)||(a.t?1:0)-(b.t?1:0)||a.t.localeCompare(b.t)||(a.done||0)-(b.done||0));
   ik=key;return idx=o}
+/** d gününün dersleri: her ders saati ayrı kayıt. Resmî tatilde ve kaldırılan günde ders yoktur. */
+export function lessonsOn(d){if(conf('ders',null)===false)return[];const w=dow(d),L=all('lesson');if(!L.length||conf('dersHol',true)&&(holidays(+d.slice(0,4))[d]||[]).some(h=>h[1]===1))return[];const o=[];for(const r of L)if((!r.from||d>=r.from)&&(!r.until||d<=r.until)&&!r.ex?.includes(d))for(const s of r.slots||[])if(s.d===w)o.push({k:'lesson',r:{id:r.id,title:r.title,color:r.color,start:s.s,stop:s.e,loc:s.l||'',teacher:r.teacher},s:d,t:s.s});return o.sort((a,b)=>a.t.localeCompare(b.t))}
 export const dayRec=d=>{const r=db['day:'+d];return r&&!r.gone&&!r.trash?r:null};
 export const payAmt=(r,s)=>r.amounts?.[s]??r.amount;
 /** Kartla d günü yapılan harcama: sıradaki hesap kesimi ve ondan sonraki son ödeme günü */
@@ -88,10 +94,16 @@ export function alerts(from,span=370,cap=400){
   if(conf('wrem',false)){const w=db['hd:'+A]?.water||0,g=conf('hp',{}).water||8;for(let i=0;i<3;i++)for(let h=10,j=1;h<=20;h+=2,j++)if(i||w<g*j/6)push(at(addD(A,i),h+':00'),{id:`su|${addD(A,i)}T${h}|0`,rec:'',k:'water',title:'Bir bardak su iç',body:i?'':`Bugün ${w} / ${g} bardak`,style:'light'})}
   for(const r of all('rule'))if(r.on&&r.when==='time')for(let i=0;i<14;i++){const d=addD(A,i);if(!r.wd?.length||r.wd.includes(dow(d)))push(at(d,r.time),{id:`${r.id}|${d}|0`,rec:r.id,k:'rule',title:r.title,body:r.body||'',go:r.go||'',style:r.style||'normal'})}
   if(conf('dremind',false))for(let i=0;i<7;i++){const d=addD(A,i);push(at(d,conf('dhour','21:30')),{id:`gunluk|${d}|0`,rec:'',k:'diary',title:'Bugünü yaz',body:'',go:'diary',style:'light'})}
-  if(conf('sum',false)){const D=days(A,addD(A,20)),W=[['event','etkinlik'],['task','hatırlatıcı'],['pay','ödeme']];
+  {const al=conf('dersAl',10);if(al>=0)for(let i=0;i<10;i++){const d=addD(A,i);for(const x of lessonsOn(d))push(at(d,x.t)-al*6e4,{id:`${x.r.id}|${d}|${x.t.replace(':','')}`,rec:x.r.id,k:'lesson',title:x.r.title,body:[`${x.r.start}–${x.r.stop}`,x.r.loc].filter(Boolean).join(' · '),style:'normal'})}}
+  for(const r of all('exam'))for(const n of r.alerts||[7,1,0])push(at(addD(r.date,-n),n===0&&r.time&&r.time<=H?addH(r.time):H),{id:`${r.id}|${r.date}|${n}`,rec:r.id,k:'exam',title:r.title,body:[n===0?'Sınav bugün':n===1?'Sınav yarın':`Sınava ${n} gün kaldı`,r.time,r.loc].filter(Boolean).join(' · '),style:'normal'});
+  for(const r of all('study'))if(!r.done&&r.time&&r.date>=A&&r.date<=addD(A,21))push(at(r.date,r.time),{id:`${r.id}|${r.date}|0`,rec:r.id,k:'study',title:r.title,body:[`${r.min} dakika çalışma`,db[r.exam]?.title!==r.title&&db[r.exam]?.title].filter(Boolean).join(' · '),style:'normal'});
+  for(const r of all('doc'))for(const n of r.alerts||[30,7,1])push(at(addD(r.date,-n),H),{id:`${r.id}|${r.date}|${n}`,rec:r.id,k:'doc',title:r.title,body:[n===0?'Süresi bugün bitiyor':n===1?'Süresi yarın bitiyor':`Bitmesine ${n} gün kaldı`,r.owner,n>1?rday(r.date):''].filter(Boolean).join(' · '),style:'normal'});
+  if(conf('sum',false)){const D=days(A,addD(A,20)),W=[['lesson','ders'],['exam','sınav'],['event','etkinlik'],['task','hatırlatıcı'],['pay','ödeme'],['study','çalışma'],['doc','belge bitişi']];
     for(const d in D){const X=D[d].filter(x=>!x.done&&!x.r.done&&(d>=A));if(!X.length)continue;const c=W.map(([k,t])=>[X.filter(x=>x.k===k||k==='event'&&x.k==='ext').length,t]).filter(x=>x[0]);
       push(at(d,conf('sumHour','08:00')),{id:`sum|${d}|0`,rec:'',k:'sum',title:'Bugün '+c.map(x=>x.join(' ')).join(', '),body:X.slice(0,6).map(x=>(x.t?x.t+' ':'')+(x.r.title||'Adsız')).join('\n')+(X.length>6?`\n+${X.length-6} kayıt daha`:''),style:'normal'})}}
-  return out.sort((a,b)=>a.at-b.at).slice(0,cap)}
+  // sık bildirimler sınırı doldursa da aylar sonraki belge ve sınavlar listede kalır
+  out.sort((a,b)=>a.at-b.at);return out.slice(0,cap).concat(out.slice(cap).filter(x=>x.k==='doc'||x.k==='exam').slice(0,80))}
+const addH=t=>m2t(Math.max(0,+t.slice(0,2)*60+ +t.slice(3)-120));
 const fmtA=(n,c)=>(c&&c!=='TRY'?({USD:'$',EUR:'€',GBP:'£'}[c]||''):'')+(+n).toLocaleString('tr-TR')+(c&&c!=='TRY'?'':' ₺');
 const rday=s=>`${pd(s).getDate()} ${AY[pd(s).getMonth()]} ${GUN[dow(s)]}`;
 // ---- "yarın 15:00 dişçi", "her pazartesi 19:00 spor", "5 ocak uçuş", "10 dk sonra ilaç"

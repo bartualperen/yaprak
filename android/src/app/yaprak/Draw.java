@@ -20,7 +20,7 @@ final class Draw{
   float bh=Math.min(15*D,h*.085f);p.setShader(new LinearGradient(0,r.top,0,r.top+bh,0xff343a47,0xff14171f,Shader.TileMode.CLAMP));g.drawRoundRect(r.left-2*D,r.top,r.right+2*D,r.top+bh,4*D,4*D,p);p.setShader(null);p.setColor(0xfff2f2f2);g.drawCircle(r.centerX(),r.top+bh/2,bh*.26f,p);
   float L=r.left+w*.07f,R=r.right-w*.07f,u=Math.min(w,h*.92f)/D,y=r.top+bh;
   float hs=Math.max(9.5f,u*.078f);y+=hs*1.35f*D+h*.018f;font(hs,800,88,c);g.drawText(Data.AY[k.get(Calendar.MONTH)],L,y,p);p.setTextAlign(Paint.Align.RIGHT);g.drawText(""+k.get(Calendar.YEAR),R,y,p);y+=hs*.42f*D;p.setStrokeWidth(Math.max(1.5f*D,w*.007f));g.drawLine(L,y,R,y,p);
-  JSONArray ev=Data.day(x,d);JSONArray hol=Data.hol(x,d);JSONObject lo=Data.w(x).optJSONObject("leaf");JSONArray lf=lo==null?null:lo.optJSONArray(d);
+  JSONArray ev=less(Data.day(x,d));JSONArray hol=Data.hol(x,d);JSONObject lo=Data.w(x).optJSONObject("leaf");JSONArray lf=lo==null?null:lo.optJSONArray(d);
   float bot=r.bottom-7*D-h*.03f;float fs=Math.max(8.5f,Math.min(12f,u*.056f));
   // alt kısım: yer varsa günün kayıtları, yoksa hicri / ay / halk takvimi
   List<String[]> rows=new ArrayList<String[]>();if(list)for(int i=0;i<ev.length();i++){JSONObject e=ev.optJSONObject(i);if(e.optInt("d")==1)continue;rows.add(new String[]{e.optString("h",""),e.optString("t"),e.optString("c"),e.optString("l","")});}
@@ -50,7 +50,7 @@ final class Draw{
    for(int i=0;i<7;i++){String d=Data.add(s,w*7+i);boolean out=!d.startsWith(m);float X=L+i*cw;int a=out?90:255;boolean rd=Data.red(x,d);
     float ns=dots?Math.min(17,rh/D*.42f):17;float ny=y+(dots?rh*.46f:nh*.5f)+ns*.36f*D;if(d.equals(T)){font(ns,800,78,0);float bw=Math.max(p.measureText("28")+9*D,ns*1.5f*D);rr(X+cw/2-bw/2,ny-ns*.36f*D-ns*.72f*D,X+cw/2+bw/2,ny-ns*.36f*D+ns*.72f*D,7*D,red);}
     font(ns,750,78,wa(d.equals(T)?(dark?0xff14171f:0xffffffff):rd?red:i==6||Data.dow(d)==6?mute:ink,a));p.setTextAlign(Paint.Align.CENTER);g.drawText(""+Data.pd(d).get(Calendar.DAY_OF_MONTH),X+cw/2,ny,p);p.setTextAlign(Paint.Align.LEFT);
-    JSONArray ev=Data.day(x,d);JSONArray hol=Data.hol(x,d);
+    JSONArray ev=less(Data.day(x,d));JSONArray hol=Data.hol(x,d);
     if(dots){int c=Math.min(4,ev.length());float dx=X+cw/2-(c-1)*3.2f*D;for(int j=0;j<c;j++){p.setColor(wa(Data.col(ev.optJSONObject(j).optString("c"),mute),a));if(rh<24*D){if(j==0)g.drawCircle(X+cw/2+13*D,y+rh*.5f,2.1f*D,p);}else g.drawCircle(dx+j*6.4f*D,y+rh-5*D,2.1f*D,p);}continue;}
     List<JSONObject> q=new ArrayList<JSONObject>();for(int j=0;j<ev.length();j++){JSONObject e=ev.optJSONObject(j);if(e.optInt("n")==1){if(placed.contains(e.optString("i")+e.optString("s")))continue;q.add(e);}}
     if(hol!=null&&hol.optInt(1)==1)try{q.add(new JSONObject().put("t",hol.optString(0)).put("k","hol"));}catch(JSONException z){}
@@ -61,6 +61,8 @@ final class Draw{
      for(int z=0;z<span;z++)used[i+z][l]=true;float py=y+nh+l*(ph+1.5f*D);pill(e,X+1.5f*D,py,X+cw*span-1.5f*D,py+ph,ps,a,multi);}
     if(extra[i]>0){int l=0;while(l<12&&used[i][l])l++;if(l<slots){font(ps,700,85,wa(mute,a));g.drawText("+"+extra[i],X+4*D,y+nh+l*(ph+1.5f*D)+ph*.76f,p);}}}}
   p.setTextAlign(Paint.Align.LEFT);}
+ /** Dersler ay görünümünü doldurmasın; ajandada görünür */
+ static JSONArray less(JSONArray a){JSONArray o=new JSONArray();for(int i=0;i<a.length();i++){JSONObject e=a.optJSONObject(i);if(!"lesson".equals(e.optString("k")))o.put(e);}return o;}
  boolean has(String d,String key){JSONArray a=Data.day(x,d);for(int i=0;i<a.length();i++){JSONObject e=a.optJSONObject(i);if(e.optInt("n")==1&&(e.optString("i")+e.optString("s")).equals(key))return true;}return false;}
  void pill(JSONObject e,float l,float t,float r,float b,float ps,int a,boolean multi){String k=e.optString("k"),tx=e.optString("t");int c=Data.col(e.optString("c"),0xff1e56d6);float base=t+(b-t)*.76f;boolean dn=e.optInt("d")==1;if(dn)a=a*55/100;
   if(k.equals("hol")){font(ps,700,82,wa(red,a));clip(tx,l+2*D,base,r-l-3*D);return;}
