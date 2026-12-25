@@ -1,6 +1,7 @@
 import {$,$$,esc,ic,logo,color,AY,AYK,GUN,GUNK,pd,ds,today,addD,addM,diff,dow,dim,wkStart,weekNo,fmt,rel,left,money,t2m,m2t} from './util.js';
 import {S,A,render,menu,toast,sheet,calm} from './ui.js';
 import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,payAmt} from './when.js';
+import {turn,sheet3} from './peel.js';
 import {db,get,patch,put,conf,setConf,all} from './store.js';
 const first=()=>conf('first',1);
 export const small=()=>innerWidth<820;
@@ -13,27 +14,18 @@ export function leafHtml(d){const D=pd(d),h=hol(d),m=moon(d),r=dayRec(d),red=isR
   <div class="ln">${D.getDate()}${r?.sticker?`<em>${esc(r.sticker)}</em>`:''}</div><div class="lg">${GUN[D.getDay()]}</div>
   <div class="lh">${h.length?esc(h.map(x=>x[0]).join(' · ')):`${doy(d)}. gün, ${weekNo(d)}. hafta`}</div>
   <div class="lf"><span>${esc(hijri(d))}</span><span class="mo">${moonSvg(d)}${m.name}</span><span>${halk(d)}</span></div></div>`}
-export const leafBox=(d,c='')=>`<div class="pad ${c}" data-leaf="${d}" tabindex="0" role="group" aria-label="Takvim yaprağı, ${fmt(d,'gy')}. Çevirmek için ok tuşları."><i class="hang"></i><div class="under">${leafHtml(d)}</div><div class="top">${leafHtml(d)}</div></div>`;
-// Kâğıt kıvrılması: iç içe şeritler, her biri bir öncekine göre biraz daha dönük
-const N=9;let flipping=false;
-function strips(html){let s='';for(let i=N-1;i>=0;i--)s=`<div class="sp" style="--i:${i}"><div class="fr"><div class="in">${html}</div></div><div class="bk"></div>${s}</div>`;return `<div class="curl">${s}</div>`}
-function pose(el,p){// p:0..1
-  const tot=p*200,lag=Math.sin(Math.min(1,p)*Math.PI)*95;
-  el.forEach((s,i)=>{const a=i===0?Math.max(0,tot-lag):lag/(N-1);s.style.transform=`rotateX(${a.toFixed(2)}deg)`;const m=Math.sin(Math.min(1,p)*Math.PI)*.3;s.style.setProperty('--s0',(m*i/N).toFixed(3));s.style.setProperty('--s1',(m*(i+1)/N).toFixed(3))})}
-export function flip(pad,dir,{p=0,done,to,ms=620}={}){
-  if(flipping&&!p){pad._w=to;return}flipping=true;const d=pad.dataset.leaf;to??=addD(d,dir);
-  const top=$('.top',pad),und=$('.under',pad);
-  if(!$('.curl',pad)){und.innerHTML=leafHtml(dir>0?to:d);top.innerHTML=strips(leafHtml(dir>0?d:to));}
-  const el=$$('.sp',top),t0=performance.now(),D=calm()?1:ms*(1-p*.6);
-  const from=dir>0?p:1-p,end=dir>0?1:0;pose(el,from);
-  const step=t=>{let k=Math.min(1,Math.max(0,(t-t0)/D));k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;pose(el,from+(end-from)*k);
-    if(k<1&&pad.isConnected)requestAnimationFrame(step);else{flipping=false;pad.dataset.leaf=to;und.innerHTML=top.innerHTML=leafHtml(to);const w=pad._w;pad._w=null;if(w&&w!==to&&pad.isConnected)flip(pad,w>to?1:-1,{to:w,ms:360});else done?.(to)}};requestAnimationFrame(step)}
-export function wireLeaf(pad,onDay){let sy=0,p=0,dir=0,on=false,id;
-  const H=()=>pad.clientHeight*.9;
-  pad.addEventListener('pointerdown',e=>{if(flipping||e.button)return;on=true;sy=e.clientY;p=0;dir=0;id=e.pointerId});
-  pad.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-sy;if(!dir){if(Math.abs(dy)<7)return;dir=dy<0?1:-1;pad.setPointerCapture(id);const d=pad.dataset.leaf,to=addD(d,dir);$('.under',pad).innerHTML=leafHtml(dir>0?to:d);$('.top',pad).innerHTML=strips(leafHtml(dir>0?d:to))}
-    p=Math.max(0,Math.min(.96,(dir>0?-dy:dy)/H()));pose($$('.sp',pad),dir>0?p:1-p)});
-  const up=()=>{if(!on)return;on=false;if(!dir)return;if(p>.16)flip(pad,dir,{p,done:onDay});else{const d=pad.dataset.leaf;$('.under',pad).innerHTML=$('.top',pad).innerHTML=leafHtml(d)}};
+export const leafBox=(d,c='')=>`<div class="pad ${c}" data-leaf="${d}" tabindex="0" role="group" aria-label="Takvim yaprağı, ${fmt(d,'gy')}. Çevirmek için ok tuşları."><div class="under">${leafHtml(d)}</div><i class="rings"></i></div>`;
+const mkLeaf=d=>{const t=document.createElement('template');t.innerHTML=leafHtml(d);return t.content.firstElementChild};
+export function flip(pad,dir,{done,to,ms}={}){const d=pad.dataset.leaf,u=$('.under',pad);to??=addD(d,dir);if(to===d)return;const o=u.firstElementChild,n=mkLeaf(to);pad.dataset.leaf=to;u.replaceChildren(n);
+  turn(pad,o,n,dir,{ms,done(){if(pad.isConnected&&pad.dataset.leaf===to)done?.(to)}})}
+export function wireLeaf(pad,onDay){let sy=0,p=0,dir=0,on=false,id,sh,d,to,o,V=[];const u=$('.under',pad),H=()=>pad.clientHeight*1.15;
+  pad.addEventListener('pointerdown',e=>{if(on||e.button)return;on=true;sy=e.clientY;p=0;dir=0;id=e.pointerId;V=[[e.timeStamp,sy]]});
+  pad.addEventListener('pointermove',e=>{if(!on||e.pointerId!==id)return;V.push([e.timeStamp,e.clientY]);while(V.length>2&&e.timeStamp-V[0][0]>90)V.shift();const dy=e.clientY-sy;if(!dir){if(Math.abs(dy)<7||calm())return;dir=dy<0?1:-1;sy=e.clientY;pad.setPointerCapture(id);d=pad.dataset.leaf;to=addD(d,dir);o=u.firstElementChild;const n=mkLeaf(to);
+      if(dir>0){u.replaceChildren(n);n.after(o);sh=sheet3(pad,o);o.remove()}else{o.after(n);sh=sheet3(pad,n,{z:-1});n.remove()}return}
+    p=Math.max(0,Math.min(.97,(dir>0?-dy:dy)/H()));sh.set(dir>0?p:1-p)});
+  const up=e=>{if(!on||e.pointerId!==id)return;on=false;if(!dir)return;const[t0,y0]=V[0],[t1,y1]=V.at(-1),v=e.timeStamp-t1>70?0:-dir*(y1-y0)/Math.max(8,t1-t0),go=e.type==='pointerup'&&(p>.3&&v>-.2||v>.35&&p>.03),s=sh;sh=null;
+    if(go){pad.dataset.leaf=to;const T=to;turn(pad,null,null,dir,{p:Math.max(p,.01),sheet:s,done(){if(!pad.isConnected)return;if(pad.dataset.leaf===T){u.replaceChildren(mkLeaf(T));onDay(T)}}})}
+    else turn(pad,null,null,-dir,{p:Math.min(.99,1-p),sheet:s,ms:520,done(){if(pad.isConnected)u.replaceChildren(mkLeaf(pad.dataset.leaf))}})};
   pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
   let wt=0;pad.addEventListener('wheel',e=>{e.preventDefault();const n=Date.now();if(n-wt<260||Math.abs(e.deltaY)<8)return;wt=n;flip(pad,e.deltaY>0?1:-1,{done:onDay})},{passive:false});
   pad.addEventListener('keydown',e=>{const k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();e.stopPropagation();flip(pad,k,{done:onDay})}})}
@@ -76,7 +68,10 @@ export function monthGrid(c){const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7
 // taşanları "+3" olarak göster
 const ro=new ResizeObserver(e=>{for(const x of e)if(x.target.isConnected)fit0(x.target);else ro.unobserve(x.target)});
 export function fit(root){fit0(root);const g=$('.mg',root)||root;if(g?.nodeType===1)ro.observe(g)}
-function fit0(root){$$('.dc',root).forEach(c=>{const b=$('.its',c),H=b.clientHeight;if(!H)return;$$('.more',b).forEach(m=>m.remove());const k=[...b.children];k.forEach(e=>e.hidden=false);const h=k[0]?.offsetHeight+2||20,max=Math.max(1,Math.floor((H+2)/h));if(k.length>max){const show=Math.max(0,max-1);k.slice(show).forEach(e=>e.hidden=true);const n=k.slice(show).filter(e=>!e.classList.contains('gap')).length;if(n)b.insertAdjacentHTML('beforeend',`<span class="more">+${n}</span>`)}})}
+// önce hepsini ölç, sonra yaz: her gün için ayrı yerleşim hesabı yapılmaz
+function fit0(root){const L=$$('.dc .its',root),K=[];L.forEach(b=>{$('.more',b)?.remove();for(const e of b.children)if(e.hidden)e.hidden=false});
+  for(const b of L)if(b.children.length)K.push([b,b.clientHeight,b.children[0].offsetHeight+2||20]);
+  for(const [b,H,h] of K){if(!H)continue;const k=[...b.children],max=Math.max(1,Math.floor((H+2)/h));if(k.length<=max)continue;const show=Math.max(0,max-1);let n=0;k.slice(show).forEach(e=>{e.hidden=true;if(!e.classList.contains('gap'))n++});if(n)b.insertAdjacentHTML('beforeend',`<span class="more">+${n}</span>`)}}
 // ---- hafta / gün
 const HH=52;
 function timeGrid(ds0){const D=days(ds0[0],ds0.at(-1));
@@ -107,7 +102,8 @@ export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=
 const EZ='cubic-bezier(.2,.8,.2,1)',touchy=()=>matchMedia('(pointer:coarse)').matches;
 const nx=n=>{const v=S.calv;let cur=S.cur,sel=S.sel;if(v==='month'){cur=addM(cur.slice(0,8)+'01',n);sel=cur.slice(0,7)===today().slice(0,7)?today():cur}else if(v==='year')sel=cur=addM(cur,12*n);else sel=cur=addD(sel,n*(v==='week'?7:v==='agenda'?30:1));return{cur,sel}};
 /** n yönünde geçiş: eski görünüm yenisinin üstünde kalıp onunla birlikte kayar. fn, S'yi değiştirir. */
-export function swap(n,fn,ax='X'){const old=$('.cv')?.firstElementChild,t=old&&$('.ts',old)?.scrollTop;fn();render();const c=$('.cv'),nw=c?.firstElementChild;if(!n||!old||!nw||calm()||document.visibilityState!=='visible')return;
+export function swap(n,fn,ax='X'){const cv0=$('.cv'),old=cv0?.firstElementChild,m0=S.calv==='month'&&S.cur.slice(0,7),t=old&&$('.ts',old)?.scrollTop;fn();const fly=m0?$$(':scope>.peel,:scope>.pclip,:scope>.pcov',cv0):[];render();const c=$('.cv'),nw=c?.firstElementChild;if(fly.length){c.append(...fly);c.classList.add('pe')}if(!n||!old||!nw||calm()||document.visibilityState!=='visible')return;
+  if(m0&&S.calv==='month'){if(m0!==S.cur.slice(0,7))turn(c,old,nw,n);return}
   old.classList.add('gho');old.inert=true;c.append(old);if(t)$('.ts',old).scrollTop=t;const far=touchy()&&ax==='X',W=far?c.clientWidth:56,T=x=>`translate${ax}(${x}px)`,o={duration:far?300:230,easing:EZ};
   nw.animate([{transform:T(n*W),opacity:far?1:0},{transform:'none',opacity:1}],o);old.animate([{transform:'none',opacity:1},{transform:T(-n*W),opacity:far?1:0}],{...o,fill:'forwards'}).onfinish=()=>old.remove()}
 /** dokunulan yerden büyüyerek açılır (yıldan aya, aydan güne) */

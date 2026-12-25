@@ -7,6 +7,12 @@ Takvim, hatırlatıcı, not ve ödeme uygulaması. Tek web kodu (`web/`), üç k
 - **Güncelleme:** Eskisinin üstüne kur, veriler kalır. Telefonda eski widget'ları kaldırıp yeniden ekle.
 - **S Pen:** Yan düğme varsayılan olarak siler (Kalem ayarları'ndan değişir). Uzaktan hareketler için telefonda Ayarlar → Gelişmiş özellikler → S Pen → Havalı eylemler altından Yaprak'ı aç. Hızlı ayarlara “Kalem notu” kutucuğu eklenebilir.
 
+## 1.3'te değişenler
+- Ay ve gün yaprakları köşesinden kıvrılıp spiralin arkasına dönüyor (`web/js/peel.js`). Art arda basınca yapraklar üst üste çevriliyor.
+- Ödemeler: logolu, spiralli ay takvimi; tutar rakam rakam yuvarlanıyor. Güne basınca listedeki satırı gösteriyor.
+- Kırmızı zeminlerin yerine sakin, açık bir görünüm; koyu temada da aynı.
+- Windows: masaüstü widget'ı (Diğer → Görünüm), sağ tık menüsü, görev çubuğu simgesine sağ tıklayınca yeni kayıt.
+
 ## 1.2'de değişenler
 - Widget'lar artık yükleniyor; önceden bileşen adları yanlış olduğu için beyaz kalıyorlardı.
 - “Cihaza uy” temayı telefonun kendisinden alıyor. Tema değişince sayfa kaymıyor.

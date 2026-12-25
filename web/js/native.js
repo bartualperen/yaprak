@@ -35,7 +35,11 @@ export async function widgetData(){const T=today(),a=addD(T,-70),b=addD(T,400),D
   o.count=all('event').filter(e=>e.count).map(e=>({i:e.id,t:e.title,c:color(evColor(e)),s:occ(e.date,e.rep,T,addD(T,3700),e.ex)[0],k:'event',g:e.sticker||''})).filter(x=>x.s).sort((x,y)=>x.s.localeCompare(y.s)).slice(0,5);
   o.notes=all('note').filter(n=>!n.lock&&!n.in&&n.kind!=='doc').sort((x,y)=>(y.pin||0)-(x.pin||0)||y.updated-x.updated).slice(0,12).map(n=>({i:n.id,t:n.title||'Adsız not',x:(n.kind==='ink'?'Kalem notu':plain(n.html)).slice(0,600),c:n.color||''}));
   for(const l of need)o.logos[l]=await logoPng(l);return o}
-export async function pushWidgets(){if(And)And.widgets(JSON.stringify(await widgetData()));if(Desk?.tray){const T=today(),L=(days(T,T)[T]||[]).filter(x=>!x.done);Desk.tray(L.slice(0,8).map(x=>`${x.t?x.t+' ':''}${x.r.title}`))}}
+// Windows masaüstü widget'ı: bu ay, bugün ve yaklaşan ödemeler
+function miniData(){const T=today(),f=T.slice(0,8)+'01',a=addD(f,-7),b=addD(T,45),D=days(a,b),X=x=>({i:x.r.id,k:x.k,s:x.s,t:x.r.title||'',h:x.t||'',d:x.done?1:0,c:x.k==='task'?color(x.r.color||'#0b8a8f'):x.k==='pay'?color(x.r.color||'#495057'):x.k==='ext'?color(x.r.color):color(evColor(x.r)),l:x.k==='pay'?x.r.logo||'':'',m:x.k==='pay'?money(payAmt(x.r,x.s),x.r.cur)||'':''}),o={T,first:conf('first',1),t:(D[T]||[]).filter(x=>x.k!=='pay'||!x.done).slice(0,9).map(X),p:[],m:{},r:[]};
+  for(let d=f;d.slice(0,7)===T.slice(0,7);d=addD(d,1)){if(D[d])o.m[d]=1;if(isRed(d))o.r.push(d)}
+  for(let d=addD(T,1);d<=addD(T,30)&&o.p.length<4;d=addD(d,1))for(const x of D[d]||[])if(x.k==='pay'&&!x.done&&o.p.length<4)o.p.push(X(x));return o}
+export async function pushWidgets(){Desk?.mini?.(miniData());if(And)And.widgets(JSON.stringify(await widgetData()));if(Desk?.tray){const T=today(),L=(days(T,T)[T]||[]).filter(x=>!x.done);Desk.tray(L.slice(0,8).map(x=>`${x.t?x.t+' ':''}${x.r.title}`))}}
 // bildirimden / widget'tan gelen işlemler
 export function runActions(list){for(const a of list||[]){const r=get(a.id);
   if(a.op==='done'&&r?.type==='task'){if(!r.done&&(!a.s||r.date===a.s||!r.date))A.tick({dataset:{id:a.id}})}
