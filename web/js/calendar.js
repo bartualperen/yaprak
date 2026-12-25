@@ -1,4 +1,6 @@
 import {$,$$,esc,ic,logo,color,AY,AYK,GUN,GUNK,pd,ds,today,addD,addM,diff,dow,dim,wkStart,weekNo,fmt,rel,left,money,t2m,m2t} from './util.js';
+import {dayHealth} from './saglik.js';
+import {diaBlock,diaDay} from './gunluk.js';
 import {S,A,render,menu,toast,sheet,calm} from './ui.js';
 import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,payAmt} from './when.js';
 import {turn,sheet3} from './peel.js';
@@ -44,9 +46,9 @@ export function dayList(d,{head=true}={}){const L=days(d,d)[d]||[],h=hol(d),r=da
   return `<div class="dl">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div><button class="ib" data-a="dayrec" data-d="${d}" aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
   ${h.map(x=>`<p class="hol ${x[1]===1?'r':''}">${esc(x[0])}${x[1]===.5?', yarım gün':''}</p>`).join('')}
   ${r?.text?`<button class="dn" data-a="dayrec" data-d="${d}">${esc(r.text)}</button>`:''}
-  ${L.length?L.map(x=>row(x)).join(''):`<p class="empty">Bu gün boş.</p>`}${past(d)}
+  ${L.length?L.map(x=>row(x)).join(''):`<p class="empty">Bu gün boş.</p>`}${dayHealth(d)}${past(d)}
   ${all('note').filter(n=>n.date===d).map(n=>`<div class="row"><span class="ni">${ic('notebook-pen')}</span><button class="rb" data-a="note" data-id="${n.id}"><b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b><small>Not</small></button></div>`).join('')}
-  ${hb.length&&d<=today()?`<div class="hbs">${hb.map(x=>`<button class="hb ${x.log?.[d]?'on':''}" style="--c:${color(x.color)}" data-a="habit" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.log?.[d]}">${x.log?.[d]?ic('check'):''}${esc(x.title)}</button>`).join('')}</div>`:''}</div>`}
+  ${hb.length&&d<=today()?`<div class="hbs">${hb.map(x=>`<button class="hb ${x.log?.[d]?'on':''}" style="--c:${color(x.color)}" data-a="habit" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.log?.[d]}">${x.log?.[d]?ic('check'):''}${esc(x.title)}</button>`).join('')}</div>`:''}${diaBlock(d)}</div>`}
 // ---- ay
 function monthRange(c){const f=c.slice(0,8)+'01',s=wkStart(f,first());return [s,addD(s,41)]}
 export function monthGrid(c){const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7),wn=conf('weekNo',false);let rows=6;if(addD(s,35).slice(0,7)!==M)rows=5;if(addD(s,28).slice(0,7)!==M)rows=4;
@@ -62,7 +64,7 @@ export function monthGrid(c){const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7
       L.forEach(x=>it.push(x.k==='pay'?`<button class="pl pay ${x.done?'done':''}" ${itemAttr(x)}>${logo(x.r.logo,x.r.title,x.r.color)}<span>${esc(x.r.title)}</span><i>${money(payAmt(x.r,x.s),x.r.cur)}</i></button>`:
         x.k==='task'?`<button class="pl tk ${x.done?'done':''}" ${itemAttr(x)} draggable="true" style="--c:${col(x)}"><i class="rd"></i><span>${esc(x.r.title)}</span></button>`:
         `<button class="pl ${x.r.allDay?'full':'tm'}" ${itemAttr(x)} draggable="${x.k==='event'}" style="--c:${col(x)}">${stick(x)}${x.t&&!small()?`<i>${x.t}</i>`:''}<span>${esc(x.r.title)}</span></button>`));
-      h+=`<div class="dc ${out?'out':''} ${d===today()?'td':''} ${d===S.sel?'sel':''} ${isRed(d)?'r':dow(d)===6?'s':''}" data-d="${d}" data-a="day" tabindex="${d===S.sel?0:-1}" role="button" aria-label="${fmt(d,'g')}${L.length?`, ${L.length} kayıt`:''}"><div class="dt"><span class="nn">${pd(d).getDate()}</span>${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:''}${r?.text?'<i class="dot"></i>':''}</div><div class="its">${it.join('')}</div></div>`}
+      h+=`<div class="dc ${out?'out':''} ${d===today()?'td':''} ${d===S.sel?'sel':''} ${isRed(d)?'r':dow(d)===6?'s':''}" data-d="${d}" data-a="day" tabindex="${d===S.sel?0:-1}" role="button" aria-label="${fmt(d,'g')}${L.length?`, ${L.length} kayıt`:''}"><div class="dt"><span class="nn">${pd(d).getDate()}</span>${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:''}${r?.text?'<i class="dot"></i>':''}${diaDay(d).length?'<i class="dot dia" title="Günlük"></i>':''}</div><div class="its">${it.join('')}</div></div>`}
     h+='</div>'}
   return h+'</div>'}
 // taşanları "+3" olarak göster

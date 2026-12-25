@@ -7,6 +7,17 @@ Takvim, hatırlatıcı, not ve ödeme uygulaması. Tek web kodu (`web/`), üç k
 - **Güncelleme:** Eskisinin üstüne kur, veriler kalır. Telefonda eski widget'ları kaldırıp yeniden ekle.
 - **S Pen:** Yan düğme varsayılan olarak siler (Kalem ayarları'ndan değişir). Uzaktan hareketler için telefonda Ayarlar → Gelişmiş özellikler → S Pen → Havalı eylemler altından Yaprak'ı aç. Hızlı ayarlara “Kalem notu” kutucuğu eklenebilir.
 
+## 1.4'te değişenler
+- **Notlar ve eşitleme:** Değişiklik aynı Wi-Fi'daki diğer cihaza bir saniye içinde geçer. Aynı not iki yerde birden değişirse ikisi de saklanır, biri kopya olur. Açık not, üzerinde yazmıyorsan kendiliğinden yenilenir.
+- **PDF:** Form doldurma, içindekiler, sayfa numarası, ölçü ve numara işaretleri; Windows'ta özgün dosyanın üzerine kaydetme.
+- **Dosyalar:** Excel'de biçimi koruyarak düzenleme ve formüllerin yeniden hesaplanması, sunumda metin düzenleme, odt, rtf, epub, zip, kod ve metin dosyaları. Fotoğraf açınca doğrudan üzerine çizilir.
+- **Sağlık:** İlaç saatleri ve kalan stok, doktor randevusu ve kontrol tarihi, öğün ve kalori, su, spor, ölçümler. Hepsi takvimde görünür.
+- **Günlük:** Şifreli; PIN veya telefonda parmak iziyle açılır, kilitliyken takvimde izi olmaz. PIN unutulursa kurtarılamaz.
+- **Araçlar:** QR ve barkod okuma, oluşturma; ses kaydı; odaklanma sayacı; saat ve Wi-Fi kuralları; alışkanlıkta haftalık hedef ve istatistik.
+- **Görünüm:** Cam biçemi, zemin, vurgu rengi, yazı tipi ve boyu, köşe, sıklık, sekme seçimi.
+- **Windows:** `Ctrl + Alt + Y` ile hızlı ekleme satırı, dosyaya sağ tık → Birlikte aç → Yaprak, bağlantıyla takvim aboneliği (telefonda da var), ödeme özetini Excel veya PDF alma.
+- **Bildirimler:** Türe göre simge ve renk, “Aldım” ve “İçtim” düğmeleri. İstenirse hatırlatmalar “Yaprak” adlı yerel takvime yazılır, uyarıyı Samsung Takvim verir.
+
 ## 1.3'te değişenler
 - Ay ve gün yaprakları köşesinden kıvrılıp spiralin arkasına dönüyor (`web/js/peel.js`). Art arda basınca yapraklar üst üste çevriliyor.
 - Ödemeler: logolu, spiralli ay takvimi; tutar rakam rakam yuvarlanıyor. Güne basınca listedeki satırı gösteriyor.
@@ -29,6 +40,6 @@ Takvim, hatırlatıcı, not ve ödeme uygulaması. Tek web kodu (`web/`), üç k
 - `tools/logo.js` logoları `web/logos/` içine hazırlar, `tools/gen.js` listeyi ve simgeleri yazar.
 
 ## Kaynaklar
-Arayüz simgeleri: Lucide (ISC). Yazı tipleri: Archivo, Arimo, Tinos (Google Fonts, açık lisanslı). Kitaplıklar: PDF.js, Mammoth, pdf-lib, fontkit, fflate, SheetJS, DOMPurify, qrcode-generator, perfect-freehand, Electron.
+Arayüz simgeleri: Lucide (ISC). Yazı tipleri: Archivo, Arimo, Tinos (Google Fonts, açık lisanslı). Kitaplıklar: PDF.js, Mammoth, pdf-lib, fontkit, fflate, SheetJS, ZXing (Apache-2.0), DOMPurify, qrcode-generator, perfect-freehand, Electron.
 
 Banka logoları: [turkish-bank-logos-svg](https://github.com/murattahtaci/turkish-bank-logos-svg) derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&T Bank logosu CC BY-SA 4.0). Servis logoları: [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) (Apache-2.0) ve [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0). Bulunamayanlarda Lawnicons (Apache-2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; uygulamanın bu kurumlarla bağı yoktur.

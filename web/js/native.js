@@ -4,6 +4,8 @@ import {A,S,toast,render} from './ui.js';
 import {db,get,put,patch,all,conf,setConf,getBlob,merge,addFile} from './store.js';
 import {alerts,days,hol,hijri,halk,moon,doy,isRed,evColor,payAmt,occ,dayRec} from './when.js';
 import {LOGOS} from './logos.js';
+import {bioIn} from './gunluk.js';
+import {goRule} from './odak.js';
 export const And=window.Native||null,Desk=window.Desk||null,Art=!And&&!Desk&&!!window.claude;
 export const place=And?'android':Desk?'windows':'web';
 A._save=async(blob,name)=>{name=name.replace(/[\\/:*?"<>|]/g,'-');try{
@@ -11,6 +13,10 @@ A._save=async(blob,name)=>{name=name.replace(/[\\/:*?"<>|]/g,'-');try{
   if(Desk){const p=await Desk.save(name,await blob.arrayBuffer());if(p)toast('Kaydedildi');return}
   if(Art){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}toast('Bu sürümde dosya indirilemiyor. Windows veya Android uygulamasını kullan.');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}catch(e){console.warn(e);toast('Dosya kaydedilemedi')}};
+// Bilgisayarda diskten açılan dosyanın üzerine yazar; yol yalnız o bilgisayarda geçerlidir
+A._back=async(n,b,msg)=>{if(!Desk||n.src?.dev!==conf('dev')){toast(msg||'Kaydedildi');return false}const r=await Desk.writeBack(n.src.p,await b.arrayBuffer());if(r?.err){toast(r.err);return false}patch(n.id,{src:{...n.src,m:r.m}});toast((msg||'Kaydedildi')+(msg?'':', özgün dosya güncellendi'));return true};
+export async function openPath(j){if(j.err)return toast(j.err);const dev=conf('dev'),o=all('note').find(n=>n.src?.p===j.path&&n.src.dev===dev&&n.src.m===j.m);if(o)return A.note({dataset:{id:o.id}});const f=new File([j.buf],j.name,{type:j.mime||''});if(await special(f))return;try{const n=await(await import('./docs.js')).importFile(f);patch(n.id,{src:{p:j.path,dev,m:j.m}});A.note({dataset:{id:n.id}})}catch(e){console.warn(e);toast('Dosya açılamadı')}}
+async function special(f){if(/\.ics$/i.test(f.name)){(await import('./ics.js')).importIcs(await f.text(),f.name.replace(/\.ics$/i,''));return 1}if(/(yaprak|g(ü|u\u0308|u)nce).*\.json$/i.test(f.name)){(await import('./app.js')).restoreText(await f.text());return 1}}
 A._openWith=async id=>{const b=await getBlob(id),m=db[id];if(And)And.openFile(m.name,m.mime,await b64(b));else if(Desk){const r=await Desk.openFile(m.name,await b.arrayBuffer());if(r)toast(r)}else A._save(b,m.name)};
 A._ext=u=>{if(!/^(https?:|mailto:|tel:)/i.test(u))return;if(And)And.open(u);else if(Desk)Desk.open(u);else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click()}};
 A._shareText=async(t,x)=>{if(And)return And.share(t,x);if(navigator.share&&!Art)try{return await navigator.share({title:t,text:x})}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(x);toast('Metin kopyalandı')}catch{toast('Kopyalanamadı')}};
@@ -18,7 +24,7 @@ A._print=t=>{if(And)return And.print(t||'Not');if(Art)return toast('Yazdırma, W
 // ---- bildirimler
 let timers=[];
 export function syncAlerts(){const L=alerts(Date.now()-1000);
-  if(And)And.schedule(JSON.stringify(L));else if(Desk)Desk.schedule(L);
+  if(And){And.schedule(JSON.stringify(L));And.rules?.(JSON.stringify(all('rule').filter(r=>r.on&&r.when==='wifi').map(r=>({id:r.id,title:r.title,go:r.go||''}))))}else if(Desk)Desk.schedule(L);
   else{timers.forEach(clearTimeout);timers=L.filter(x=>x.at-Date.now()<864e5).slice(0,60).map(x=>setTimeout(()=>{toast((x.title||'')+(x.body?' · '+x.body:''),'Aç',()=>A.open({dataset:{id:x.rec,k:x.k,s:x.id.split('|')[1]}}));if(!Art&&window.Notification?.permission==='granted')new Notification(x.title,{body:x.body,tag:x.id})},Math.max(0,x.at-Date.now())))}}
 // ---- widget verisi
 const png={};
@@ -44,17 +50,19 @@ export async function pushWidgets(){Desk?.mini?.(miniData());if(And)And.widgets(
 export function runActions(list){for(const a of list||[]){const r=get(a.id);
   if(a.op==='done'&&r?.type==='task'){if(!r.done&&(!a.s||r.date===a.s||!r.date))A.tick({dataset:{id:a.id}})}
   else if(a.op==='paid'&&r?.type==='pay'){if(!r.paid?.[a.s])A.paid({dataset:{id:a.id,s:a.s}})}
+  else if(a.op==='med'&&r?.type==='med'){if(!(r.log?.[a.s]>0))import('./saglik.js').then(m=>m.takeMed(a.id,a.s,a.v||Date.now()))}
+  else if(a.op==='water'){const T=today(),h=get('hd:'+T)||{};put({...h,id:'hd:'+T,type:'hday',date:T,water:(h.water||0)+1})}
   else if(a.op==='habit'&&r?.type==='habit'){if(!r.log?.[a.s])A.habit({dataset:{id:a.id,d:a.s}})}}}
 export const pullActions=()=>{if(And)try{runActions(JSON.parse(And.pending()||'[]'))}catch(e){console.warn(e)}};
 export function route(r){// {go,id,s,d,text}
-  if(!r)return;if(r.go==='open'&&r.id){const x=get(r.id);if(x)A.open({dataset:{id:r.id,k:x.type,s:r.s||x.date}});return}
+  if(!r)return;if(r.go==='rule')return goRule(r.v);if(r.go==='open'&&r.id){const x=get(r.id);if(x&&/^(med|rule)$/.test(x.type)){if(x.type==='rule'&&x.go)return goRule(x.go);S.ht='bugun';return A.go({dataset:{v:x.type==='med'?'health':'rules'}})}if(x)A.open({dataset:{id:r.id,k:x.type,s:r.s||x.date}});return}
   if(r.go==='day'&&r.d){A.go({dataset:{v:'cal'}});S.sel=S.cur=r.d;if(S.calv==='year')S.calv='month';render();return}
   if(r.go==='new')return A._quick({kind:r.k,date:r.d});if(r.go==='note')return A.newnote({dataset:{kind:r.k||'text'}});if(r.go==='pair')return A._pair(r.h,r.k);
   if(r.go==='view')return A.go({dataset:{v:r.v}});
   if(r.go==='text')return A._shared(r.text,r.title)}
 window.fromNative=(k,v)=>{const j=typeof v==='string'?(()=>{try{return JSON.parse(v)}catch{return v}})():v;
   if(k==='route')route(j);if(k==='toast')toast(j);if(k==='actions')pullActions();if(k==='resume'){pullActions();document.dispatchEvent(new Event('resume'))}
-  if(k==='cal')takeCal(j);if(k==='calno')calNo(j);if(k==='night')document.dispatchEvent(new Event('night'));if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http')httpCb[j.id]?.(j);if(k==='file')takeFile(j)};
+  if(k==='cal')takeCal(j);if(k==='calno')calNo(j);if(k==='night')document.dispatchEvent(new Event('night'));if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http'||k==='text')httpCb[j.id]?.(j);if(k==='bio')bioIn(j);if(k==='calout'){setConf('calOut',j);if(j==='off')toast('Takvim izni verilmedi. Samsung Takvim bildirimi kapalı kaldı.');render()}if(k==='file')takeFile(j)};
 // S Pen: havalı eylemler ve kalemin yuvadan çıkması
 function air(k){if(document.querySelector('.ink'))return document.dispatchEvent(new CustomEvent('air',{detail:k}));if(document.querySelector('.page,.ov'))return;if(k==='click'||k==='dbl')A.newnote({dataset:{kind:'ink'}});else if(S.view==='cal'&&/next|prev/.test(k))import('./calendar.js').then(c=>c.step(k==='next'?1:-1))}
 function penOut(out){if(out&&!document.querySelector('.ink,.ov'))toast('Kalem çıkarıldı','Kalem notu aç',()=>A.newnote({dataset:{kind:'ink'}}))}
@@ -67,4 +75,6 @@ function calNo(m){setConf('devCal',false);const i=document.querySelector('[name=
 function takeCal(j){if(!Array.isArray(j))return;const id='ext:'+conf('dev','tel');const o=db[id];const items=j.slice(0,4000);if(o&&!o.gone&&JSON.stringify(o.items)===JSON.stringify(items))return;put({...(o||{}),id,type:'ext',name:'Telefondaki takvimler',items,gone:undefined,trash:null})}
 // ---- http (Android'de yerel ağ isteği köprüden)
 const httpCb={};let hn=0;
+/** İnternetten metin alır (takvim bağlantısı) */
+export async function getText(u){if(Desk)return Desk.getText(u);if(And)return new Promise((ok,no)=>{const id=String(++hn),t=setTimeout(()=>{delete httpCb[id];no(Error('Zaman aşımı'))},60000);httpCb[id]=async r=>{clearTimeout(t);delete httpCb[id];if(r.err)return no(Error(r.err));ok(await(await fetch(r.url)).text())};And.getText(id,u)});const r=await fetch(u,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);return r.text()}
 export const http=(url,buf)=>And?new Promise(async(ok,no)=>{const id=String(++hn);const t=setTimeout(()=>{delete httpCb[id];no(Error('Zaman aşımı'))},120000);httpCb[id]=async r=>{clearTimeout(t);delete httpCb[id];if(r.err)return no(Error(r.err));ok(await(await fetch(r.url)).arrayBuffer())};And.http(id,url,await b64(new Blob([buf])))}):fetch(url,{method:'POST',body:buf,signal:AbortSignal.timeout(120000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()});

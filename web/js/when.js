@@ -65,6 +65,11 @@ export const dayRec=d=>{const r=db['day:'+d];return r&&!r.gone&&!r.trash?r:null}
 export const payAmt=(r,s)=>r.amounts?.[s]??r.amount;
 /** Kartla d günü yapılan harcama: sıradaki hesap kesimi ve ondan sonraki son ödeme günü */
 export function cardDue(r,d=today()){if(!r.cut||r.stop)return null;const f=d.slice(0,8)+'01';let c=addM(f,0,r.cut);if(c<d)c=addM(f,1,r.cut);const due=occ(r.date,r.rep,addD(c,1),addD(c,75),r.ex)[0];return due?{r,cut:c,due,n:diff(d,due)}:null}
+// ---- ilaç: bir günün dozları. v: alındığı an, -1 atlandı, 0 bekliyor
+export function medDue(d,one){const o=[];for(const r of one?[one]:all('med')){if(!r.times)continue;const seen=Object.keys(r.log||{}).filter(k=>k.startsWith(d+'T')),on=r.times.length&&d>=r.date&&(!r.until||d<=r.until)&&(!r.stop||d<r.stop)&&(!r.wd?.length||r.wd.includes(dow(d)))&&(!(r.every>1)||diff(r.date,d)%r.every===0);
+    const T=new Set([...(on?r.times:[]),...seen.map(k=>k.slice(11))]);for(const t of T)o.push({r,t,v:r.log?.[d+'T'+t]||0})}return o.sort((a,b)=>a.t.localeCompare(b.t)||a.r.title.localeCompare(b.r.title,'tr'))}
+export const medPerDay=r=>r.times?.length*(r.per||1)*(r.wd?.length?r.wd.length/7:1)/(r.every||1);
+export const medLeft=r=>{const p=medPerDay(r);return p?Math.floor(r.stock/p):Infinity};
 // ---- uyarılar: bildirim katmanına giden düz liste
 export function alerts(from,span=370,cap=400){
   const A=today(),B=addD(A,span),out=[],H=conf('dayHour','09:00');
@@ -77,6 +82,12 @@ export function alerts(from,span=370,cap=400){
   for(const r of all('pay')){if(r.stop)continue;const al=r.alerts||[1];
     for(const s of occ(r.date,r.rep,A,addD(B,10),r.ex)){if(r.paid?.[s])continue;const am=payAmt(r,s);for(const n of al)push(at(addD(s,-n),conf('payHour','10:00')),{id:`${r.id}|${s}|${n}`,rec:r.id,k:'pay',logo:r.logo,title:r.title,body:[r.kind==='card'?'Kredi kartı son ödeme günü':r.auto?'Otomatik ödeme':'Ödeme günü',n===0?'bugün':n===1?'yarın':n+' gün sonra',am?fmtA(am,r.cur):''].filter(Boolean).join(' · '),style:'normal'})}}
   for(const r of all('habit'))if(r.time)for(let i=0;i<14;i++){const d=addD(A,i);if(r.wd?.length&&!r.wd.includes(dow(d))||r.log?.[d])continue;push(at(d,r.time),{id:`${r.id}|${d}|0`,rec:r.id,k:'habit',title:r.title,body:'Alışkanlık zamanı',style:'light'})}
+  for(const r of all('med')){if(r.stop)continue;for(let i=0;i<21&&r.times?.length;i++){const d=addD(A,i);for(const x of medDue(d,r))if(!x.v&&r.times.includes(x.t))push(at(d,x.t),{id:`${r.id}|${d}T${x.t}|0`,rec:r.id,k:'med',title:r.title,body:[r.dose,{tok:'tok karnına',ac:'aç karnına'}[r.food],r.notes].filter(Boolean).join(' · ').slice(0,180)||'İlaç zamanı',style:r.style||'normal'})}
+    if(r.stock!=null&&r.low){const n=medLeft(r);if(Number.isFinite(n))push(at(addD(A,Math.max(Date.now()>at(A,'11:00')?1:0,n-r.low)),'11:00'),{id:`${r.id}|stok${Math.ceil(r.stock/7)}|0`,rec:r.id,k:'stock',title:`${r.title} bitiyor`,body:n<=r.low?`Yaklaşık ${n} günlük kaldı`:`Yaklaşık ${r.low} günlük kalmış olacak`,style:'normal'})}}
+  {const f=conf('fo',null);if(f?.end)push(f.end,{id:'odak|'+f.end+'|0',rec:'',k:'focus',title:f.p==='w'?'Seans bitti':'Mola bitti',body:f.p==='w'?'Şimdi biraz ara ver':'Kaldığın yerden devam',go:'focus',style:'normal'})}
+  if(conf('wrem',false)){const w=db['hd:'+A]?.water||0,g=conf('hp',{}).water||8;for(let i=0;i<3;i++)for(let h=10,j=1;h<=20;h+=2,j++)if(i||w<g*j/6)push(at(addD(A,i),h+':00'),{id:`su|${addD(A,i)}T${h}|0`,rec:'',k:'water',title:'Bir bardak su iç',body:i?'':`Bugün ${w} / ${g} bardak`,style:'light'})}
+  for(const r of all('rule'))if(r.on&&r.when==='time')for(let i=0;i<14;i++){const d=addD(A,i);if(!r.wd?.length||r.wd.includes(dow(d)))push(at(d,r.time),{id:`${r.id}|${d}|0`,rec:r.id,k:'rule',title:r.title,body:r.body||'',go:r.go||'',style:r.style||'normal'})}
+  if(conf('dremind',false))for(let i=0;i<7;i++){const d=addD(A,i);push(at(d,conf('dhour','21:30')),{id:`gunluk|${d}|0`,rec:'',k:'diary',title:'Bugünü yaz',body:'',go:'diary',style:'light'})}
   if(conf('sum',false)){const D=days(A,addD(A,20)),W=[['event','etkinlik'],['task','hatırlatıcı'],['pay','ödeme']];
     for(const d in D){const X=D[d].filter(x=>!x.done&&!x.r.done&&(d>=A));if(!X.length)continue;const c=W.map(([k,t])=>[X.filter(x=>x.k===k||k==='event'&&x.k==='ext').length,t]).filter(x=>x[0]);
       push(at(d,conf('sumHour','08:00')),{id:`sum|${d}|0`,rec:'',k:'sum',title:'Bugün '+c.map(x=>x.join(' ')).join(', '),body:X.slice(0,6).map(x=>(x.t?x.t+' ':'')+(x.r.title||'Adsız')).join('\n')+(X.length>6?`\n+${X.length-6} kayıt daha`:''),style:'normal'})}}

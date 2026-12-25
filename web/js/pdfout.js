@@ -2,6 +2,7 @@
 import {script} from './util.js';
 import {getBlob} from './store.js';
 import {view} from './pdfx.js';
+import {fvObjs,fillForm} from './form.js';
 const W=1000,FN={Archivo:'archivo',YSans:'sans',YSansB:'sansb',YSerif:'serif',YSerifB:'serifb'};
 class Path{constructor(){this.o=[]}moveTo(...a){this.o.push(['m',...a])}lineTo(...a){this.o.push(['l',...a])}quadraticCurveTo(...a){this.o.push(['q',...a])}bezierCurveTo(...a){this.o.push(['c',...a])}closePath(){this.o.push(['z'])}
   rect(x,y,w,h){this.moveTo(x,y);this.lineTo(x+w,y);this.lineTo(x+w,y+h);this.lineTo(x,y+h);this.closePath()}
@@ -27,10 +28,12 @@ export async function buildPdf(pages,{paint,drawBg,drawObj,title}){await script(
   // Tek PDF, sayfaları yerli yerinde: belgeyi olduğu gibi koru (form, yer imi, bağlantı)
   const f0=pages[0]?.pdf?.file,s0=f0&&!pages.some(hidden)?await load(f0):null,same=s0&&s0.getPageCount()===pages.length&&pages.every((p,i)=>p.pdf?.file===f0&&p.pdf.n===i+1);
   const out=same?s0:await P.PDFDocument.create();out.registerFontkit(fontkit);if(title&&!same)out.setTitle(title);
+  // doldurulan form alanları: mümkünse asıl alana, değilse sayfaya yazılır
+  if(pages.some(p=>p.fv)){let bad=null;if(same){let f;try{f=await out.embedFont(await(await fetch(new URL('../fonts/sans.ttf',import.meta.url))).arrayBuffer(),{subset:true})}catch{}bad=await fillForm(out,pages,f)}pages=pages.map(p=>{const x=p.fv?fvObjs(p,bad):[];return x.length?{...p,o:[...x,...(p.o||[])]}:p})}
   // kopyalar: ortak yazı tipleri yinelenmesin diye dosya başına tek seferde
   const got=new Map();if(!same){const by=new Map();for(const p of pages){const s=await raw(p);if(!s)continue;const L=by.get(s)||by.set(s,[]).get(s);let r=L.find(r=>!r.some(q=>q.pdf.n===p.pdf.n));if(!r)L.push(r=[]);r.push(p)}for(const [s,L] of by)for(const r of L){const c=await out.copyPages(s,r.map(p=>p.pdf.n-1));r.forEach((p,i)=>got.set(p,c[i]))}}
   // yazı tipleri ve resimler
-  const fonts={},need=new Set(),imgs=new Map(),fc={};for(const p of pages){if(!p.pdf&&p.bg==='week')need.add('archivo');for(const o of p.o||[]){if(o.t==='t')need.add('archivo');if(o.t==='e')need.add((o.f||'sans')+(o.b?'b':''))}}
+  const fonts={},need=new Set(),imgs=new Map(),fc={};for(const p of pages){if(!p.pdf&&p.bg==='week')need.add('archivo');for(const o of p.o||[]){if(o.t==='t'||o.s==='dim'||o.s==='num')need.add('archivo');if(o.t==='e')need.add((o.f||'sans')+(o.b?'b':''))}}
   for(const n of need)try{fonts[n]=await out.embedFont(await(await fetch(new URL('../fonts/'+n+'.ttf',import.meta.url))).arrayBuffer(),{subset:true})}catch(e){console.warn('yazı tipi',e.message)}
   const pic=async b=>{const t=b.type;if(t==='image/jpeg')return out.embedJpg(await b.arrayBuffer());if(t==='image/png')return out.embedPng(await b.arrayBuffer());const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;c.getContext('2d').drawImage(m,0,0);return out.embedPng(await(await new Promise(r=>c.toBlob(r))).arrayBuffer())};
   const file=async f=>{if(!(f in fc)){const b=await getBlob(f);try{fc[f]=b?await pic(b):null}catch{fc[f]=null}}return fc[f]};
