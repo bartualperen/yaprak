@@ -79,3 +79,17 @@ export async function wipe(){pend.clear();if(idb){const t=idb.transaction(['rec'
 const L='yaprak:';
 export const conf=(k,d)=>{try{const v=localStorage.getItem(L+k);return v==null?d:JSON.parse(v)}catch{return d}};
 export const setConf=(k,v)=>{try{localStorage.setItem(L+k,JSON.stringify(v))}catch{}};
+
+// Şifreleme ve IndexedDB yazımı tamamlanmadan kapanışı onaylama.
+const pendingWrites=new Set();
+export function trackWrite(job){
+  const result=Promise.resolve(job).catch(()=>{document.dispatchEvent(new CustomEvent('saveerror'));return false});
+  pendingWrites.add(result);
+  result.then(()=>pendingWrites.delete(result));
+  return result
+}
+export async function finishWrites(){
+  const first=flush();
+  const results=await Promise.all([first,...pendingWrites]);
+  return await flush()!==false&&!results.includes(false)
+}

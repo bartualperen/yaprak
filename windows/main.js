@@ -16,7 +16,18 @@ const DOC=/\.(pdf|docx|xlsx?|xlsm|ods|csv|tsv|pptx|odt|ott|fodt|rtf|epub|txt|md|
 const docs=(a,cwd)=>a.slice(1).filter(x=>!x.startsWith('-')&&DOC.test(x)).map(x=>path.resolve(cwd||'.',x)).filter(f=>{try{return fs.statSync(f).isFile()}catch{return false}}).slice(0,5);
 async function openDoc(f){try{const s=await fs.promises.stat(f);if(s.size>3e8)return send('file',{err:'Dosya çok büyük (300 MB üstü)'});const b=await fs.promises.readFile(f);opened.add(f);st.acik=[...new Set([f,...(st.acik||[])])].slice(0,400);save('durum.json',st);send('file',{path:f,name:path.basename(f),buf:b,m:s.mtimeMs})}catch(e){send('file',{err:'Dosya okunamadı'})}}
 app.on('second-instance',(e,argv,cwd)=>{if(argv.includes('--gizli'))return;const D=docs(argv,cwd);show(yeni(argv));D.forEach(openDoc)});
-app.on('before-quit',()=>quitting=true);app.on('window-all-closed',()=>{});
+let savingExit=false;
+app.on('before-quit',e=>{
+  if(quitting||!ready||!win||win.isDestroyed()||win.webContents.isCrashed())return;
+  e.preventDefault();
+  if(savingExit)return;
+  savingExit=true;
+  win.webContents.executeJavaScript('window.flushAll ? window.flushAll() : true').catch(()=>false).then(ok=>{
+    savingExit=false;
+    if(!ok&&dialog.showMessageBoxSync(win,{type:'warning',message:'Son değişiklikler kaydedilemedi.',buttons:['Uygulamaya dön','Yine de çık'],cancelId:0})===0){show();return}
+    quitting=true;app.quit()
+  })
+});app.on('window-all-closed',()=>{});
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
 const CSP="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data: https://open.er-api.com https://world.openfoodfacts.org; object-src 'none'; base-uri 'none'; frame-src 'self' blob:; form-action 'none'";
 function serveFile(req){const u=new URL(req.url);if(u.host!=='yaprak')return new Response('',{status:404});let p=decodeURIComponent(u.pathname);if(p==='/')p='/index.html';const pp=/^\/_(popup|mini|quick)\.(html|js)$/.test(p),root=pp?__dirname:WEB,f=path.join(root,pp?p.replace('/_',''):p);if(!f.startsWith(root+path.sep))return new Response('',{status:403});
@@ -34,7 +45,7 @@ const keep=()=>{if(!win.isMinimized()){st.max=win.isMaximized();if(!st.max)st.bo
 function show(route){if(win.isMinimized())win.restore();if(!win.isVisible()&&st.max)win.maximize();win.show();win.focus();if(route)send('route',route)}
 const send=(ch,...a)=>{if(ready)win.webContents.send(ch,...a);else waiting.push([ch,...a])};
 function menu(){if(!tray)return;const now=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});tray.setToolTip('Yaprak · '+now);
-  tray.setContextMenu(Menu.buildFromTemplate([{label:now,enabled:false},...(lines.length?lines.map(l=>({label:l.length>60?l.slice(0,59)+'…':l,click:()=>show()})):[{label:'Bugün boş',enabled:false}]),{type:'separator'},{label:'Hızlı ekle',click:quick},{label:'Yeni etkinlik',click:()=>show({go:'new',k:'event'})},{label:'Yeni hatırlatıcı',click:()=>show({go:'new',k:'task'})},{label:'Yeni not',click:()=>show({go:'note',k:'text'})},{type:'separator'},{label:'Yaprak’ı aç',click:()=>show()},{label:'Çık (hatırlatmalar durur)',click:()=>{quitting=true;app.quit()}}]))}
+  tray.setContextMenu(Menu.buildFromTemplate([{label:now,enabled:false},...(lines.length?lines.map(l=>({label:l.length>60?l.slice(0,59)+'…':l,click:()=>show()})):[{label:'Bugün boş',enabled:false}]),{type:'separator'},{label:'Hızlı ekle',click:quick},{label:'Yeni etkinlik',click:()=>show({go:'new',k:'event'})},{label:'Yeni hatırlatıcı',click:()=>show({go:'new',k:'task'})},{label:'Yeni not',click:()=>show({go:'note',k:'text'})},{type:'separator'},{label:'Yaprak’ı aç',click:()=>show()},{label:'Çık (hatırlatmalar durur)',click:()=>app.quit()}]))}
 // ---- hatırlatmalar: liste diskte durur, geçmişte kalan 12 saate kadar açılışta gösterilir
 let L=[],snz=[],fired;const cards=new Map();
 function schedule(n){if(!Array.isArray(n))return;const now=Date.now(),ids=new Set(n.map(x=>x.id));L=[...n,...L.filter(x=>x.at<=now&&!ids.has(x.id)&&!fired[x.id+x.at])];save('uyarilar.json',L);tick()}

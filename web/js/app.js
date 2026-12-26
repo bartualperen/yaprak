@@ -17,7 +17,7 @@ import './side.js';
 import './scan.js';
 import * as sync from './sync.js';
 import {healthView} from './saglik.js';
-import {diaryView} from './gunluk.js';
+import {diaryView,flushPrivate} from './gunluk.js';
 import {codesView} from './kod.js';
 import {focusView,rulesView} from './odak.js';
 import {apply as applyLook,look,neon} from './gorunum.js';
@@ -136,7 +136,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!openDialogs()&&$('
 document.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',async e=>{const f=[...(e.dataTransfer?.files||[])];if(!f.length||e.defaultPrevented)return;e.preventDefault();let n;for(const x of f){if(/\.ics$/i.test(x.name))importIcs(await x.text(),x.name.replace(/\.ics$/i,''));else if(/(yaprak|g(ü|u\u0308|u)nce).*\.json$/i.test(x.name))restoreText(await x.text());else n=await importFile(x)}if(n){S.view='notes';render();if(f.length===1)A.note({dataset:{id:n.id}})}});
 let rw=innerWidth;addEventListener('resize',deb(()=>{if(S.view==='cal'&&!$('.page')&&!openDialogs()&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){if(Math.abs(innerWidth-rw)>1)rw=innerWidth;render()}},120));
-const flushAll=()=>{flushNote();flushInk();st.flush()};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll()});addEventListener('pagehide',flushAll);window.flushAll=flushAll;
+const flushAll=()=>{flushNote();flushInk();flushPrivate();return st.finishWrites()};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll()});addEventListener('pagehide',flushAll);window.flushAll=flushAll;
 let td=today();setInterval(()=>{if(today()!==td){const o=td;td=today();if(S.sel===o)S.sel=S.cur=td;if(!$('.page')&&!openDialogs())render();heavy()}else if(S.view==='cal'&&/week|day/.test(S.calv)){const n=$('.now');if(n){const d=new Date();n.style.top=(d.getHours()*60+d.getMinutes())/60*52+'px'}}},30000);
 // ---- başlangıç
 function seed(){st.batch(()=>{const s=o=>{if(!db[o.id])st.merge([{created:1,updated:1,...o}])};

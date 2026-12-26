@@ -472,3 +472,8 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 .dailyProgress progress::-webkit-progress-value{background:var(--acc);border-radius:8px}
 .dl .row:has(.ck[data-a=tick]){touch-action:pan-y}
 .endless .ip>small{display:none}
+.dailyLinks>.btn{flex:1 1 auto;justify-content:center}
+.daily .row .rb,.dl .row .rb,.agl .row .rb{min-width:0;overflow-wrap:anywhere}
+.daily .row .btn,.dl .row .btn{max-width:42%;white-space:normal}
+@media(max-width:359px){.daily .row{gap:6px}.daily .row .btn{min-width:72px;padding-inline:6px}.dailyLinks{gap:4px}}
+@media(prefers-reduced-motion:reduce){.page,.ov,.sheet,#nav button,.daily .row{transition:none!important;animation:none!important}}

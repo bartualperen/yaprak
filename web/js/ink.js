@@ -5,7 +5,7 @@ import {getStroke} from '../lib/freehand.mjs';
 import {$,$$,esc,ic,deb,color,uid} from './util.js';
 import {fvObjs,formLayer} from './form.js';
 import {A,toast,menu,sheet,render,choose,askText,mount,unmount,openDialogs,calm} from './ui.js';
-import {db,get,put,patch,addFile,fileUrl,trash,conf,setConf,addVer,onChange,keepCopy} from './store.js';
+import {flush,trackWrite,db,get,put,patch,addFile,fileUrl,trash,conf,setConf,addVer,onChange,keepCopy} from './store.js';
 import {pdfDoc} from './docs.js';
 import {Desk,And} from './native.js';
 import {textLayer,lines as pdfLines,search,toHtml} from './pdfx.js';
@@ -73,7 +73,12 @@ const TOOLS=[['pen','pen-line','Kalem'],['hl','highlighter','Fosforlu kalem'],['
 const PENC=['#14171f','#1e56d6','#d8232f','#2b8a3e','#6741d9','#e8590c'],HLC=['#ffd400','#7be05a','#59c8ff','#ff8fb8','#ffa94d'];
 export const closeInk=()=>{if(!ed)return false;ed.el._remember();ed.sel=null;save.flush();const e=ed;ed=null;e.ob.disconnect();e.ro.disconnect();unmount(e.el);cur1.remove();const n=get(e.id);if(n&&!n.in&&!n.title&&n.pages.every(p=>!p.o.length&&!p.pdf&&!p.img))trash(n.id);else if(n)addVer(n.id);document.dispatchEvent(new CustomEvent('noteclosed',{detail:e.id}));render();return true};
 export const flushInk=()=>save.flush();
-const save=deb(()=>{if(!ed||!ed.dirty)return;ed.dirty=false;patch(ed.id,{pages:ed.pages,...(ed.parentTitle?{}:{title:$('.et',ed.el).value.trim()})});const s=$('.es',ed.el);if(s)s.textContent='Kaydedildi'},900);
+const save=deb(()=>{if(!ed||!ed.dirty)return;ed.dirty=false;patch(ed.id,{pages:ed.pages,...(ed.parentTitle?{}:{title:$('.et',ed.el).value.trim()})});const editor=ed,pages=ed.pages;
+  trackWrite(flush().then(ok=>{
+    if(ed===editor&&!ed.dirty&&ed.pages===pages)$('.es',ed.el).textContent=ok===false?'Kaydedilemedi':'Kaydedildi';
+    return ok
+  }))
+},450);
 onChange(()=>{const n=ed&&db[ed.id];if(!n||n.updated===ed.seen)return;ed.seen=n.updated;if(n.gone||ed.dirty===undefined&&!n.pages)return;const a=JSON.stringify(n.pages);if(a===JSON.stringify(ed.dirty?ed.sv:ed.pages)){ed.sv=n.pages;return}
   if(!ed.dirty){ed.pages=structuredClone(n.pages);ed.sv=n.pages;ed.undo=[];ed.redo=[];ed.sel=null;selBar();if(!ed.parentTitle)$('.et',ed.el).value=n.title||'';relayout();$('.es',ed.el).textContent='Diğer cihazdan güncellendi'}
   else setTimeout(()=>{keepCopy(n);toast('Bu not diğer cihazda da değişmiş. O hali ayrı not olarak saklandı.')},0)});
@@ -237,7 +242,7 @@ async function onClick(e){const t=e.target.closest('[data-t]');if(t)return setTo
     return setTool(open?(ed.lastTool||'pen'):'ha')
   }
   if(k==='close')closeInk();if(k==='undo'||k==='redo'){const [a,c]=k==='undo'?[ed.undo,ed.redo]:[ed.redo,ed.undo];if(!a.length)return;c.push(ed.pages);ed.pages=a.pop();ed.sel=null;selBar();touch();const n=$$('.ip',ed.el).length;n===ed.pages.length?layout():relayout()}
-  if(k==='add'){push();ed.pages=[...ed.pages,newPage(ed.pages.at(-1))];touch();relayout();$('.ib2',ed.el).scrollIntoView({behavior:'smooth'})}
+  if(k==='add'){push();ed.pages=[...ed.pages,newPage(ed.pages.at(-1))];touch();relayout();$('.ib2',ed.el).scrollIntoView({behavior:calm()?'instant':'smooth'})}
   if(k==='zi'||k==='zo')zoom(ed.z*(k==='zi'?1.25:.8));if(k==='z1')zoom(1);if(k==='find')findBar();if(k==='pages')pagesSheet();if(k==='sign')sign();if(k==='side'){save.flush();A._sideMenu(ed.el,ed.id)}
   if(k==='img'){
     const editor=ed,p=curPage();

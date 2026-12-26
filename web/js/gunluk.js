@@ -1,7 +1,7 @@
 // Gizli günlük: her kayıt tarihiyle birlikte şifreli. Kilit açılmadan takvimde, aramada ve widget'ta izi olmaz.
 import {$,$$,esc,ic,today,addD,addM,fmt,rel,pd,norm,deb} from './util.js';
 import {S,A,render,sheet,toast,ask,askText,menu,val,sw} from './ui.js';
-import {db,get,put,patch,all,purge,conf,setConf,onChange} from './store.js';
+import {finishWrites,flush,trackWrite,db,get,put,patch,all,purge,conf,setConf,onChange} from './store.js';
 import {And} from './native.js';
 const enc=new TextEncoder(),dec=new TextDecoder(),s8=u=>{const a=new Uint8Array(u);let t='';for(let i=0;i<a.length;i+=8192)t+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(t)},u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),KID='dia:key',MOOD=['😄','🙂','😐','😔','😢','😡','😴','🤒'];
 let K=null,raw=null,M=new Map(),hid=0,fails=0;
@@ -10,6 +10,7 @@ const pk=async(p,s)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:60
 const seal=async(k,b)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:s8(iv),d:s8(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,b))}},open0=(k,o)=>crypto.subtle.decrypt({name:'AES-GCM',iv:u8(o.iv)},k,u8(o.d));
 const wrap=async(p,r)=>{const s=crypto.getRandomValues(new Uint8Array(16));return{s:s8(s),...await seal(await pk(p,s),r)}};
 async function use(r){const k=await crypto.subtle.importKey('raw',r,'AES-GCM',false,['encrypt','decrypt']);const m=new Map();let ok=0,n=0;for(const e of all('dia'))if(!e.key){n++;try{m.set(e.id,{...JSON.parse(dec.decode(await open0(k,e))),id:e.id,u:e.updated});ok++}catch{}}if(n&&!ok)return false;K=k;raw=r;M=m;hid=0;And?.secure?.(true);render();return true}
+export function flushPrivate(){for(const el of $$('.ov.gz'))el.savePrivate?.flush()}
 export function lock(quiet){if(!K)return;$$('.ov.gz').forEach(e=>e.close());K=raw=null;M=new Map();And?.secure?.(false);render();if(!quiet)toast('Günlük kilitlendi')}
 A.dialock=()=>lock();
 // uygulama bir dakikadan uzun arkada kalırsa kendiliğinden kilitlenir
@@ -52,17 +53,32 @@ A.privateNotes=async()=>{
    const button=e.target.closest('[data-private]');if(!button||!K)return;
    const note=M.get(button.dataset.private);
    const el=sheet('Özel not',`<label class="f"><span>Klasör</span><input name="folder" maxlength="80" value="${esc(note?.privateFolder||'Özel')}"></label><textarea class="dtx" name="body" autofocus rows="10" aria-label="Özel not">${esc(note?.text||'')}</textarea>`,{cls:'gz',foot:`${note?'<button class="btn danger" data-remove>Sil</button>':''}<button class="btn pri" data-save>Kaydet</button>`});
-   if(note)$('[data-remove]',el).onclick=async()=>{if(await ask('Özel notu sil','Bu işlem geri alınamaz.','Sil',true)&&K){purge(note.id);el.close();draw()}};
-   $('[data-save]',el).onclick=async ev=>{
-     const text=val(el,'body'),key=K;
-     if(!key||!text?.trim())return toast('Bir metin yaz');
+   const id=note?.id||'dia:'+crypto.randomUUID(),key=K;
+   let seq=0,removed=false,dirty=false;
+   const save=async()=>{
+     if(removed||K!==key||!dirty)return true;
+     const text=val(el,'body');
+     if(!text?.trim())return false;
+     const version=++seq;
      const data={privateFolder:val(el,'folder').trim()||'Özel',text,at:Date.now(),date:today()};
-     const id=note?.id||'dia:'+crypto.randomUUID();
-     ev.currentTarget.disabled=true;
      const cipher=await seal(key,enc.encode(JSON.stringify(data)));
-     if(K!==key||!el.isConnected)return;
+     if(removed||version!==seq)return true;
      const r=put({type:'dia',id,...cipher});
-     M.set(id,{...data,id,u:r.updated});el.close();draw()
+     if(K===key){M.set(id,{...data,id,u:r.updated});if(box.isConnected)draw()}
+     const ok=await flush();
+     if(version===seq&&ok!==false)dirty=false;
+     return ok!==false
+   };
+   el.savePrivate=deb(()=>trackWrite(save()),450);
+   el.addEventListener('input',()=>{dirty=true;seq++;el.savePrivate()});
+   const close=el.close;
+   el.close=()=>{el.savePrivate.flush();close()};
+   if(note)$('[data-remove]',el).onclick=async()=>{if(await ask('Özel notu sil','Bu işlem geri alınamaz.','Sil',true)&&K===key){removed=true;purge(id);el.close();draw()}};
+   $('[data-save]',el).onclick=async ev=>{
+     if(!val(el,'body'))return toast('Bir metin yaz');
+     const button=ev.currentTarget;button.disabled=true;if(dirty)el.savePrivate();el.savePrivate.flush();
+     if(await finishWrites()&&!dirty)el.close();
+     else button.disabled=false
    }
  })
 }

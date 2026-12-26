@@ -54,6 +54,17 @@ const assert=require('node:assert/strict');
  await p.click('.gz [data-ok]');
  await p.waitForSelector('.privateList .li');
  assert.equal(await p.locator('.privateList .li').innerText(),'Gizli deneme');
+ await p.click('.privateList .li');
+ await p.fill('[name=body]','Son değişiklik');
+ await p.evaluate(()=>window.onBack());
+ assert.equal(await p.evaluate(()=>window.flushAll()),true);
+ await p.reload();
+ await p.waitForFunction(()=>window.yaprakReady);
+ await p.evaluate(async()=>{const {A}=await import('./js/ui.js');A.privateNotes()});
+ for(const digit of '2456')await p.click('.pnk [data-n="'+digit+'"]');
+ await p.click('.gz [data-ok]');
+ await p.waitForSelector('.privateList .li');
+ assert.equal(await p.locator('.privateList .li').innerText(),'Son değişiklik');
  assert.deepEqual(errors,[]);
  console.log('Today, course, report and private notes OK');
  }finally{await browser.close()}

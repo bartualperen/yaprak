@@ -3,7 +3,7 @@ import {newPage,stylePaper,pickPaper} from './paper.js';
 import {$,$$,esc,ic,color,ds,today,fmt,rel,size,norm,plain,clean,deb,uid,b64,unb64,script} from './util.js';
 import {Desk} from './native.js';
 import {S,A,render,menu,askText,toast,sheet,ask,choose,COLORS,mount,unmount,pages,isSide} from './ui.js';
-import {db,get,put,patch,all,trash,addFile,getBlob,fileUrl,conf,setConf,batch,addVer,dropVers,gcFile,onChange,keepCopy} from './store.js';
+import {flush,trackWrite,db,get,put,patch,all,trash,addFile,getBlob,fileUrl,conf,setConf,batch,addVer,dropVers,gcFile,onChange,keepCopy} from './store.js';
 import {undoTrash} from './forms.js';
 import {small} from './calendar.js';
 import {openInk,thumb,crop} from './ink.js';
@@ -79,8 +79,8 @@ const strip=ed=>{const c=ed.cloneNode(true);$$('figure',c).forEach(f=>{f.innerHT
 onChange(()=>{for(const c of E){const n=db[c.id];if(!n||n.updated===c.seen)continue;const f=c.seen;c.seen=n.updated;if(!f||n.gone||n.lock||clean(n.html||'')===c.html&&(n.title||'')===c.title)continue;
   if(clean(strip(c.ed))===c.html&&$('.et',c.el).value.trim()===c.title){const h=clean(n.html||''),s=$('.es2',c.el).scrollTop;c.html=h;c.title=n.title||'';c.fresh(h);$('.et',c.el).value=c.title;$('.es2',c.el).scrollTop=s;$('.es',c.el).textContent='Diğer cihazdan güncellendi'}
   else setTimeout(()=>{keepCopy(n);toast('Bu not diğer cihazda da değişmiş. O hali ayrı not olarak saklandı.')},0)}});
-async function store(c){const n=get(c.id);if(!n)return;const html=clean(strip(c.ed)),title=$('.et',c.el).value.trim();if(title===c.title&&html===c.html)return;c.title=title;c.html=html;
-  if(n.lock){const k=keys.get(n.id);if(!k)return;const L=await seal(k,u8(n.lock.s),{title,html});patch(n.id,{lock:L,keep:refs(html)})}else patch(n.id,{title,html});if(c.el.isConnected)$('.es',c.el).textContent='Kaydedildi'}
+async function store(c){const n=get(c.id);if(!n)return;const html=clean(strip(c.ed)),title=$('.et',c.el).value.trim();if(title===c.title&&html===c.html)return;c.title=title;c.html=html;const seq=c.seq=(c.seq||0)+1;
+  if(n.lock){const k=keys.get(n.id);if(!k)return;const L=await seal(k,u8(n.lock.s),{title,html});if(c.seq!==seq||!get(n.id)?.lock)return;patch(n.id,{lock:L,keep:refs(html)})}else patch(n.id,{title,html});const ok=await flush();if(c.el.isConnected&&seq===c.seq&&clean(strip(c.ed))===html&&$('.et',c.el).value.trim()===title)$('.es',c.el).textContent=ok===false?'Kaydedilemedi':'Kaydedildi';return ok}
 const refs=h=>[...String(h).matchAll(/data-file="([^"]+)"/g)].map(m=>m[1]);
 document.addEventListener('paste',e=>{
   if(e.target===document.body&&cur&&pages().at(-1)===cur.el&&!$('.ov'))cur.paste(e)
@@ -100,7 +100,7 @@ function openText(n,o,fresh){if(!isSide())closeNote();const el=document.createEl
   ${n.paper?'':`<div class="note-modes">${[['write','type','Yazı'],['sketch','pen-line','Kalem'],['file','plus','Ekle'],['paper','layout-grid','Kâğıt']].map(([k,i,t])=>`<button data-mode="${k}">${ic(i)}${t}</button>`).join('')}</div>`}
   <div class="tb" ${n.paper?'':'hidden'} role="toolbar" aria-label="Biçim">${so(STY,'Stil','sty')}${so(FONTS,'Yazı tipi','font')}${so(SIZES,'Boyut','size')}<i></i>${TB.filter(b=>(n.paper||!['image','file','draw','table','link'].includes(b[0]))&&(b[0]!=='dict'||canDictate())).map(b=>b?`<button data-e="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${ic(b[1])}</button>`:'<i></i>').join('')}</div>
   <div class="es2"><div class="ed ${n.paper?'paper':''}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${n.paper?'Belge':'Not'}" data-ph="Yazmaya başla…" ${n.paper&&n.base?`style="font-size:${+n.base.s||11}pt${n.base.f?`;font-family:${esc(fam(n.base.f))}`:''}"`:''}>${clean(o.html)}</div></div>`;
-  const ed=$('.ed',el),c={id:n.id,el,ed,title:o.title||'',html:clean(o.html||''),seen:n.updated};c.save=deb(()=>store(c),600);E.push(c);cur=c;c.close=()=>closeOne(c);mount(el,'text',n.id,c.close);if(!n.lock)addVer(n.id,1);hydrate(ed);
+  const ed=$('.ed',el),c={id:n.id,el,ed,title:o.title||'',html:clean(o.html||''),seen:n.updated};c.save=deb(()=>trackWrite(store(c)),350);E.push(c);cur=c;c.close=()=>closeOne(c);mount(el,'text',n.id,c.close);if(!n.lock)addVer(n.id,1);hydrate(ed);
   el.addEventListener('focusin',()=>cur=c);el.addEventListener('pointerdown',()=>cur=c);
   try{document.execCommand('defaultParagraphSeparator',false,'p');document.execCommand('styleWithCSS',false,true)}catch{}
   // Blok tutamaçları kayıt sırasında figure içeriğiyle birlikte temizlenir.
@@ -119,7 +119,7 @@ function openText(n,o,fresh){if(!isSide())closeNote();const el=document.createEl
       const r=target.getBoundingClientRect();after=ev.clientY>r.top+r.height/2;
       target.classList.add(after?'dropAfter':'dropBefore')
     };
-    control.onpointermove=move;
+    control.onpointermove=move;control.onpointercancel=()=>{target?.classList.remove('dropBefore','dropAfter');target=null};
     control.onlostpointercapture=ev=>{
       control.onpointermove=control.onlostpointercapture=null;
       target?.classList.remove('dropBefore','dropAfter');
