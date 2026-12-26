@@ -70,7 +70,7 @@ export async function crop(n,w){const p=n.pages?.[0]||{o:[]},c=document.createEl
 let ed=null;const sp=()=>({btn:'er',snap:true,...conf('spen',{})});
 const TOOLS=[['pen','pen-line','Kalem'],['hl','highlighter','Fosforlu kalem'],['er','eraser','Silgi'],['la','lasso','Seç'],['sh','square','Şekil'],['tx','type','Metin'],['ha','hand','Kaydır']],PT=[['ts','text-select','Metin seç'],['te','text-cursor-input','Metni düzelt'],['fo','file-pen','Form doldur']];
 const PENC=['#14171f','#1e56d6','#d8232f','#2b8a3e','#6741d9','#e8590c'],HLC=['#ffd400','#7be05a','#59c8ff','#ff8fb8','#ffa94d'];
-export const closeInk=()=>{if(!ed)return false;ed.sel=null;save.flush();const e=ed;ed=null;e.ob.disconnect();e.ro.disconnect();unmount(e.el);cur1.remove();const n=get(e.id);if(n&&!n.in&&!n.title&&n.pages.every(p=>!p.o.length&&!p.pdf&&!p.img))trash(n.id);else if(n)addVer(n.id);document.dispatchEvent(new CustomEvent('noteclosed',{detail:e.id}));render();return true};
+export const closeInk=()=>{if(!ed)return false;ed.el._remember();ed.sel=null;save.flush();const e=ed;ed=null;e.ob.disconnect();e.ro.disconnect();unmount(e.el);cur1.remove();const n=get(e.id);if(n&&!n.in&&!n.title&&n.pages.every(p=>!p.o.length&&!p.pdf&&!p.img))trash(n.id);else if(n)addVer(n.id);document.dispatchEvent(new CustomEvent('noteclosed',{detail:e.id}));render();return true};
 export const flushInk=()=>save.flush();
 const save=deb(()=>{if(!ed||!ed.dirty)return;ed.dirty=false;patch(ed.id,{pages:ed.pages,...(ed.parentTitle?{}:{title:$('.et',ed.el).value.trim()})});const s=$('.es',ed.el);if(s)s.textContent='Kaydedildi'},900);
 onChange(()=>{const n=ed&&db[ed.id];if(!n||n.updated===ed.seen)return;ed.seen=n.updated;if(n.gone||ed.dirty===undefined&&!n.pages)return;const a=JSON.stringify(n.pages);if(a===JSON.stringify(ed.dirty?ed.sv:ed.pages)){ed.sv=n.pages;return}
@@ -86,7 +86,7 @@ export function openInk(n,page){closeInk();const el=document.createElement('div'
   ${n.in&&!pdf?`<div class="note-modes"><button data-i="write">${ic('type')}Yazı</button><button data-i="pen">${ic('pen-line')}Kalem</button><button data-i="attach">${ic('paperclip')}Dosya</button><button data-i="paper">${ic('layout-grid')}Kâğıt</button></div>`:''}
   <div class="tb it1" role="toolbar" aria-label="Çizim araçları">${[...TOOLS,...(pdf?PT:[])].map(([k,i,t])=>`<button data-t="${k}" aria-label="${t}" title="${t}">${ic(i)}</button>`).join('')}<button data-i="img" aria-label="Resim ekle" title="Resim ekle">${ic('image')}</button><button data-i="sign" aria-label="İmza ekle" title="İmza ekle">${ic('signature')}</button><i></i><span class="opt"></span></div>
   <div class="is"><div class="iw"></div><div class="ib2"><button data-i="add">${ic('file-plus-2')}Sayfa ekle</button></div></div><div class="zz"><button class="ib" data-i="zo" aria-label="Uzaklaştır">${ic('zoom-out')}</button><button class="zt" data-i="z1">%100</button><button class="ib" data-i="zi" aria-label="Yakınlaştır">${ic('zoom-in')}</button></div>`;
-  mount(el,'ink',n.id,closeInk);el._goto=k=>go(k-1);addVer(n.id,1);$('.et',el).oninput=touch;
+  mount(el,'ink',n.id,closeInk);el._goto=k=>go(k-1);el._remember=()=>{if(ed?.el===el&&$('.study-bar',el)&&$('.ip',el))setConf('readPage:'+n.id,curPage()+1)};addVer(n.id,1);$('.et',el).oninput=touch;
   const host=n.in&&!pdf&&$$('.page.tn').find(p=>p._id===n.in);
   if(host){
     const title=$('.et',el),parentTitle=$('.et',host);
@@ -95,8 +95,8 @@ export function openInk(n,page){closeInk();const el=document.createElement('div'
   }
   ed.ob=new IntersectionObserver(es=>{es.forEach(e=>{const t=e.target;t._v=e.isIntersecting;if(!t._v){t._t=(t._t||0)+1;t.querySelectorAll('canvas').forEach(c=>{c.width=c.height=1});t._r=0}});queue()},{root:$('.is',el),rootMargin:'70% 200px'});
   let lw=0;ed.ro=new ResizeObserver(()=>{const w=$('.is',el).clientWidth;if(w!==lw){lw=w;layout()}});ed.ro.observe($('.is',el));if(pdf){const open=conf('pdfTools',true);showTools(open);if(!open)ed.tool='ha'}opts();
-  el.addEventListener('click',onClick);wire($('.is',el));if(page)setTimeout(()=>go(page-1),60)}
-const go=i=>{const e=ed&&$$('.ip',ed.el)[Math.max(0,Math.min(ed.pages.length-1,i))];if(e)$('.is',ed.el).scrollTo({top:e.offsetTop-10,behavior:'smooth'})};
+  el.addEventListener('click',onClick);wire($('.is',el));if(page>1)setTimeout(()=>{if(ed?.el===el)go(page-1)},60)}
+const go=i=>{const e=ed&&$$('.ip',ed.el)[Math.max(0,Math.min(ed.pages.length-1,i))];if(e)$('.is',ed.el).scrollTo({top:e.offsetTop-10,behavior:calm()?'instant':'smooth'})};
 const base=()=>Math.min(980,$('.is',ed.el).clientWidth-(innerWidth<820?12:48));
 function layout(){const w=Math.round(base()*ed.z),box=$('.iw',ed.el);box.style.width=w+'px';box.style.gap=14*ed.z+'px';
   if(box.children.length!==ed.pages.length){ed.ob.disconnect();box.innerHTML=ed.pages.map((p,i)=>`<div class="ip" data-p="${i}"><canvas class="c0" width="1" height="1"></canvas><canvas class="c1" width="1" height="1"></canvas><button class="ib pm" data-pm="${i}" aria-label="${i+1}. sayfa seçenekleri">${ic('ellipsis-vertical')}</button><small>${i+1} / ${ed.pages.length}</small></div>`).join('');$$('.ip',box).forEach(e=>ed.ob.observe(e))}

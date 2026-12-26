@@ -67,7 +67,7 @@ export function dayList(d,{head=true}={}){const L=days(d,d)[d]||[],h=hol(d),r=da
 // ---- ay
 function monthRange(c){const f=c.slice(0,8)+'01',s=wkStart(f,first());return [s,addD(s,41)]}
 export function monthGrid(c){const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7),wn=conf('weekNo',false);let rows=6;if(addD(s,35).slice(0,7)!==M)rows=5;if(addD(s,28).slice(0,7)!==M)rows=4;
-  let h=`<div class="mg ${wn?'wn':''}" style="--r:${rows}"><div class="wd">${wn?'<span></span>':''}${[0,1,2,3,4,5,6].map(i=>{const w=(first()+i)%7;return `<span class="${w===0?'r':w===6?'s':''}">${small()?GUNK[w]:GUN[w]}</span>`}).join('')}</div>`;
+  let h=`<div class="mg ${wn?'wn':''}" style="--r:${rows}"><div class="wd">${wn?'<span></span>':''}${[0,1,2,3,4,5,6].map(i=>{const w=(first()+i)%7;return `<span class="${w===0?'r':w===6?'s':''}">${innerWidth<1160?GUNK[w]:GUN[w]}</span>`}).join('')}</div>`;
   for(let w=0;w<rows;w++){const ws=addD(s,w*7);
     // çok günlü öğeler için şerit hesabı
     const lanes=[],place={};for(let i=0;i<7;i++){const d=addD(ws,i);for(const x of D[d]||[]){if(!x.len)continue;const key=x.r.id+x.s;if(place[key]!=null)continue;const n=Math.min(7-i,x.len-x.i+1);let l=0;while(lanes[l]&&lanes[l].slice(i,i+n).some(Boolean))l++;(lanes[l]||=Array(7).fill(0));for(let j=i;j<i+n;j++)lanes[l][j]={x,first:j===i,n,cont:x.i>0};place[key]=l}}
@@ -115,7 +115,7 @@ const ttl=()=>esc(title())+ic('chevron-down');let shown;
 export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=S.calv,nd=shown&&shown!==S.sel?'nw':'';shown=S.sel;swp=null;
   root.innerHTML=`<div class="cal ${side?'side':''} v-${v}">${side?`<aside class="desk">${leafBox(S.sel)}<div class="dsk">${dayList(S.sel)}</div></aside>`:''}
   <div class="cm"><div class="cb">${sm?'':`<button class="ib" data-a="side" aria-pressed="${S.side}" title="Yaprağı göster / gizle" aria-label="Yaprağı göster veya gizle">${ic(S.side?'maximize-2':'panel-left')}</button>`}<h1><button data-a="jump">${ttl()}</button></h1><div class="nv"><button class="ib" data-a="step" data-n="-1" aria-label="Önceki">${ic('chevron-left')}</button><button class="btn sm" data-a="today">Bugün</button><button class="ib" data-a="step" data-n="1" aria-label="Sonraki">${ic('chevron-right')}</button></div>
-  ${sm?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button>`}</div>
+  ${sm||side&&innerWidth<1160?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button>`}</div>
   <div class="cv">${body()}</div>${sm&&v==='month'?`<div class="mday ${nd}">${dayList(S.sel)}</div>`:''}</div></div>`;
   $$('.pad',root).forEach(p=>wireLeaf(p,d=>{
     S.sel=S.cur=d;

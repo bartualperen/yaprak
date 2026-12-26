@@ -8,7 +8,7 @@ Takvim, hatırlatıcı, not ve ödeme uygulaması. Tek web kodu (`web/`), üç k
 - **S Pen:** Yan düğme varsayılan olarak siler (Kalem ayarları'ndan değişir). Uzaktan hareketler için telefonda Ayarlar → Gelişmiş özellikler → S Pen → Havalı eylemler altından Yaprak'ı aç. Hızlı ayarlara “Kalem notu” kutucuğu eklenebilir.
 
 ## 1.5'te değişenler
-- **Odaklan → Ders programı:** İstersen açılır. Haftalık program, devamsızlık sayacı, ders öncesi bildirim; resmî tatilde ders görünmez. Sınav sayacı, konu listesi, konuları kalan günlere dağıtan ve geciken oturumları yeniden dağıtan çalışma planı.
+- **Odaklan → Ders programı:** Haftalık program, devamsızlık sayacı ve ders öncesi bildirimler bulunur. Resmî tatilde ders görünmez. Sınav sayacı, konu listesi, konuları kalan günlere dağıtan ve geciken oturumları yeniden dağıtan çalışma planı.
 - **Harcamalar:** Fişin fotoğrafından tutar, tarih ve yer okunur (cihazda, internetsiz). Aylık bütçe, türe göre dağılım, Excel. Diğer → Fotoğraftan yazı ile her fotoğraftaki metin nota çevrilir.
 - **Belgeler:** Araç muayenesi, trafik sigortası, kasko, ehliyet, pasaport, garanti ve benzerleri için bitiş takibi ve önceden hatırlatma. “Yenilendi” deyince yeni süre başlar.
 - **Dosyalar:** Fotoğraf, konum ve nottan oluşan klasörler; PDF raporu.
@@ -18,7 +18,8 @@ Takvim, hatırlatıcı, not ve ödeme uygulaması. Tek web kodu (`web/`), üç k
 - Takvimde çok dolu gün artık alttaki haftanın üstüne taşmıyor.
 
 ## 1.4'te değişenler
-- **Notlar ve eşitleme:** Değişiklik aynı Wi-Fi'daki diğer cihaza bir saniye içinde geçer. Aynı not iki yerde birden değişirse ikisi de saklanır, biri kopya olur. Açık not, üzerinde yazmıyorsan kendiliğinden yenilenir.
+- **Ders klasörü** için dersin yanındaki klasöre dokun. Mevcut bir Notlar klasörünü bağlayabilir veya yenisini oluşturabilirsin. Notlar içinden de “Bu klasörle çalış”ı seçebilirsin. Odaklan ekranında “Dosya ekle” ile birden fazla PDF seç. Sayı sırasını korumak için dosyalara “Bölüm 1”, “Bölüm 2” gibi adlar ver. Okuyucuda oklarla dosya değiştir, klasör adına dokunarak listeyi aç veya sayaçtan oturumu duraklat. Son okunan sayfa cihazda saklanır.
+- **Notlar ve eşitleme:** Değişiklikler aynı Wi-Fi ağındaki cihazlar arasında aktarılır. İki cihaz da güncelse büyük dosyalar parçalar hâlinde gönderilir. Bağlantı kesilirse uygulama açıkken yeniden denenir. Aynı not iki yerde birden değişirse ikisi de saklanır, biri kopya olur. Açık not, üzerinde yazmıyorsan kendiliğinden yenilenir.
 - **PDF:** Form doldurma, içindekiler, sayfa numarası, ölçü ve numara işaretleri; Windows'ta özgün dosyanın üzerine kaydetme.
 - **Dosyalar:** Excel'de biçimi koruyarak düzenleme ve formüllerin yeniden hesaplanması, sunumda metin düzenleme, odt, rtf, epub, zip, kod ve metin dosyaları. Fotoğraf açınca doğrudan üzerine çizilir.
 - **Sağlık:** İlaç saatleri ve kalan stok, doktor randevusu ve kontrol tarihi, öğün ve kalori, su, spor, ölçümler. Hepsi takvimde görünür.

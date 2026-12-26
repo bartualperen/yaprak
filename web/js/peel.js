@@ -56,12 +56,14 @@ const ease=k=>{k=cl(k);return .62*(.5-.5*Math.cos(PI*k))+.38*(1-(1-k)*(1-k))};
 const run=[];
 /** Çevirme. `old`: şu an görünen sayfanın öğesi (host dışına alınmış olabilir), `cur`: yerine geçen sayfa. dir>0 eski sayfa kalkar, dir<0 yeni sayfa arkadan gelip kapanır. */
 export function turn(host,old,cur,dir,{ms=780,p=0,done,sheet:sh}={}){if(calm()||document.visibilityState!=='visible'){sh?.end();done?.();return}
-  while(run.length>2)run[0].fin();const k=++seq%60;let cover;
+  while(run.length>=(innerWidth<820?1:2))run[0].fin();const k=++seq%60;let cover;
   if(!sh){const from=dir>0?old:cur;let tmp;if(!from.isConnected){tmp=1;from.classList.add('gho');host.append(from)}sh=sheet3(host,from,{z:dir>0?120-k:120+2*k});if(tmp)from.remove();
     if(dir<0){cover=old;cover.classList.add('gho','pcov');cover.style.zIndex=10+k;cover.inert=true;if(!cover.isConnected)host.append(cover);p=p||0}}
   const a=dir>0?p:1-p,b=dir>0?1:0,D=ms*(1-p*.55);let dead=0;sh.set(a);
-  const o={fin(){if(dead)return;dead=1;sh.end();cover?.remove();const i=run.indexOf(o);if(i>=0)run.splice(i,1);done?.()}};run.push(o);
-  sh.play(a,b,D,p?x=>1-Math.pow(1-cl(x),2.4):ease).done.then(o.fin,o.fin);return o}
+  const o={fin(){if(dead)return;dead=1;motion.an.forEach(a=>a.cancel());sh.end();cover?.remove();const i=run.indexOf(o);if(i>=0)run.splice(i,1);done?.()}};run.push(o);
+  const motion=sh.play(a,b,D,p?x=>1-Math.pow(1-cl(x),2.4):ease);
+  motion.done.then(o.fin,o.fin);return o}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const o of [...run])o.fin()});
 /** Rakamlar tek tek yuvarlanarak değişir */
 export function roll(el,a,b,wait=0){a=String(a);b=String(b);if(!el||a===b||calm()||document.visibilityState!=='visible')return;const n=Math.max(a.length,b.length),x=a.padStart(n),y=b.padStart(n);let k=0;
   el.setAttribute('aria-label',b);el.style.setProperty('--w',wait+'ms');el.innerHTML=[...y].map((c,i)=>{const o=x[i];if(o===c)return c===' '?' ':`<span class="rl">${c}</span>`;return `<span class="rl ch" aria-hidden="true" style="--k:${k++}"><b>${c===' '?'':c}</b><i>${o===' '?'':o}</i></span>`}).join('');

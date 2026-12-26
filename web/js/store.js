@@ -22,12 +22,12 @@ export function flush(){
   if(!idb||!ids.length)return writing;
   const t=idb.transaction('rec','readwrite'),s=t.objectStore('rec');
   ids.forEach(i=>db[i]?s.put(db[i]):s.delete(i));
-  return writing=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>{ids.forEach(i=>pend.add(i));no(t.error)}}).catch(e=>{document.dispatchEvent(new CustomEvent('saveerror',{detail:e}))});
+  return writing=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>{ids.forEach(i=>pend.add(i));no(t.error)}}).catch(e=>{document.dispatchEvent(new CustomEvent('saveerror',{detail:e}));return false});
 }
 let quiet=0;
 const emit=ids=>{version++;if(!quiet)subs.forEach(f=>f(ids))};
 export function batch(f){quiet++;try{f()}finally{quiet--;emit([])}}
-export function put(r){r.id||=uid();r.created||=Date.now();r.updated=Math.max(Date.now(),(db[r.id]?.updated||0)+1);db[r.id]=r;queue(r.id);emit([r.id]);return r}
+export function put(r){r.id||=uid();if(r.type==='note')r.rev=uid();r.created||=Date.now();r.updated=Math.max(Date.now(),(db[r.id]?.updated||0)+1);db[r.id]=r;queue(r.id);emit([r.id]);return r}
 export const patch=(id,p)=>db[id]&&put({...db[id],...p});
 export const get=id=>db[id]&&!db[id].gone?db[id]:null;
 let cv=-1,cache={};

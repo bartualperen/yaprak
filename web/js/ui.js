@@ -14,12 +14,12 @@ export function sheet(title,body,{foot='',cls='',onclose,head=''}={}){
   const el=document.createElement('div');el.className='ov '+cls;const back=document.activeElement,id='h'+uid();
   el.innerHTML=`<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="${id}"><header><h2 id="${id}">${esc(title)}</h2>${head}<button class="ib" data-x aria-label="Kapat">${ic('x')}</button></header><div class="sb">${body}</div>${foot?`<footer>${foot}</footer>`:''}</section>`;
   document.body.append(el);
-  el.close=v=>{const i=stack.indexOf(el);if(i<0)return;stack.splice(i,1);el.classList.add('out');setTimeout(()=>el.remove(),230);onclose?.(v);back?.isConnected&&back.focus?.({preventScroll:true})};
+  el.close=v=>{const i=stack.indexOf(el);if(i<0)return;stack.splice(i,1);el.inert=true;if(calm())el.remove();else{el.classList.add('out');setTimeout(()=>el.remove(),230)}onclose?.(v);back?.isConnected&&back.focus?.({preventScroll:true})};
   let down=null;el.addEventListener('pointerdown',e=>down=e.target);
   el.addEventListener('click',e=>{if((e.target===el&&down===el&&!el.dirty)||e.target.closest('[data-x]'))el.close()});
   el.addEventListener('input',()=>el.dirty=true);
   stack.push(el);pull(el);
-  const f=$('[autofocus]',el);if(f&&matchMedia('(hover:hover)').matches)setTimeout(()=>f.focus(),60);else setTimeout(()=>{if(!el.contains(document.activeElement)){const s=$('.sheet',el);s.tabIndex=-1;s.focus({preventScroll:true})}},60);
+  const f=$('[autofocus]',el);if(f&&matchMedia('(hover:hover)').matches)setTimeout(()=>{if(stack.at(-1)===el)f.focus()},60);else setTimeout(()=>{if(stack.at(-1)===el&&!el.contains(document.activeElement)){const s=$('.sheet',el);s.tabIndex=-1;s.focus({preventScroll:true})}},60);
   return el}
 /** Telefonda pencere başlığından aşağı çekilerek kapanır. Değişiklik yapılmışsa geri yaylanır. */
 function pull(el){const s=$('.sheet',el),h=$('header',s);let a=null;h.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||innerWidth>819||el.matches('.small')||e.target.closest('button,input'))return;a={y:e.clientY,id:e.pointerId,t:e.timeStamp,H:[[e.timeStamp,e.clientY]]};h.setPointerCapture(e.pointerId)});

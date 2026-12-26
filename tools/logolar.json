@@ -84,4 +84,8 @@
 "udemy":{"f":"logos/udemy.svg"},
 "audible":{"f":"logos/audible.svg"},
 "sahibinden":{"f":"logos/sahibinden.svg","z":"#ffe800"},
-"deutsche":{"f":"logos/deutsche.svg"}}
+"deutsche":{"f":"logos/deutsche.svg"},
+"exxen":{"f":"logos/exxen-label.svg","z":"#f5c400"},
+"gain":{"f":"logos/gain-label.svg","z":"#e6003c"},
+"tombank":{"f":"logos/tombank-label.svg","z":"#20222b"},
+"colendi":{"f":"logos/colendi-label.svg","z":"#dd392e"}}
