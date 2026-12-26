@@ -72,8 +72,21 @@ export const payAmt=(r,s)=>r.amounts?.[s]??r.amount;
 /** Kartla d günü yapılan harcama: sıradaki hesap kesimi ve ondan sonraki son ödeme günü */
 export function cardDue(r,d=today()){if(!r.cut||r.stop)return null;const f=d.slice(0,8)+'01';let c=addM(f,0,r.cut);if(c<d)c=addM(f,1,r.cut);const due=occ(r.date,r.rep,addD(c,1),addD(c,75),r.ex)[0];return due?{r,cut:c,due,n:diff(d,due)}:null}
 // ---- ilaç: bir günün dozları. v: alındığı an, -1 atlandı, 0 bekliyor
-export function medDue(d,one){const o=[];for(const r of one?[one]:all('med')){if(!r.times)continue;const seen=Object.keys(r.log||{}).filter(k=>k.startsWith(d+'T')),on=r.times.length&&d>=r.date&&(!r.until||d<=r.until)&&(!r.stop||d<r.stop)&&(!r.wd?.length||r.wd.includes(dow(d)))&&(!(r.every>1)||diff(r.date,d)%r.every===0);
-    const T=new Set([...(on?r.times:[]),...seen.map(k=>k.slice(11))]);for(const t of T)o.push({r,t,v:r.log?.[d+'T'+t]||0})}return o.sort((a,b)=>a.t.localeCompare(b.t)||a.r.title.localeCompare(b.r.title,'tr'))}
+// Ajanda ve alarm hesaplarında her gün için tüm ilaç geçmişini tarama.
+// takeMed her değişiklikte yeni bir log nesnesi oluşturur.
+const logDays=new WeakMap();
+function loggedTimes(log,d){
+  if(!log||typeof log!=='object')return [];
+  let index=logDays.get(log);
+  if(!index){
+    index=Object.create(null);
+    for(const key of Object.keys(log))if(key[10]==='T')(index[key.slice(0,10)]??=[]).push(key.slice(11));
+    logDays.set(log,index)
+  }
+  return index[d]||[]
+}
+export function medDue(d,one){const o=[];for(const r of one?[one]:all('med')){if(!r.times)continue;const seen=loggedTimes(r.log,d),on=r.times.length&&d>=r.date&&(!r.until||d<=r.until)&&(!r.stop||d<r.stop)&&(!r.wd?.length||r.wd.includes(dow(d)))&&(!(r.every>1)||diff(r.date,d)%r.every===0);
+    const T=new Set([...(on?r.times:[]),...seen]);for(const t of T)o.push({r,t,v:r.log?.[d+'T'+t]||0})}return o.sort((a,b)=>a.t.localeCompare(b.t)||a.r.title.localeCompare(b.r.title,'tr'))}
 export const medPerDay=r=>r.times?.length*(r.per||1)*(r.wd?.length?r.wd.length/7:1)/(r.every||1);
 export const medLeft=r=>{const p=medPerDay(r);return p?Math.floor(r.stock/p):Infinity};
 // ---- uyarılar: bildirim katmanına giden düz liste

@@ -1,9 +1,9 @@
-import {$,$$,esc,ic,logo,color,AY,AYK,GUN,GUNK,pd,ds,today,addD,addM,diff,dow,dim,wkStart,weekNo,fmt,rel,left,money,t2m,m2t} from './util.js';
+import {$,$$,esc,ic,logo,color,AY,AYK,GUN,GUNK,hm,pd,ds,today,addD,addM,diff,dow,dim,wkStart,weekNo,fmt,rel,left,money,t2m,m2t} from './util.js';
 import {dayHealth} from './saglik.js';
 import {diaBlock,diaDay} from './gunluk.js';
 import {dayExp} from './harcama.js';
 import {S,A,render,menu,toast,sheet,calm} from './ui.js';
-import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,payAmt} from './when.js';
+import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,medDue,payAmt} from './when.js';
 import {turn,sheet3} from './peel.js';
 import {db,get,patch,put,conf,setConf,all} from './store.js';
 const first=()=>conf('first',1);
@@ -57,12 +57,30 @@ export function row(x,o={}){const r=x.r,p=x.k==='pay',dn=x.done;let sub=[];
 /** Önceki yıllarda aynı gün yazılanlar */
 const past=d=>{let h='';for(let i=1;i<=10;i++){const o=addM(d,-12*i);if(o.slice(5)!==d.slice(5))continue;const r=dayRec(o),t=`<small>${i} yıl önce ${d===today()?'bugün':'aynı gün'}</small>`;if(r&&(r.text||r.sticker))h+=`<button class="dn old" data-a="dayrec" data-d="${o}">${t}${r.sticker?esc(r.sticker)+' ':''}${esc(r.text||'')}</button>`;
   for(const n of all('note'))if(n.date===o&&!n.lock)h+=`<button class="dn old" data-a="note" data-id="${n.id}">${t}${esc(n.title||'Adsız not')}</button>`}return h};
-export function dayList(d,{head=true}={}){const L=days(d,d)[d]||[],h=hol(d),r=dayRec(d),hb=all('habit').filter(x=>!x.wd?.length||x.wd.includes(dow(d)));
-  return `<div class="dl">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div><button class="ib" data-a="dayrec" data-d="${d}" aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
+// İlaçları yalnız takvimde birleştir. Alarm ve stok kayıtları Sağlık ile ortak.
+function dailyItems(d,items=[]){
+  const meds=medDue(d).map(({r,t,v})=>({k:'med',r,s:d,t,v,done:!!v}));
+  return meds.length?[...items,...meds].sort((a,b)=>(b.len||0)-(a.len||0)||a.t.localeCompare(b.t)):items
+}
+function dailyRow(x){
+  const {k,r,s,t,v,done}=x,med=k==='med';
+  if(!med&&k!=='pay')return row(x);
+  const id=esc(r.id),title=esc(r.title||'Adsız');
+  const sub=med?[t,r.dose,{tok:'tok karnına',ac:'aç karnına'}[r.food],v>1?hm(v)+' alındı':'']:
+    [r.auto?'Otomatik ödeme':'Ödeme',money(payAmt(r,s),r.cur)];
+  const label=med?(v<0?'Atlandı':done?'Alındı':'Aldım'):(done?'Ödendi':'Ödedim');
+  const action=med?`data-a="med" data-d="${s}" data-t="${esc(t)}"`:`data-a="paid" data-s="${s}"`;
+  return `<div class="row care">${med?`<span class="ni">${ic('pill')}</span>`:logo(r.logo,r.title,r.color)}
+    <button class="rb" ${med?`data-a="editmed" data-id="${id}"`:itemAttr(x)}><b>${title}</b><small>${sub.filter(Boolean).map(esc).join(' · ')}</small></button>
+    ${med&&s>today()&&!done?'<span class="dose">Planlı</span>':`<button class="btn sm ${done?'':'pri'}" ${action} data-id="${id}" aria-pressed="${done}" aria-label="${title} ${esc(t)} ${label}${done?', geri al':''}">${label}</button>`}</div>`
+}
+export function dayList(d,{head=true}={}){const L=dailyItems(d,days(d,d)[d]),health=dayHealth(d),exp=dayExp(d),notes=all('note').filter(n=>n.date===d),h=hol(d),r=dayRec(d),hb=all('habit').filter(x=>!x.wd?.length||x.wd.includes(dow(d)));
+  return `<div class="dl" data-date="${d}">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div><button class="ib" data-a="dayrec" data-d="${d}" aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
   ${h.map(x=>`<p class="hol ${x[1]===1?'r':''}">${esc(x[0])}${x[1]===.5?', yarım gün':''}</p>`).join('')}
   ${r?.text?`<button class="dn" data-a="dayrec" data-d="${d}">${esc(r.text)}</button>`:''}
-  ${L.length?L.map(x=>row(x)).join(''):`<p class="empty">Bu gün boş.</p>`}${dayHealth(d)}${dayExp(d)}${past(d)}
-  ${all('note').filter(n=>n.date===d).map(n=>`<div class="row"><span class="ni">${ic('notebook-pen')}</span><button class="rb" data-a="note" data-id="${n.id}"><b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b><small>Not</small></button></div>`).join('')}
+  ${L.map(dailyRow).join('')}${health}${exp}
+  ${L.length||health||exp||notes.length||r?.text||r?.sticker||h.length||diaDay(d).length||(hb.length&&d<=today())?'':'<p class="empty">Bu gün boş.</p>'}${past(d)}
+  ${notes.map(n=>`<div class="row"><span class="ni">${ic('notebook-pen')}</span><button class="rb" data-a="note" data-id="${n.id}"><b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b><small>Not</small></button></div>`).join('')}
   ${hb.length&&d<=today()?`<div class="hbs">${hb.map(x=>`<button class="hb ${x.log?.[d]?'on':''}" style="--c:${color(x.color)}" data-a="habit" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.log?.[d]}">${x.log?.[d]?ic('check'):''}${esc(x.title)}</button>`).join('')}</div>`:''}${diaBlock(d)}</div>`}
 // ---- ay
 function monthRange(c){const f=c.slice(0,8)+'01',s=wkStart(f,first());return [s,addD(s,41)]}
@@ -98,15 +116,15 @@ function fit0(root,c){const L=$$('.dc .its',root),K=[];L.forEach(b=>{for(const e
 // ---- hafta / gün
 const HH=52;
 function timeGrid(ds0){const D=days(ds0[0],ds0.at(-1));
-  const cols=ds0.map(d=>{const L=(D[d]||[]).filter(x=>x.t&&x.k!=='pay').map(x=>{const a=t2m(x.t);const b=x.r.stop&&!x.len?Math.max(a+20,t2m(x.r.stop)):x.len?1440:a+(x.k==='task'?30:60);return{x,a,b:Math.min(1440,b)}}).sort((p,q)=>p.a-q.a||q.b-p.b);
+  const cols=ds0.map(d=>{const L=dailyItems(d,D[d]).filter(x=>x.t&&x.k!=='pay').map(x=>{const a=t2m(x.t);const b=x.k==='med'?a+40:x.r.stop&&!x.len?Math.max(a+20,t2m(x.r.stop)):x.len?1440:a+(x.k==='task'?30:60);return{x,a,b:Math.min(1440,b)}}).sort((p,q)=>p.a-q.a||q.b-p.b);
     let grp=[],end=0;const done=g=>g.forEach(o=>o.n=Math.max(...g.map(q=>q.c))+1);
     for(const o of L){if(o.a>=end&&grp.length){done(grp);grp=[]}let c=0;while(grp.some(q=>q.c===c&&q.b>o.a))c++;o.c=c;grp.push(o);end=Math.max(grp.length>1?end:0,o.b)}done(grp);
-    return `<div class="tc ${d===today()?'td':''}" data-d="${d}">${L.map(o=>`<button class="ev ${o.b-o.a<45?'sh':''} ${o.x.k==='task'?'tk':''} ${o.x.done?'done':''}" ${itemAttr(o.x)} style="--c:${col(o.x)};top:${o.a/60*HH}px;height:${(o.b-o.a)/60*HH-2}px;left:${o.c/o.n*100}%;width:calc(${100/o.n}% - 3px)"><b>${stick(o.x)}${esc(o.x.r.title)}</b><small>${o.x.t}${o.x.r.stop?'–'+o.x.r.stop:''}</small></button>`).join('')}${d===today()?`<i class="now" style="top:${(new Date().getHours()*60+new Date().getMinutes())/60*HH}px"></i>`:''}</div>`});
+    return `<div class="tc ${d===today()?'td':''}" data-d="${d}">${L.map(o=>`<button class="ev ${o.b-o.a<45?'sh':''} ${o.x.k==='task'?'tk':''} ${o.x.done?'done':''}" ${o.x.k==='med'?`data-a="editmed" data-id="${esc(o.x.r.id)}" aria-label="İlaç ${esc(o.x.t)} ${esc(o.x.r.title)}"`:itemAttr(o.x)} style="--c:${col(o.x)};top:${o.a/60*HH}px;height:${(o.b-o.a)/60*HH-2}px;left:${o.c/o.n*100}%;width:calc(${100/o.n}% - 3px)"><b>${stick(o.x)}${esc(o.x.r.title)}</b><small>${o.x.t}${o.x.k!=='med'&&o.x.r.stop?'–'+o.x.r.stop:''}</small></button>`).join('')}${d===today()?`<i class="now" style="top:${(new Date().getHours()*60+new Date().getMinutes())/60*HH}px"></i>`:''}</div>`});
   const ad=ds0.map(d=>`<div class="ad">${hol(d).filter(x=>x[1]>0).map(x=>`<span class="pl hd ${x[1]===1?'r':''}">${esc(x[0])}</span>`).join('')}${(D[d]||[]).filter(x=>!x.t||x.k==='pay').map(x=>`<button class="pl ${x.k==='pay'?'pay':'full'} ${x.done?'done':''}" ${itemAttr(x)} style="--c:${col(x)}">${x.k==='pay'?logo(x.r.logo,x.r.title,x.r.color):stick(x)}<span>${esc(x.r.title)}</span></button>`).join('')}</div>`);
   return `<div class="tg2" style="--n:${ds0.length}"><div class="th"><span></span>${ds0.map(d=>`<button data-a="goday" data-d="${d}" class="${d===today()?'td':''} ${isRed(d)?'r':''}"><small>${GUNK[dow(d)]}</small><b>${pd(d).getDate()}</b></button>`).join('')}</div><div class="ta"><span>Tüm gün</span>${ad.join('')}</div><div class="ts"><div class="tb" style="height:${24*HH}px"><div class="hrs">${Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*HH}px">${String(i+1).padStart(2,'0')}:00</span>`).join('')}</div>${cols.join('')}</div></div></div>`}
 function year(y){const D=days(y+'-01-01',y+'-12-31');return `<div class="yg">${AY.map((n,m)=>{const f=`${y}-${String(m+1).padStart(2,'0')}-01`,s=wkStart(f,first());let c='';for(let i=0;i<42;i++){const d=addD(s,i);if(i>=35&&d.slice(0,7)!==f.slice(0,7))break;c+=d.slice(0,7)===f.slice(0,7)?`<button data-a="goday" data-d="${d}" class="${d===today()?'td':''} ${isRed(d)?'r':''} ${D[d]?.some(x=>x.k!=='lesson')?'has':''}" aria-label="${fmt(d)}">${pd(d).getDate()}</button>`:'<span></span>'}
   return `<section><h3><button data-a="gomonth" data-d="${f}">${n}</button></h3><div class="ym">${[0,1,2,3,4,5,6].map(i=>`<small>${GUNK[(first()+i)%7][0]}</small>`).join('')}${c}</div></section>`}).join('')}</div>`}
-function agenda(){const a=S.sel,b=addD(a,90),D=days(a,b);const L=Object.keys(D).concat(Array.from({length:91},(_,i)=>addD(a,i)).filter(d=>!D[d]&&hol(d).length)).sort();return `<div class="agl">${L.length?L.map(d=>`<section><button class="agd ${isRed(d)?'r':''} ${d===today()?'td':''}" data-a="goday" data-d="${d}"><b>${pd(d).getDate()}</b><small>${AYK[pd(d).getMonth()]}<br>${GUNK[dow(d)]}</small></button><div>${hol(d).map(h=>`<p class="hol ${h[1]===1?'r':''}">${esc(h[0])}</p>`).join('')}${(D[d]||[]).map(x=>row(x)).join('')}</div></section>`).join(''):'<p class="empty">Önümüzdeki 90 günde kayıt yok.</p>'}</div>`}
+function agenda(){const a=S.sel,b=addD(a,90),D=days(a,b);const L=Array.from({length:91},(_,i)=>addD(a,i)).filter(d=>{D[d]=dailyItems(d,D[d]);return D[d].length||hol(d).length});return `<div class="agl" data-date="${a}">${L.length?L.map(d=>`<section><button class="agd ${isRed(d)?'r':''} ${d===today()?'td':''}" data-a="goday" data-d="${d}"><b>${pd(d).getDate()}</b><small>${AYK[pd(d).getMonth()]}<br>${GUNK[dow(d)]}</small></button><div>${hol(d).map(h=>`<p class="hol ${h[1]===1?'r':''}">${esc(h[0])}</p>`).join('')}${D[d].map(dailyRow).join('')}</div></section>`).join(''):'<p class="empty">Önümüzdeki 90 günde kayıt yok.</p>'}</div>`}
 export const VIEWS=[['month','Ay'],['week','Hafta'],['day','Gün'],['year','Yıl'],['agenda','Ajanda'],['leaf','Yaprak']];
 export function title(){const c=pd(S.cur);if(S.calv==='year')return String(c.getFullYear());if(S.calv==='day'||S.calv==='leaf')return small()?fmt(S.sel,'k'):fmt(S.sel,'yg');if(S.calv==='week'){const s=wkStart(S.sel,first()),e=addD(s,6);return s.slice(0,7)===e.slice(0,7)?`${pd(s).getDate()}–${fmt(e,small()?'k':'y')}`:`${fmt(s,'k')} – ${fmt(e,'k')}`}if(S.calv==='agenda')return 'Ajanda';return `${AY[c.getMonth()]} ${c.getFullYear()}`}
 const body=()=>{const v=S.calv;return v==='month'?monthGrid(S.cur):v==='week'?timeGrid(Array.from({length:7},(_,i)=>addD(wkStart(S.sel,first()),i))):v==='day'?timeGrid([S.sel]):v==='year'?year(+S.cur.slice(0,4)):v==='agenda'?agenda():

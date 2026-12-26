@@ -51,15 +51,16 @@ A.newat=(el)=>quick({date:el.dataset?.d,time:el.dataset?.t,stop:el.dataset?.e});
 A.new=()=>S.view==='notes'?A.newnote({}):S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
 export function quick({date,time,stop,kind,text}={}){
   let k=kind||'event';
-  const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
+  const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['med','pill','İlaç'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
    <input class="ti" id="qtext" autofocus autocomplete="off" value="${esc(text||'')}" placeholder="yarın 15:00 dişçi" aria-label="Ne eklensin?"><p class="qp" aria-live="polite"></p>`,{cls:'quick',foot:`<button class="btn" data-more>Ayrıntılar</button><button class="btn pri" data-add>Ekle</button>`});
   const i=$('#qtext',el),info=()=>{const p=parse(i.value);if(p.kind&&!el.manual)k=p.kind;$$('[data-k]',el).forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)});
     const d=p.date||date||(k==='event'?today():null),t=p.time||time;const q=$('.qp',el);
-    q.textContent=k==='event'||k==='task'?[d?fmt(d,'g'):'Tarihsiz',t?t+(p.stop||stop?'–'+(p.stop||stop):''):k==='event'?'tüm gün':'',p.rep?repText(p.rep):''].filter(Boolean).join(', '):{note:'Not açılır, yazmaya başlarsın.',ink:'Boş sayfa açılır, kalemle yazarsın.',pay:'Banka veya servis seçip tutar ve günü girersin.',habit:'Her gün işaretlenen küçük hedef.'}[k];
+    q.textContent=k==='event'||k==='task'?[d?fmt(d,'g'):'Tarihsiz',t?t+(p.stop||stop?'–'+(p.stop||stop):''):k==='event'?'tüm gün':'',p.rep?repText(p.rep):''].filter(Boolean).join(', '):{note:'Not açılır, yazmaya başlarsın.',ink:'Boş sayfa açılır, kalemle yazarsın.',med:'Doz ve saatleri seçersin.',pay:'Banka veya servis seçip tutar ve günü girersin.',habit:'Her gün işaretlenen küçük hedef.'}[k];
     return {title:p.title,date:d,time:t,stop:p.stop||(p.time?null:stop),rep:p.rep}};
   i.oninput=info;info();
-  $$('[data-k]',el).forEach(b=>b.onclick=()=>{k=b.dataset.k;el.manual=1;info();i.focus()});
+  $$('[data-k]',el).forEach(b=>b.onclick=()=>{k=b.dataset.k;el.manual=1;if(k==='med'||k==='pay')return go(true);info();i.focus()});
   const go=more=>{const p=info();if(k==='note'||k==='ink'){el.close();return A.newnote({dataset:{kind:k==='ink'?'ink':'text',title:p.title}})}
+    if(k==='med'){el.close();return import('./saglik.js').then(({medForm})=>medForm({title:p.title,date:p.date,times:p.time?[p.time]:undefined}))}
     if(k==='pay'){el.close();return payForm({title:p.title,date:p.date})}if(k==='habit'){el.close();return habitForm({title:p.title})}
     if(!p.title&&!more){i.focus();i.classList.add('bad');return}
     const e=k==='event'?{type:'event',title:p.title,date:p.date,end:p.date,allDay:!p.time,start:p.time||'09:00',stop:p.stop||(p.time?m2t(t2m(p.time)+60):'10:00'),rep:p.rep,cal:conf('lastCal','cal:kisisel'),alerts:conf(p.time?'defAlert':'defAlertDay',p.time?[10]:[])}:{type:'task',title:p.title,date:p.date,time:p.time,rep:p.rep,list:conf('lastList','list:genel'),alerts:[0]};
@@ -151,7 +152,7 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
     if(!e&&kind==='card'){n.amounts={[date]:amount};n.amount=null}
     put({...(get(r.id)||r),...n});el.close();if(!silent)toast(e?'Ödeme güncellendi':'Ödeme takvime eklendi')};
   $('[data-ok]',el).onclick=()=>save()}
-export function paid(id,s){const r=get(id);if(!r)return;const p={...(r.paid||{})};if(p[s])delete p[s];else p[s]=payAmt(r,s)??true;const o=r.paid;patch(id,{paid:p});toast(p[s]?`${r.title} ödendi`:'Ödenmedi olarak işaretlendi','Geri al',()=>patch(id,{paid:o||{}}))}
+export function paid(id,s){const r=get(id);if(!r)return;const p={...(r.paid||{})};if(p[s])delete p[s];else p[s]=payAmt(r,s)||true;const o=r.paid;patch(id,{paid:p});toast(p[s]?`${r.title} ödendi`:'Ödenmedi olarak işaretlendi','Geri al',()=>patch(id,{paid:o||{}}))}
 A.paid=el=>paid(el.dataset.id,el.dataset.s);
 // ---- alışkanlık
 export function habitForm(r={}){const e=!!r.id;const el=sheet(e?'Alışkanlık':'Yeni alışkanlık',`${T(r.title,'Örneğin 20 sayfa oku')}<div class="f2">${swatches('color',r.color||COLORS[3])}</div><div class="f"><span>Günler</span><div class="wds">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-multi="1" name="wd" value="${d}" ${!r.wd?.length||r.wd.includes(d)?'checked':''}><span>${GUNK[d]}</span></label>`).join('')}</div></div><div class="dt2"><label class="f"><span>Haftalık hedef</span><select name="goal"><option value="">İşaretli her gün</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${r.goal===n?'selected':''}>Haftada ${n} kez</option>`).join('')}</select></label><label class="f"><span>Hatırlatma saati</span><input type="time" name="time" value="${r.time||''}"></label></div>`,{foot:`${e?`<button class="btn danger" data-del>Sil</button>`:'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});

@@ -335,7 +335,7 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 :is(.ed,.papergrid i)[data-pattern=grid]{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:var(--pitch) var(--pitch)}
 :is(.ed,.papergrid i):is([data-pattern=lined],[data-pattern=yellow]){background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% var(--pitch)}
 .ed[data-pattern=lined]{--pitch:1.6em;background-position-y:22px}
-.quick-types{grid-template-columns:repeat(5,minmax(0,1fr))}
+.quick-types{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:930px){
   .payv .col>.hb1{gap:3px;justify-content:space-between;flex-wrap:wrap}
   .payv .col>.hb1 .seg{flex:none;overflow:visible}
@@ -424,3 +424,19 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 .note-modes [data-mode=write] .ic:last-child{width:13px;height:13px;transition:transform .16s}
 .note-modes [aria-expanded=true] .ic:last-child{transform:rotate(180deg)}
 @media(max-width:359px){.note-modes [data-mode=write] .ic:first-child{display:none}}
+
+/* Günün ilaç ve ödeme işlemleri */
+.care.row{gap:8px}
+.care .rb{min-width:0;overflow-wrap:anywhere}
+.care .ni{width:38px;display:grid;place-items:center;color:var(--mute)}
+.care .dose{font-size:13px;color:var(--mute)}
+.care .btn.sm{flex:none;min-width:76px;min-height:40px;padding-inline:9px;border-radius:20px}
+.care .btn[aria-pressed=true]{background:var(--soft);color:var(--mute)}
+#app:has(.mday,.lvs) #fab{display:none}
+.mday .dh [data-a=newat],.lvs .dh [data-a=newat]{background:var(--pri);color:var(--priink);border-radius:50%}
+@media(max-width:819px){
+  .mday{height:42%;padding-bottom:32px}
+  .mday .care{padding-block:7px}
+  #app:has(.agl) #fab{right:auto;left:12px}
+  .agl .care .ni,.agl .care .logo{display:none}
+}

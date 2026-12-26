@@ -34,7 +34,7 @@ const VW={rules:1,trash:1},tabs=()=>conf('tabs',null)||(cal.small()?['cal','task
 A.go=el=>{const v=el.dataset.v;if(S.view===v&&v==='cal'){S.sel=S.cur=today()}const ch=S.view!==v;S.view=v;setConf('view',v);render();if(!ch)$('#main').scrollTop=0;if(ch)soften($('#main').firstElementChild)};
 const soften=e=>{if(e&&!calm())e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'})};
 let navH='',lastV;
-hooks.render=()=>{const M=$('#main'),same=lastV===S.view,kp='#main .col, #main .cv, #main .payv',keep=same&&$(kp)?.scrollTop,m=same&&M.scrollTop,af=document.activeElement?.id,av=document.activeElement?.value;lastV=S.view;if(!same&&M.scrollTop)M.scrollTop=0;
+hooks.render=()=>{const M=$('#main'),same=lastV===S.view,dayPane='.mday,.dsk,.lvs',pane=same&&S.view==='cal'&&$(dayPane),agenda=same&&S.calv==='agenda'&&$('.agl'),agendaY=agenda&&agenda.dataset.date===S.sel&&agenda.scrollTop,offset=pane&&pane.querySelector('.dl')?.dataset.date===S.sel&&pane.scrollTop,kp='#main .col, #main .cv, #main .payv',keep=same&&$(kp)?.scrollTop,m=same&&M.scrollTop,af=document.activeElement?.id,av=document.activeElement?.value;lastV=S.view;if(!same&&M.scrollTop)M.scrollTop=0;
   // menü yalnız içeriği değişince kurulur; sekme geçişinde sadece seçili olan işaretlenir
   const N=shown(),h=`<div class="brand" aria-hidden="true"><b>${new Date().getDate()}</b></div>${N.map(([v,i,t])=>`<button data-a="go" data-v="${v}" class="n-${v}">${ic(i)}<span>${t}</span></button>`).join('')}<button data-a="search" class="n-s">${ic('search')}<span>Ara</span></button>`;if(h!==navH){navH=h;$('#nav').innerHTML=h}
   const nav=$('#nav'),index=N.findIndex(([v])=>v===S.view),active=index<0?N.length-1:index;
@@ -47,7 +47,7 @@ hooks.render=()=>{const M=$('#main'),same=lastV===S.view,kp='#main .col, #main .
   document.body.dataset.view=S.view;
   ({cal:cal.view,tasks:tasksView,notes:notesView,pay:payView,habit:habitView,more:moreView,trash:trashView,health:healthView,diary:diaryView,codes:codesView,focus:focusView,rules:rulesView,exp:expView,docs:docsView,files:filesView}[S.view]||cal.view)(M);
   // kaydırma yeri yalnız gerekince yazılır: yazmak yerleşimi hemen hesaplatır
-  if(m)M.scrollTop=m;if(keep){const k=$(kp);if(k)k.scrollTop=keep}if(af==='taskadd'){const i=$('#taskadd');if(i){i.focus();i.value=av||''}}};
+  if(agendaY&&$('.agl'))$('.agl').scrollTop=agendaY;if(offset&&$(dayPane))$(dayPane).scrollTop=offset;if(m)M.scrollTop=m;if(keep){const k=$(kp);if(k)k.scrollTop=keep}if(af==='taskadd'){const i=$('#taskadd');if(i){i.focus();i.value=av||''}}};
 // Bildirim ve widget verisi, ekran boştayken hazırlanır; canlandırmaları takmaz
 const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2500}):setTimeout(f,60);
 const heavy=deb(()=>idle(()=>{try{syncAlerts()}catch(e){console.error(e)}idle(()=>pushWidgets().catch(console.error))}),500);
