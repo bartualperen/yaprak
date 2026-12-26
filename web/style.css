@@ -421,3 +421,6 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
  .dsv .prd b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
  .dsv .prd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 }
+.note-modes [data-mode=write] .ic:last-child{width:13px;height:13px;transition:transform .16s}
+.note-modes [aria-expanded=true] .ic:last-child{transform:rotate(180deg)}
+@media(max-width:359px){.note-modes [data-mode=write] .ic:first-child{display:none}}

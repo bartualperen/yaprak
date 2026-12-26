@@ -1,3 +1,4 @@
+import {pastedImages,readImage} from './clipboard.js';
 import {paperColor,darkPaper,newPage,pickPaper} from './paper.js';
 // Kalem notu ve PDF: sayfa 1000 birim genişlik. Nesneler: p kalem, h fosforlu, s şekil, t metin, i resim, k metin işareti, e düzeltilmiş satır
 import {getStroke} from '../lib/freehand.mjs';
@@ -83,7 +84,7 @@ export function openInk(n,page){closeInk();const el=document.createElement('div'
   const c=conf('ink',{});ed={id:n.id,seen:n.updated,sv:n.pages,el,pages:structuredClone(n.pages||[{bg:'blank',o:[]}]),undo:[],redo:[],tool:'pen',pen:{c:c.pc||PENC[0],w:c.pw||4,b:c.pb||'pen'},hl:{c:c.hc||HLC[0],w:c.hw||5},er:{w:c.ew||24,m:c.em||'stroke'},sh:c.sh||'line',z:1,only:c.only??null,sel:null};
   const pdf=ed.pages.some(p=>p.pdf);
   el.innerHTML=`<header class="ph1"><button class="ib" data-i="close" aria-label="Geri">${ic('chevron-left')}</button><input class="et" value="${esc(n.title||'')}" placeholder="Başlık" aria-label="Başlık" autocomplete="off"><span class="es"></span>${pdf?`<button class="ib" data-i="tools">${ic('pen-line')}</button>`:''}<button class="ib" data-i="undo" aria-label="Geri al">${ic('undo-2')}</button><button class="ib" data-i="redo" aria-label="Yinele">${ic('redo-2')}</button><button class="ib wide" data-i="find" aria-label="Metinde ara">${ic('search')}</button><button class="ib" data-i="pages" aria-label="Sayfalar" title="Sayfalar">${ic('files')}</button><button class="ib" data-i="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button><button class="ib" data-i="menu" aria-label="Seçenekler">${ic('ellipsis-vertical')}</button></header>
-  ${n.in&&!pdf?`<div class="note-modes"><button data-i="write">${ic('type')}Yazı</button><button data-i="pen">${ic('pen-line')}Kalem</button><button data-i="attach">${ic('paperclip')}Dosya</button><button data-i="paper">${ic('layout-grid')}Kâğıt</button></div>`:''}
+  ${n.in&&!pdf?`<div class="note-modes"><button data-i="write">${ic('type')}Yazı</button><button data-i="pen">${ic('pen-line')}Kalem</button><button data-i="attach">${ic('plus')}Ekle</button><button data-i="paper">${ic('layout-grid')}Kâğıt</button></div>`:''}
   <div class="tb it1" role="toolbar" aria-label="Çizim araçları">${[...TOOLS,...(pdf?PT:[])].map(([k,i,t])=>`<button data-t="${k}" aria-label="${t}" title="${t}">${ic(i)}</button>`).join('')}<button data-i="img" aria-label="Resim ekle" title="Resim ekle">${ic('image')}</button><button data-i="sign" aria-label="İmza ekle" title="İmza ekle">${ic('signature')}</button><i></i><span class="opt"></span></div>
   <div class="is"><div class="iw"></div><div class="ib2"><button data-i="add">${ic('file-plus-2')}Sayfa ekle</button></div></div><div class="zz"><button class="ib" data-i="zo" aria-label="Uzaklaştır">${ic('zoom-out')}</button><button class="zt" data-i="z1">%100</button><button class="ib" data-i="zi" aria-label="Yakınlaştır">${ic('zoom-in')}</button></div>`;
   mount(el,'ink',n.id,closeInk);el._goto=k=>go(k-1);el._remember=()=>{if(ed?.el===el&&$('.study-bar',el)&&$('.ip',el))setConf('readPage:'+n.id,curPage()+1)};addVer(n.id,1);$('.et',el).oninput=touch;
@@ -182,13 +183,36 @@ function opts(){$$('[data-t]',ed.el).forEach(b=>{b.classList.toggle('on',b.datas
   o.innerHTML=t==='pen'?`<select data-b aria-label="Kalem türü">${[['pen','Dolma kalem'],['ball','Tükenmez'],['brush','Fırça'],['pcl','Kurşun kalem']].map(([k,n])=>`<option value="${k}" ${ed.pen.b===k?'selected':''}>${n}</option>`).join('')}</select>${rg(ed.pen.w,1,24)}${cs(PENC,ed.pen.c)}`:t==='hl'?rg(ed.hl.w,2,14)+cs(HLC,ed.hl.c):t==='er'?`<select data-em aria-label="Silgi türü"><option value="stroke" ${ed.er.m==='stroke'?'selected':''}>Çizgiyi sil</option><option value="part" ${ed.er.m==='part'?'selected':''}>Değdiği yeri sil</option></select>${rg(ed.er.w,8,80)}`:t==='sh'?`<select data-sh aria-label="Şekil">${[['line','Çizgi'],['arrow','Ok'],['rect','Dikdörtgen'],['ellipse','Daire'],['dim','Ölçü'],['num','Numara'],['redact','Karartma']].map(([k,n])=>`<option value="${k}" ${ed.sh===k?'selected':''}>${n}</option>`).join('')}</select>${rg(ed.pen.w,1,24)}${cs(PENC,ed.pen.c)}`:t==='tx'?cs(PENC,ed.pen.c)+'<span class="hint">Yazmak istediğin yere dokun</span>':t==='ts'?'<span class="hint">Metnin üstünde sürükle, çıkan çubuktan seç</span>':t==='te'?'<span class="hint">Düzelteceğin satıra dokun</span>':t==='la'?'<span class="hint">Çevresini çiz, sonra taşı</span>':'<span class="hint">Sayfayı sürükle</span>';
   const st=()=>setConf('ink',{pc:ed.pen.c,pw:ed.pen.w,pb:ed.pen.b,hc:ed.hl.c,hw:ed.hl.w,ew:ed.er.w,em:ed.er.m,sh:ed.sh,only:ed.only}),tg=()=>t==='hl'?ed.hl:t==='er'?ed.er:ed.pen;
   o.oninput=e=>{if(e.target.type==='range')$('.rg i',o).style.setProperty('--d',dot(+e.target.value))};o.onclick=e=>{const b=e.target.closest('[data-c]');if(b){tg().c=b.dataset.c;st();opts()}};o.onchange=e=>{const x=e.target;if(x.type==='color')tg().c=x.value;if(x.type==='range')tg().w=+x.value;if('b' in x.dataset)ed.pen.b=x.value;if('em' in x.dataset)ed.er.m=x.value;if('sh' in x.dataset)ed.sh=x.value;st();if(x.type==='color')opts()}}
+async function placeImages(editor,p,files){
+  try{
+    const page=editor.pages[p],objects=[];
+    for(const f of files){
+      const id=await addFile(f,f.name),m=await img(id);
+      if(!m){toast('Görsel açılamadı');continue}
+      if(ed!==editor||ed.pages[p]!==page)return;
+      const scale=Math.min(1,500/m.width,ph(page)*.75/m.height),w=m.width*scale,h=m.height*scale;
+      objects.push({t:'i',file:id,x:(W-w)/2,y:Math.max(0,Math.min(ph(page)-h,topOf(p)+60+objects.length*40)),w,h})
+    }
+    if(!objects.length||ed!==editor||ed.pages[p]!==page)return;
+    push();setP(p,[...page.o,...objects]);setTool('la');
+    ed.sel={p,ids:objects.map((_,i)=>page.o.length+i)};
+    await redraw(p);if(ed===editor)selBar()
+  }catch{toast('Görsel eklenemedi')}
+}
+document.addEventListener('paste',e=>{
+  if(!ed||e.defaultPrevented||openDialogs()||e.target.closest('textarea,[contenteditable=true],.frm'))return;
+  const target=e.target.closest('.page')||$$('.page').at(-1);
+  if(target!==ed.el)return;
+  const images=pastedImages(e.clipboardData);
+  if(images.length){e.preventDefault();placeImages(ed,curPage(),images)}
+});
 async function onClick(e){const t=e.target.closest('[data-t]');if(t)return setTool(t.dataset.t)
   const pm=e.target.closest('[data-pm]');if(pm)return pageMenu(pm,+pm.dataset.pm);const sb=e.target.closest('[data-sb]');if(sb)return selAct(sb.dataset.sb,sb);
   const b=e.target.closest('[data-i]');if(!b)return;const k=b.dataset.i;
   if(k==='write'||k==='attach'){
     const parent=get(ed.id)?.in,host=$$('.page.tn').find(p=>p._id===parent);
     closeInk();
-    if(host)$('[data-mode='+(k==='write'?'write':'file')+']',host)?.click();
+    if(host){if(k==='write')$('.ed',host)?.focus();else $('[data-mode=file]',host)?.click()}
     return
   }
   if(k==='paper')return paperMenu(curPage());
@@ -202,7 +226,18 @@ async function onClick(e){const t=e.target.closest('[data-t]');if(t)return setTo
   if(k==='close')closeInk();if(k==='undo'||k==='redo'){const [a,c]=k==='undo'?[ed.undo,ed.redo]:[ed.redo,ed.undo];if(!a.length)return;c.push(ed.pages);ed.pages=a.pop();ed.sel=null;selBar();touch();const n=$$('.ip',ed.el).length;n===ed.pages.length?layout():relayout()}
   if(k==='add'){push();ed.pages=[...ed.pages,newPage(ed.pages.at(-1))];touch();relayout();$('.ib2',ed.el).scrollIntoView({behavior:'smooth'})}
   if(k==='zi'||k==='zo')zoom(ed.z*(k==='zi'?1.25:.8));if(k==='z1')zoom(1);if(k==='find')findBar();if(k==='pages')pagesSheet();if(k==='sign')sign();if(k==='side'){save.flush();A._sideMenu(ed.el,ed.id)}
-  if(k==='img'){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;const id=await addFile(f,f.name),m=await img(id);if(!m)return toast('Resim açılamadı');const p=curPage(),w=Math.min(500,m.width),h=w*m.height/m.width;push();setP(p,[...ed.pages[p].o,{t:'i',file:id,x:(W-w)/2,y:topOf(p)+60,w,h}]);setTool('la');ed.sel={p,ids:[ed.pages[p].o.length-1]};await redraw(p);selBar()};i.click()}
+  if(k==='img'){
+    const editor=ed,p=curPage();
+    return menu(b,[
+      {t:'Fotoğraf seç',icon:'image',f(){
+        const i=document.createElement('input');i.type='file';i.accept='image/*';
+        i.onchange=()=>{if(i.files[0])placeImages(editor,p,[i.files[0]])};i.click()
+      }},
+      {t:'Görsel yapıştır',icon:'copy',async f(){
+        try{await placeImages(editor,p,[await readImage()])}catch{toast('Panodan görsel okunamadı')}
+      }}
+    ])
+  }
   if(k==='menu')menu(b,[!ed.pages[curPage()].pdf&&!ed.pages[curPage()].img&&{t:'Kâğıt ve arka plan',icon:'layout-grid',f:()=>paperMenu(curPage())},{t:'PDF olarak kaydet',icon:'download',f:()=>exportPdf()},{t:'Bu sayfayı resim olarak kaydet',icon:'image',async f(){const c=document.createElement('canvas');await paint(c,ed.pages[curPage()],1600);c.toBlob(z=>A._save(z,(get(ed.id).title||'Not')+'.png'))}},ed.pages.some(p=>p.pdf)&&{t:'İçindekiler',icon:'table-of-contents',f:outline},{t:ed.pages.some(p=>p.o.some(o=>o.pn))?'Sayfa numaralarını kaldır':'Sayfa numarası ekle',icon:'list-ordered',f:numbers},Desk&&get(ed.id).src&&{t:'Özgün dosyanın üzerine kaydet',icon:'save',f:backSave},{t:'Belgede ara',icon:'search',f:findBar},{t:'Kalem ayarları',icon:'pen-line',f:spen},ed.pages.some(p=>p.pdf)&&{t:'Metni yazı notuna çevir',icon:'type',async f(){toast('Metin çıkarılıyor…');const n=get(ed.id),h=await toHtml(ed.pages);if(!h)return toast('Bu PDF’te seçilebilir metin yok; taranmış olabilir');const x=put({type:'note',kind:'text',paper:1,title:(n.title||'PDF')+' (metin)',html:h,folder:n.folder});A.note({dataset:{id:x.id}})}},{t:'Belge tara, sona ekle',icon:'scan-line',async f(){const N=await scanPages();if(N.length){push();ed.pages=[...ed.pages,...N];touch();relayout();go(ed.pages.length-N.length)}}},{t:'PDF ekle',icon:'file-plus-2',async f(){const N=await pickPdf();if(N.length){push();ed.pages=[...ed.pages,...N];touch();relayout()}}},{t:'Sürüm geçmişi',icon:'history',f(){save.flush();versions(ed.id)}},'-',{t:'Notu sil',icon:'trash-2',danger:1,f(){const id=ed.id;closeInk();A._trash(id)}}])}
 const topOf=i=>{const s=$('.is',ed.el),e=$$('.ip',ed.el)[i];return Math.max(0,(s.scrollTop-e.offsetTop)/e.clientWidth*W)};
 const curPage=()=>{const s=$('.is',ed.el),m=s.getBoundingClientRect().top+s.clientHeight/2;const L=$$('.ip',ed.el);const i=L.findIndex(e=>e.getBoundingClientRect().bottom>m);return i<0?L.length-1:i};

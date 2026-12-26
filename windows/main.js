@@ -89,6 +89,11 @@ function hotkey(k){for(const x of Object.values(KEYS))globalShortcut.unregister(
 H('hotkey',hotkey);H('quick',()=>quick());
 H('writeBack',async(f,b)=>{if(!opened.has(f)&&!(st.acik||[]).includes(f))return{err:'Bu dosya Yaprak ile açılmamış'};const t=f+'.yaprak-tmp';try{await fs.promises.writeFile(t,Buffer.from(b));await fs.promises.rename(t,f);return{m:(await fs.promises.stat(f)).mtimeMs}}catch(x){fs.promises.unlink(t).catch(()=>{});return{err:/EBUSY|EPERM|EACCES/.test(x.code)?'Dosya başka programda açık veya yazmaya kapalı':'Özgün dosyaya yazılamadı'}}});
 H('getText',async u=>{if(!/^https?:\/\//i.test(u))throw Error('Geçersiz adres');const r=await net.fetch(u,{signal:AbortSignal.timeout(45000),headers:{accept:'text/calendar, text/plain, */*'}});if(!r.ok)throw Error('HTTP '+r.status);const b=await r.arrayBuffer();if(b.byteLength>2e7)throw Error('Çok büyük');return new TextDecoder().decode(b)});
+H('clipboardImage',()=>{
+  if(!win.isFocused()||!win.webContents.getURL().startsWith('app://yaprak/'))return null;
+  const image=require('electron').clipboard.readImage();
+  return image.isEmpty()?null:image.toPNG()
+});
 H('pick',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openFile','multiSelections'],filters:[{name:'Belgeler',extensions:['pdf','docx','xlsx','xls','csv','ods','pptx','odt','rtf','epub','txt','md','html','json','zip','png','jpg','jpeg','webp']},{name:'Tüm dosyalar',extensions:['*']}]});if(!r.canceled)for(const f of r.filePaths.slice(0,10))await openDoc(f)});
 const clean=n=>String(n).replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/^\.+/,'').slice(0,150)||'dosya';
 H('save',async(n,b)=>{const r=TEST?{filePath:path.join(TEST,clean(n))}:await dialog.showSaveDialog(win,{defaultPath:path.join(app.getPath('downloads'),clean(n))});if(r.canceled||!r.filePath)return null;await fs.promises.writeFile(r.filePath,Buffer.from(b));return r.filePath});

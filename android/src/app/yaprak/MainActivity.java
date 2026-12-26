@@ -114,6 +114,25 @@ public class MainActivity extends Activity{
   /** ask: anahtar elle açıldı. Kendiliğinden yenilemede izin penceresi açılmaz. */
   @JavascriptInterface public void calendar(final boolean ask){runOnUiThread(new Runnable(){public void run(){if(checkSelfPermission(Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED)cal();else if(ask)requestPermissions(new String[]{Manifest.permission.READ_CALENDAR},4);else send("calno","0");}});}
   @JavascriptInterface public void pinWidget(final String k){runOnUiThread(new Runnable(){public void run(){Class<?> c=k.equals("month")?WMonth.class:k.equals("leaf")?WLeaf.class:k.equals("agenda")?WAgenda.class:k.equals("pay")?WPay.class:k.equals("note")?WNote.class:WQuick.class;AppWidgetManager m=AppWidgetManager.getInstance(MainActivity.this);if(!m.isRequestPinAppWidgetSupported()||!m.requestPinAppWidget(new ComponentName(MainActivity.this,c),null,null))send("toast",JSONObject.quote("Ana ekrana uzun basıp Widget’lar bölümünden ekleyebilirsin"));}});}
+  @JavascriptInterface public void clipboardImage(final String id){
+   io.execute(new Runnable(){public void run(){
+    JSONObject r=new JSONObject();File f=null;
+    try{
+     r.put("id",id);
+     android.content.ClipboardManager manager=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+     ClipData clip=manager.getPrimaryClip();
+     Uri uri=clip==null||clip.getItemCount()==0?null:clip.getItemAt(0).getUri();
+     if(uri==null||!"content".equals(uri.getScheme())||"app.yaprak.files".equals(uri.getAuthority()))throw new IOException();
+     ContentResolver resolver=getContentResolver();
+     String type=resolver.getType(uri);
+     if(type==null||!type.startsWith("image/"))throw new IOException();
+     f=temp();
+     try(InputStream in=resolver.openInputStream(uri);OutputStream out=new FileOutputStream(f)){copy(in,out);}
+     r.put("type",type);r.put("url",put(f));f=null;
+    }catch(Exception e){if(f!=null)f.delete();}
+    send("http",r.toString());
+   }});
+  }
   @JavascriptInterface public void http(final String id,final String url,final String b){
    try{io.execute(new Runnable(){public void run(){send("http",syncRequest(id,url,b).toString());}});}
    catch(RejectedExecutionException e){Log.d("Yaprak","Eşitleme sırasında ekran kapandı");}

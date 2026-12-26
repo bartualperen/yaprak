@@ -104,3 +104,15 @@ export async function http(url,buf){
     }catch{throw Error('READ')}
   }finally{clearTimeout(timer);delete httpCb[id]}
 }
+
+export async function clipboardImage(){
+  const id=String(++hn);
+  let timer;
+  try{
+    return await new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(Error('Pano zaman aşımı')),15000);
+      httpCb[id]=resolve;
+      And.clipboardImage(id)
+    })
+  }finally{clearTimeout(timer);delete httpCb[id]}
+}

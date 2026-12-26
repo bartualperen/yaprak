@@ -1,3 +1,4 @@
+import {pastedImages,readImage} from './clipboard.js';
 import {newPage,stylePaper,pickPaper} from './paper.js';
 import {$,$$,esc,ic,color,ds,today,fmt,rel,size,norm,plain,clean,deb,uid,b64,unb64,script} from './util.js';
 import {Desk} from './native.js';
@@ -80,6 +81,9 @@ onChange(()=>{for(const c of E){const n=db[c.id];if(!n||n.updated===c.seen)conti
 async function store(c){const n=get(c.id);if(!n)return;const html=clean(strip(c.ed)),title=$('.et',c.el).value.trim();if(title===c.title&&html===c.html)return;c.title=title;c.html=html;
   if(n.lock){const k=keys.get(n.id);if(!k)return;const L=await seal(k,u8(n.lock.s),{title,html});patch(n.id,{lock:L,keep:refs(html)})}else patch(n.id,{title,html});if(c.el.isConnected)$('.es',c.el).textContent='Kaydedildi'}
 const refs=h=>[...String(h).matchAll(/data-file="([^"]+)"/g)].map(m=>m[1]);
+document.addEventListener('paste',e=>{
+  if(e.target===document.body&&cur&&pages().at(-1)===cur.el&&!$('.ov'))cur.paste(e)
+});
 function closeOne(c){const i=E.indexOf(c);if(i<0)return;c.save.flush();if(c.rec)recStop();E.splice(i,1);if(cur===c)cur=E.at(-1)||null;unmount(c.el);const n=get(c.id);if(!E.length)keys.clear();if(n&&!n.lock){if(!n.title&&!n.docx&&!plain(n.html)&&!/data-(file|note)/.test(n.html||''))trash(n.id);else addVer(n.id)}render()}
 export const closeNote=()=>{if(!E.length)return false;[...E].forEach(closeOne);return true};
 export const flushNote=()=>E.forEach(c=>c.save.flush());
@@ -92,9 +96,9 @@ const BLK='p,div,h1,h2,h3,h4,blockquote,pre,li,td,th';
 function openText(n,o,fresh){if(!isSide())closeNote();const el=document.createElement('div');el.className='page tn'+(n.paper?' wd':'');if(n.color&&!n.paper){el.style.setProperty('--nc',color(n.color));el.classList.add('cl')}
   const so=(L,ph,d)=>`<select data-s="${d}" aria-label="${ph}" title="${ph}"><option value="">${ph}</option>${L.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${x}</option>`).join('')}</select>`;
   el.innerHTML=`<header class="ph1"><button class="ib" data-e="close" aria-label="Geri">${ic('chevron-left')}</button><input class="et" value="${esc(o.title||'')}" placeholder="Başlık" aria-label="Başlık" autocomplete="off"><span class="es"></span><button class="ib" data-e="undo" aria-label="Geri al">${ic('undo-2')}</button><button class="ib" data-e="redo" aria-label="Yinele">${ic('redo-2')}</button><button class="ib wide" data-e="find" aria-label="Bul ve değiştir">${ic('search')}</button><button class="ib" data-e="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button><button class="ib" data-em aria-label="Not seçenekleri">${ic('ellipsis-vertical')}</button></header>
-  ${n.paper?'':`<div class="note-modes">${[['write','type','Yazı'],['sketch','pen-line','Kalem'],['file','paperclip','Dosya'],['paper','layout-grid','Kâğıt']].map(([k,i,t])=>`<button data-mode="${k}">${ic(i)}${t}</button>`).join('')}</div>`}
-  <div class="tb" role="toolbar" aria-label="Biçim">${so(STY,'Stil','sty')}${so(FONTS,'Yazı tipi','font')}${so(SIZES,'Boyut','size')}<i></i>${TB.filter(b=>b[0]!=='dict'||canDictate()).map(b=>b?`<button data-e="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${ic(b[1])}</button>`:'<i></i>').join('')}</div>
-  <div class="es2"><div class="ed ${n.paper?'paper':''}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${n.paper?'Belge':'Not'}" data-ph="Yazmaya başla. Komutlar için / yaz, not bağlamak için [[" ${n.paper&&n.base?`style="font-size:${+n.base.s||11}pt${n.base.f?`;font-family:${esc(fam(n.base.f))}`:''}"`:''}>${clean(o.html)}</div></div>`;
+  ${n.paper?'':`<div class="note-modes">${[['write','type','Yazı'],['sketch','pen-line','Kalem'],['file','plus','Ekle'],['paper','layout-grid','Kâğıt']].map(([k,i,t])=>`<button data-mode="${k}">${ic(i)}${t}</button>`).join('')}</div>`}
+  <div class="tb" ${n.paper?'':'hidden'} role="toolbar" aria-label="Biçim">${so(STY,'Stil','sty')}${so(FONTS,'Yazı tipi','font')}${so(SIZES,'Boyut','size')}<i></i>${TB.filter(b=>(n.paper||!['image','file','draw','table','link'].includes(b[0]))&&(b[0]!=='dict'||canDictate())).map(b=>b?`<button data-e="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${ic(b[1])}</button>`:'<i></i>').join('')}</div>
+  <div class="es2"><div class="ed ${n.paper?'paper':''}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${n.paper?'Belge':'Not'}" data-ph="Yazmaya başla…" ${n.paper&&n.base?`style="font-size:${+n.base.s||11}pt${n.base.f?`;font-family:${esc(fam(n.base.f))}`:''}"`:''}>${clean(o.html)}</div></div>`;
   const ed=$('.ed',el),c={id:n.id,el,ed,title:o.title||'',html:clean(o.html||''),seen:n.updated};c.save=deb(()=>store(c),600);E.push(c);cur=c;c.close=()=>closeOne(c);mount(el,'text',n.id,c.close);if(!n.lock)addVer(n.id,1);hydrate(ed);
   el.addEventListener('focusin',()=>cur=c);el.addEventListener('pointerdown',()=>cur=c);
   try{document.execCommand('defaultParagraphSeparator',false,'p');document.execCommand('styleWithCSS',false,true)}catch{}
@@ -138,10 +142,31 @@ function openText(n,o,fresh){if(!isSide())closeNote();const el=document.createEl
     insertPage(d);c.save.flush();openInk(d)
   };
   const modes=$('.note-modes',el);
+  if(modes){
+    const write=$('[data-mode=write]',modes);
+    write.setAttribute('aria-expanded','false');write.title='Yazı biçimini göster veya gizle';
+    write.insertAdjacentHTML('beforeend',ic('chevron-down'))
+  }
   if(modes)modes.onclick=e=>{
     const mode=e.target.closest('[data-mode]')?.dataset.mode;
-    if(mode==='write')return back();
-    if(mode==='file')return file();
+    if(mode==='write'){
+      const bar=$('.tb',el);
+      bar.hidden=!bar.hidden;
+      $('[data-mode=write]',el).setAttribute('aria-expanded',String(!bar.hidden));
+      return back()
+    }
+    if(mode==='file')return menu(e.target.closest('button'),[
+      {t:'Görsel yapıştır',icon:'copy',async f(){
+        try{await insertFiles([await readImage()])}catch{toast('Görsel okunamadı. Görseli kopyalayıp tekrar dene.')}
+      }},
+      {t:'Fotoğraf',icon:'image',f:()=>file(1)},
+      {t:'PDF veya dosya',icon:'paperclip',f:()=>file()},
+      {t:'Tablo',icon:'table',f:()=>table()},
+      {t:'Bağlantı',icon:'link',f:link},
+      {t:'Not bağlantısı',icon:'notebook-pen',f:noteLink},
+      {t:'Yeni çizim',icon:'pen-line',f:draw},
+      {t:c.rec?'Kaydı durdur':'Ses kaydı',icon:'mic',f:()=>{ $('.tb',el).hidden=false;rec($('[data-e=rec]',el),c)}}
+    ]);
     if(mode==='paper')return pickPaper(get(n.id).stationery||{bg:'blank'},stationery=>{
       patch(n.id,{stationery});stylePaper(ed,stationery)
     });
@@ -175,7 +200,35 @@ function openText(n,o,fresh){if(!isSide())closeNote();const el=document.createEl
     if(e.key==='Tab'){e.preventDefault();const td=at()?.closest('td,th');if(td&&ed.contains(td)){const L=$$('td,th',td.closest('table'));let x=L[L.indexOf(td)+(e.shiftKey?-1:1)];if(!x&&!e.shiftKey){rowAdd(td);x=td.parentElement.nextElementSibling?.firstElementChild;ch()}if(x){const s=getSelection();s.selectAllChildren(x);s.collapseToEnd()}}else dent(e.shiftKey?-1:1);ch();return}
     if(e.key==='Enter'&&!e.shiftKey){const b=at()?.closest('pre,h1,h2,h3,blockquote');if(b&&b.tagName!=='PRE'&&!b.textContent.trim()&&b.tagName==='BLOCKQUOTE'){e.preventDefault();ex('formatBlock','p');return}setTimeout(()=>{const li=at()?.closest('ul.ch>li');if(li&&!li.textContent.trim())li.dataset.done='0'},0)}
     if(e.key===' '&&!mod){const b=at()?.closest('p,div');if(b&&ed.contains(b)&&b!==ed){const s=getSelection(),r=document.createRange();r.setStart(b,0);r.setEnd(s.anchorNode,s.anchorOffset);const f={'#':'h1','##':'h2','###':'h3','>':'blockquote','-':'insertUnorderedList','*':'insertUnorderedList','1.':'insertOrderedList','[]':'check'}[r.toString().replace(/\u200b/g,'')];if(f&&s.isCollapsed){e.preventDefault();s.removeAllRanges();s.addRange(r);ex('delete');if(f==='check')check();else/^insert/.test(f)?ex(f):ex('formatBlock',f);ch()}}}});
-  ed.addEventListener('paste',async e=>{const f=[...(e.clipboardData?.files||[])];const h=e.clipboardData?.getData('text/html');if(f.length&&!h){e.preventDefault();for(const x of f)ins(await fig(x))}else if(h){e.preventDefault();ins(clean(h).replace(/<img[^>]*>/gi,'').replace(/ (class|id|data-[a-z]+)="[^"]*"/gi,'').replace(/ style="([^"]*)"/gi,(m,s)=>{const k=s.split(';').filter(x=>/^\s*(font-weight|font-style|text-decoration|text-align)/.test(x)).join(';');return k?` style="${k}"`:''}))}});
+  async function insertFiles(files){
+    for(const f of files){
+      const html=await fig(f);
+      if(!E.includes(c))return;
+      ins(html)
+    }
+    c.save.flush()
+  }
+  c.paste=async e=>{
+    const data=e.clipboardData;
+    if(!data||e.defaultPrevented)return;
+    const images=pastedImages(data),h=data.getData('text/html');
+    if(!images.length&&!ed.contains(e.target))return;
+    const files=images.length?images:Array.from(data.files);
+    if(files.length){
+      e.preventDefault();
+      if(h&&ed.contains(e.target)){
+        const t=document.createElement('template');t.innerHTML=clean(h);
+        const text=t.content.textContent.trim();
+        if(text)ins(esc(text))
+      }
+      try{await insertFiles(files)}catch{toast('Dosya yapıştırılamadı. Depolama alanını kontrol et.')}
+    }else if(h){
+      e.preventDefault();
+      if(/<img\b/i.test(h)&&!data.getData('text/plain').trim())return toast('Kaynakta “Görseli kopyala” seçeneğini kullan.');
+      ins(clean(h).replace(/<img[^>]*>/gi,'').replace(/ (class|id|data-[a-z]+)="[^"]*"/gi,'').replace(/ style="([^"]*)"/gi,(m,s)=>{const k=s.split(';').filter(x=>/^\s*(font-weight|font-style|text-decoration|text-align)/.test(x)).join(';');return k?` style="${k}"`:''}))
+    }
+  };
+  el.addEventListener('paste',c.paste);
   ed.addEventListener('drop',async e=>{const f=[...(e.dataTransfer?.files||[])];if(f.length){e.preventDefault();for(const x of f)ins(await fig(x))}});
   const nc=e=>{if(!ed.isConnected)return document.removeEventListener('noteclosed',nc);$$(`figure[data-note="${e.detail}"]`,ed).forEach(f=>{f.replaceChildren();delete f.dataset.h});hydrate(ed)};document.addEventListener('noteclosed',nc);
   if(fresh)setTimeout(()=>{if(pages().at(-1)===el)(o.title?ed:$('.et',el)).focus()},80)}
