@@ -123,11 +123,64 @@ async function transfer(send,ids,chunk){
   }
   if(missing.length)throw Error('Eksik dosya var')
 }
+const networkErrors={
+  ADDRESS:'Adres geçersiz. Bilgisayarda görünen IP adresini ve portu kontrol et.',
+  DENIED:'Android ağ erişimine izin vermedi. Yaprak için yerel ağ iznini kontrol et.',
+  ROUTE:'Bu adrese ağ yolu yok. Telefon ve bilgisayar aynı yerel ağda olmalı.',
+  REFUSED:'Bağlantı reddedildi. Windows’ta Telefonla eşitle’yi aç ve portu kontrol et.',
+  TIMEOUT:'Yanıt gelmedi. Aynı yerel ağda olduğunu ve Windows güvenlik duvarında Yaprak’a özel ağ izni verildiğini kontrol et.',
+  NETWORK:'Bağlantı kesildi. Wi-Fi bağlantısını kontrol edip yeniden dene.',
+  NOT_YAPRAK:'Bu adreste Yaprak yanıt vermedi. Windows’taki adresi ve portu kontrol et.',
+  READ:'Eşitleme yanıtı telefonda okunamadı. Boş alanı kontrol edip tekrar dene.',
+  'HTTP 503':'Windows’ta Yaprak henüz hazır değil. Biraz sonra tekrar dene.',
+  'HTTP 504':'Bilgisayar zamanında yanıt vermedi. Windows’ta Yaprak’ı açıp tekrar dene.',
+  'HTTP 413':'Aktarım Windows’un boyut sınırını aşıyor.'
+};
+function explain(e){
+  const msg=e?.message;
+  if(msg==='HTTP 403'||e?.name==='OperationError')return 'Kod uyuşmuyor';
+  if(e?.name==='QuotaExceededError')return 'Depolama alanı yetersiz';
+  if(Object.hasOwn(networkErrors,msg))return networkErrors[msg];
+  if(['Telefonda kayıt yapılamadı','Bilgisayarda kayıt yapılamadı','Eksik dosya var','Dosya boyutu uyuşmuyor','Telefon ve bilgisayarın saati çok farklı','Ağ erişimine izin verilmedi','Eşleştirme kaydedilemedi','Eşitleme yanıtı okunamadı','Oturum değişti','Geçersiz yanıt'].includes(msg))return msg;
+  return 'Eşitleme tamamlanamadı. Bağlantıyı test edip yeniden dene.'
+}
+function addresses(input){
+  const hosts=new Set();
+  for(const item of String(input||'').split(/[\n,]+/)){
+    const h=item.trim().replace(/^http:\/\//i,'').replace(/\/(?:ping|y)?$/,'').trim();
+    const m=/^([a-z0-9._-]+)(?:\s*:\s*(\d{1,5}))?$/i.exec(h);
+    if(!m||m[2]&&(+m[2]<1||+m[2]>65535))continue;
+    if(/^[\d.]+$/.test(m[1])&&(!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(m[1])||m[1].split('.').some(x=>+x>255)))continue;
+    hosts.add(m[1]+':'+(m[2]||47811))
+  }
+  return [...hosts].slice(0,5)
+}
+let lastAddresses=[];
+const priority=e=>e?.name==='OperationError'||e?.message==='HTTP 403'?4:
+  ['ROUTE','REFUSED','TIMEOUT','NETWORK','ADDRESS'].includes(e?.message)?1:
+  e?.message==='NOT_YAPRAK'?2:3;
 export async function syncNow(loud,candidate){const p=candidate||conf('pair');if(!p)return false;if(st.busy){if(candidate)toast('Eşitleme sürüyor. Bitince tekrar dene.');else again=1;return false}const run=session;clearTimeout(retry);st.busy=true;st.state='Eşitleniyor…';ui();
   let host=null;try{const k=await key(p.code);let first,last;
-    for(const h of p.hosts){try{const m=man();first=await call(h,k,{op:'man',man:m,rev:revisions()});first.man=m;host=h;break}catch(e){last=e}}
+    const tryHosts=async hosts=>{
+      for(const h of hosts){
+        if(session!==run)return;
+        try{
+          const m=man();
+          first=await call(h,k,{op:'man',man:m,rev:revisions()});
+          first.man=m;host=h;return
+        }catch(e){if(!last||priority(e)>priority(last))last=e}
+      }
+    };
+    await tryHosts(p.hosts);
     if(run!==session)return false;
-    if(!host&&!candidate&&!['HTTP 403','Telefon ve bilgisayarın saati çok farklı'].includes(last?.message)&&And?.scan){const f=JSON.parse(await new Promise(ok=>{window._scan=ok;And.scan(+p.hosts[0].split(':')[1]);setTimeout(()=>ok('[]'),9000)}));for(const h of f)try{const m=man();first=await call(h,k,{op:'man',man:m,rev:revisions()});first.man=m;host=h;break}catch(e){last=e}}
+    if(!host&&!candidate&&priority(last)===1&&And?.scan){
+      const found=await new Promise(ok=>{
+        const timer=setTimeout(()=>finish('[]'),9000);
+        function finish(value){clearTimeout(timer);delete window._scan;ok(JSON.parse(value))}
+        window._scan=finish;And.scan(+p.hosts[0].split(':')[1])
+      });
+      await tryHosts(found.filter(h=>!p.hosts.includes(h)))
+    }
     if(run!==session)return false;
     if(!host)throw last||Error('Bilgisayar bulunamadı');
     // Yeni bağlantıyı ilk doğrulanmış yanıttan sonra, dosya aktarımından önce sakla.
@@ -159,11 +212,9 @@ export async function syncNow(loud,candidate){const p=candidate||conf('pair');if
   catch(e){
     if(session!==run)return false;
     console.warn('eşitleme',e);
-    st.state=e?.message==='HTTP 403'||e?.name==='OperationError'?'Kod uyuşmuyor':
-      ['Telefonda kayıt yapılamadı','Bilgisayarda kayıt yapılamadı','Eksik dosya var','Dosya boyutu uyuşmuyor','Telefon ve bilgisayarın saati çok farklı','Ağ erişimine izin verilmedi','Eşleştirme kaydedilemedi','Eşitleme yanıtı okunamadı'].includes(e?.message)?e.message:'Bilgisayara ulaşılamadı';
-    if(e?.name==='QuotaExceededError')st.state='Depolama alanı yetersiz';
-    if((!candidate||host)&&['Bilgisayara ulaşılamadı','Eksik dosya var','Eşitleme yanıtı okunamadı'].includes(st.state))retryLater();
-    if(loud)toast(st.state==='Bilgisayara ulaşılamadı'?st.state+'. İkisi aynı Wi-Fi’da ve Yaprak açık olmalı.':st.state);
+    st.state=explain(e);
+    if((!candidate||host)&&priority(e)!==4&&!['DENIED','ADDRESS','HTTP 413','Dosya boyutu uyuşmuyor','Telefon ve bilgisayarın saati çok farklı'].includes(e?.message))retryLater();
+    if(loud)toast(st.state);
     return false
   }
   finally{st.busy=false;ui();if(again){again=0;setTimeout(syncNow,300)}}}
@@ -183,9 +234,48 @@ async function live(host,k){
 const ui=()=>{const e=$('#syncst');if(e)e.textContent=stText();const b=$('#syncb');if(b){b.classList.toggle('spin',!!st.busy);b.classList.toggle('bad',!!st.state&&!st.busy);b.title=stText()}};
 export const stText=()=>st.state||(st.at?`Son eşitleme ${fmt(new Date(st.at).toLocaleDateString('sv'),'k')} ${hm(st.at)}`:'Henüz eşitlenmedi');
 A.syncnow=()=>syncNow(true);
-A._pair=async(h,code)=>{const hosts=String(h||'').split(',').map(x=>x.trim()).filter(x=>/^[\w.:-]+:\d+$/.test(x));if(!hosts.length||!code)return toast('Adres veya kod eksik');if(!await ask('Bilgisayarla eşleştir',`${hosts[0]} adresindeki Yaprak ile eşitlensin mi? İki taraftaki kayıtlar birleşir, hiçbiri silinmez.`,'Eşleştir'))return;await syncNow(true,{hosts,code});render()};
-A.pairform=()=>{const p=conf('pair');const el=sheet('Bilgisayarla eşleştir',`<ol class="steps"><li>Bilgisayarda Yaprak’ı aç, Diğer → Eşitleme’ye gir.</li><li>Telefonun kamerasıyla oradaki kare kodu okut. Olmazsa aşağıya yaz.</li></ol><label class="f"><span>Adres</span><input name="h" value="${esc(p?.hosts?.[0]||'')}" placeholder="192.168.1.20:47811" autocomplete="off"></label><label class="f"><span>Kod</span><input name="k" value="" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label>`,{foot:`${p?'<button class="btn danger" data-un>Bağlantıyı kes</button>':'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Eşleştir</button>`});
-  $('[data-ok]',el).onclick=()=>{const h=$('[name=h]',el).value.trim(),k=$('[name=k]',el).value.trim();el.close();A._pair(/:\d+$/.test(h)?h:h+':47811',k)};const u=$('[data-un]',el);if(u)u.onclick=()=>{disconnect();el.close();render()}};
+A._pair=async(h,code)=>{
+  const hosts=addresses(h);
+  if(!hosts.length||!code)return toast('Adres veya kod eksik');
+  if(!await ask('Bilgisayarla eşleştir',hosts.join(', ')+' adresindeki Yaprak ile kayıtlar birleştirilsin mi?','Eşleştir'))return;
+  lastAddresses=hosts;
+  const ok=await syncNow(true,{hosts,code});
+  render();
+  if(!ok&&!st.busy&&!conf('pair'))A.pairform()
+};
+A.pairform=()=>{
+  const p=conf('pair'),hosts=p?.hosts||lastAddresses;
+  const el=sheet('Bilgisayarla eşleştir',`<ol class="steps"><li>Windows’ta Yaprak → Diğer → Telefonla eşitle’yi aç.</li><li>Kare kodu okut veya aşağıya adres ve kodu yaz. Bağlantıyı kod girmeden de test edebilirsin.</li></ol>
+    <label class="f"><span>Adres</span><input name="h" value="${esc(hosts.join(', '))}" placeholder="192.168.1.20:47811" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <button class="btn" type="button" data-ping>Bağlantıyı test et</button>
+    <p class="hint" role="status" data-result style="white-space:pre-line;overflow-wrap:anywhere">${esc(st.state)}</p>
+    <label class="f"><span>Kod</span><input name="k" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label>`,
+    {foot:`${p?'<button class="btn danger" data-un>Bağlantıyı kes</button>':'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Eşleştir</button>`});
+  const input=$('[name=h]',el),status=$('[data-result]',el),test=$('[data-ping]',el);
+  input.oninput=()=>status.textContent='';
+  test.onclick=async()=>{
+    const list=addresses(input.value);
+    if(!list.length){status.textContent=networkErrors.ADDRESS;return}
+    const before=input.value;
+    test.disabled=true;status.textContent='Bağlantı kontrol ediliyor…';
+    const results=await Promise.all(list.map(async h=>{
+      try{await http('http://'+h+'/ping');return {h,ok:true}}
+      catch(e){return {h,error:explain(e)}}
+    }));
+    test.disabled=false;
+    if(!el.isConnected||el.inert||before!==input.value)return;
+    const good=results.find(r=>r.ok);
+    if(good)input.value=good.h;
+    status.textContent=results.map(r=>r.h+' — '+(r.ok?'Yaprak’a bağlanıldı.':r.error)).join('\n')
+  };
+  $('[data-ok]',el).onclick=()=>{
+    const h=input.value,k=$('[name=k]',el).value.trim();
+    if(!addresses(h).length){status.textContent=networkErrors.ADDRESS;return}
+    if(!k){status.textContent='Windows’taki eşleştirme kodunu yaz.';return}
+    el.close();A._pair(h,k)
+  };
+  const u=$('[data-un]',el);if(u)u.onclick=()=>{disconnect();lastAddresses=[];el.close();render()}
+};
 A.pairshow=async()=>{if(!conf('pairCode'))setConf('pairCode',newCode());const i=await Desk.server(true);setConf('server',true);if(i.err)return toast('Eşitleme açılamadı: '+i.err);await script('lib/qrcode.js');const code=conf('pairCode'),hosts=i.ips.map(x=>x+':'+i.port);const q=qrcode(0,'M');q.addData(`yaprak://esle?h=${encodeURIComponent(hosts.join(','))}&k=${code}`);q.make();
   const el=sheet('Telefonla eşitle',`<div class="qr">${q.createSvgTag({cellSize:4,margin:8,scalable:true})}</div><p>Telefonun kamerasıyla okut. Açılmazsa telefonda Diğer → Eşitleme’ye şunları yaz:</p><p class="big">${hosts.map(esc).join('<br>')||'Ağ bağlantısı yok'}</p><p class="big code">${code}</p><p class="hint">İkisi aynı Wi-Fi’da olmalı. Windows ilk seferde güvenlik duvarı izni sorar, “Özel ağlar”a izin ver. Kod parola gibidir, paylaşma.</p>`,{foot:`<button class="btn" data-nc>Kodu yenile</button><button class="btn pri" data-x>Tamam</button>`});
   $('[data-nc]',el).onclick=async()=>{setConf('pairCode',newCode());el.close();A.pairshow()}};

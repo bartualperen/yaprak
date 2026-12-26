@@ -84,17 +84,23 @@ export async function http(url,buf){
     if(!r.ok)throw Error('HTTP '+r.status);
     return r.arrayBuffer()
   }
-  const data=await b64(new Blob([buf])),id=String(++hn);
+  const ping=buf===undefined,data=ping?'':await b64(new Blob([buf])),id=String(++hn);
   let timer;
   try{
     const reply=await new Promise((resolve,reject)=>{
-      timer=setTimeout(()=>reject(Error('Zaman aşımı')),120000);
+      timer=setTimeout(()=>reject(Error('TIMEOUT')),ping?12000:120000);
       httpCb[id]=resolve;
       And.http(id,url,data)
     });
     if(reply.err!=null)throw Error(reply.err||'Bağlantı hatası');
-    const r=await fetch(reply.url);
-    if(!r.ok)throw Error('Eşitleme yanıtı okunamadı');
-    return await r.arrayBuffer()
+    if(ping){
+      if(!reply.ping)throw Error('NOT_YAPRAK');
+      return true
+    }
+    try{
+      const r=await fetch(reply.url,{cache:'no-store'});
+      if(!r.ok)throw Error();
+      return await r.arrayBuffer()
+    }catch{throw Error('READ')}
   }finally{clearTimeout(timer);delete httpCb[id]}
 }

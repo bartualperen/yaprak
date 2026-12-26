@@ -57,6 +57,43 @@ public class WTest{static final String S=System.getProperty("user.dir")+"/../";C
   assertEquals(1,Draw.less(new JSONArray("[{\"k\":\"lesson\"},{\"k\":\"task\"}]")).length());b.theme2(true,true);shadowOf(Looper.getMainLooper()).idle();
   long n=System.currentTimeMillis();String t=Data.today();NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);Alarms.replace(c,new JSONArray().put(al("l|"+t+"|10","lesson","normal",n-1000)).put(al("e|"+t+"|0","exam","normal",n-900)).put(al("s|"+t+"|0","study","normal",n-800)).put(al("d|"+t+"|0","doc","normal",n-700)).toString());assertEquals(4,nm.getActiveNotifications().length);Set<String> z=new HashSet<String>();for(android.service.notification.StatusBarNotification s:nm.getActiveNotifications())z.add(s.getNotification().extras.getString("android.subText"));assertTrue(z.toString(),z.containsAll(Arrays.asList("Ders","Sınav","Çalışma","Belge")));k.pause().destroy();}
 
+ @Test public void syncRoutes()throws Exception{
+  java.net.InetAddress self=java.net.InetAddress.getByName("192.168.1.20");
+  assertTrue(MainActivity.sameSubnet(self,java.net.InetAddress.getByName("192.168.1.80"),24));
+  assertFalse(MainActivity.sameSubnet(self,java.net.InetAddress.getByName("192.168.1.200"),25));
+  assertFalse(MainActivity.sameSubnet(self,java.net.InetAddress.getByName("192.168.2.1"),24));
+  assertEquals("DENIED",MainActivity.syncFailure(new SecurityException(),false));
+  assertEquals("REFUSED",MainActivity.syncFailure(new java.net.ConnectException(),false));
+  assertEquals("TIMEOUT",MainActivity.syncFailure(new java.net.SocketTimeoutException(),false));
+  assertEquals("ROUTE",MainActivity.syncFailure(new java.net.NoRouteToHostException(),false));
+ }
+ @Test public void syncLoopback()throws Exception{
+  com.sun.net.httpserver.HttpServer server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+  server.createContext("/ping",x->{
+   if("GET".equals(x.getRequestMethod()))x.getResponseHeaders().set("X-App","yaprak");
+   x.sendResponseHeaders(200,-1);x.close();
+  });
+  server.createContext("/y",x->{
+   byte[] bytes=x.getRequestBody().readAllBytes();
+   x.getResponseHeaders().set("X-App","yaprak");
+   if(bytes.length==0)x.sendResponseHeaders(403,-1);
+   else{x.sendResponseHeaders(200,bytes.length);x.getResponseBody().write(bytes);}
+   x.close();
+  });
+  server.start();
+  try{
+   MainActivity activity=new MainActivity(){@Override public File getCacheDir(){return c.getCacheDir();}};
+   MainActivity.Bridge bridge=activity.new Bridge();
+   String base="http://127.0.0.1:"+server.getAddress().getPort();
+   assertTrue(bridge.syncRequest("1",base+"/ping","").getBoolean("ping"));
+   assertEquals("HTTP 403",bridge.syncRequest("2",base+"/y","").getString("err"));
+   JSONObject res=bridge.syncRequest("3",base+"/y","AP+A");
+   assertTrue(res.toString(),res.has("url"));
+   File file=MainActivity.tmp.remove(res.getString("url").substring(4));
+   assertArrayEquals(new byte[]{0,-1,-128},java.nio.file.Files.readAllBytes(file.toPath()));
+   file.delete();
+  }finally{server.stop(0);}
+ }
  @Test public void syncRequestFailure()throws Exception{
   MainActivity.Bridge bridge=new MainActivity().new Bridge();
   // Geçersiz veri bağlantı kurulmadan hata döndürmeli.

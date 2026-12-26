@@ -11,7 +11,7 @@ public class MainActivity extends Activity{
   w.addJavascriptInterface(new Bridge(),"Native");
   w.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(!"yaprak.app".equals(u.getHost()))return null;String p=u.getPath();if(p==null||p.equals("/"))p="/index.html";Map<String,String> h=new HashMap<String,String>();h.put("Cache-Control","no-cache");
-    try{if(p.startsWith("/_t/")){File f=tmp.remove(p.substring(4));if(f==null)throw new FileNotFoundException();return new WebResourceResponse(mime(f.getName()),null,200,"OK",h,new FileInputStream(f));}
+    try{if(p.startsWith("/_t/")){File f=tmp.remove(p.substring(4));if(f==null)throw new FileNotFoundException();FileInputStream in=new FileInputStream(f);f.delete();return new WebResourceResponse(mime(f.getName()),null,200,"OK",h,in);}
      String m=mime(p);return new WebResourceResponse(m,m.startsWith("text/")||m.endsWith("json")?"utf-8":null,200,"OK",h,getAssets().open("web"+p));}catch(IOException e){return new WebResourceResponse("text/plain","utf-8",404,"Yok",h,new ByteArrayInputStream(new byte[0]));}}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if("yaprak.app".equals(r.getUrl().getHost()))return false;ext(r.getUrl().toString());return true;}
    @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){recreate();return true;}});
@@ -37,7 +37,7 @@ public class MainActivity extends Activity{
   }catch(JSONException e){}}
  void take(final Uri u,final String type){if(!"content".equals(u.getScheme())||"app.yaprak.files".equals(u.getAuthority()))return;io.execute(new Runnable(){public void run(){try{String n="dosya";Cursor c=getContentResolver().query(u,null,null,null,null);if(c!=null)try{int k=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(c.moveToFirst()&&k>=0&&c.getString(k)!=null)n=c.getString(k);}finally{c.close();}String t=getContentResolver().getType(u);if(t==null)t=type;if(!n.contains(".")&&t!=null){String e=MimeTypeMap.getSingleton().getExtensionFromMimeType(t);if(e!=null)n+="."+e;}
     InputStream in=getContentResolver().openInputStream(u);File f=temp();FileOutputStream o=new FileOutputStream(f);copy(in,o);o.close();in.close();send("file",new JSONObject().put("name",n).put("mime",t==null?"":t).put("url",put(f)).toString());}catch(Exception e){Log.w("Yaprak",e);send("toast",JSONObject.quote("Dosya açılamadı"));}}});}
- File temp()throws IOException{File d=new File(getCacheDir(),"in");d.mkdirs();return File.createTempFile("t",".bin",d);}
+ File temp()throws IOException{File d=new File(getCacheDir(),"in");d.mkdirs();return File.createTempFile("yaprak-",".bin",d);}
  static String put(File f){String k=UUID.randomUUID().toString();tmp.put(k,f);return "/_t/"+k;}
  static void copy(InputStream i,OutputStream o)throws IOException{byte[] b=new byte[65536];int n;while((n=i.read(b))>0)o.write(b,0,n);}
  /** v: JSON metni */
@@ -76,6 +76,20 @@ public class MainActivity extends Activity{
   String[] p={CalendarContract.Instances.TITLE,CalendarContract.Instances.BEGIN,CalendarContract.Instances.END,CalendarContract.Instances.ALL_DAY,CalendarContract.Instances.DISPLAY_COLOR,CalendarContract.Instances.EVENT_LOCATION,CalendarContract.Instances.DESCRIPTION,CalendarContract.Instances.CALENDAR_DISPLAY_NAME,CalendarContract.Instances.OWNER_ACCOUNT};
   Cursor c=null;try{c=x.getContentResolver().query(b.build(),p,CalendarContract.Instances.VISIBLE+"=1",null,CalendarContract.Instances.BEGIN+" ASC");while(c!=null&&c.moveToNext()&&a.length()<4000){if(String.valueOf(c.getString(8)).contains("#holiday@")||CalOut.ACC.equals(c.getString(8)))continue;boolean all=c.getInt(3)==1;Calendar s=Calendar.getInstance(all?TimeZone.getTimeZone("UTC"):TimeZone.getDefault()),e=(Calendar)s.clone();s.setTimeInMillis(c.getLong(1));e.setTimeInMillis(Math.max(c.getLong(1),c.getLong(2)-(all||c.getLong(2)>c.getLong(1)?1:0)));JSONObject o=new JSONObject();o.put("t",c.getString(0)==null?"Adsız":c.getString(0));o.put("d",Data.ds(s));o.put("e",Data.ds(e));if(!all){o.put("s",String.format(Locale.US,"%02d:%02d",s.get(Calendar.HOUR_OF_DAY),s.get(Calendar.MINUTE)));e.setTimeInMillis(c.getLong(2));o.put("f",String.format(Locale.US,"%02d:%02d",e.get(Calendar.HOUR_OF_DAY),e.get(Calendar.MINUTE)));}o.put("c",String.format("#%06x",c.getInt(4)&0xffffff));if(c.getString(5)!=null&&!c.getString(5).isEmpty())o.put("l",c.getString(5));String q=c.getString(6);if(q!=null&&!q.isEmpty())o.put("n",q.length()>500?q.substring(0,500):q);o.put("k",c.getString(7));a.put(o);}}catch(Exception e){Log.w("Yaprak",e);}finally{if(c!=null)c.close();}return a;}
  String want="off";
+ static boolean sameSubnet(InetAddress local,InetAddress target,int prefix){
+  if(prefix<1||prefix>32||!(local instanceof Inet4Address)||!(target instanceof Inet4Address))return false;
+  int a=java.nio.ByteBuffer.wrap(local.getAddress()).getInt(),b=java.nio.ByteBuffer.wrap(target.getAddress()).getInt();
+  return ((a^b) >>> (32-prefix))==0;
+ }
+ static String syncFailure(Exception e,boolean received){
+  String message=String.valueOf(e.getMessage());
+  if(e instanceof SecurityException||message.contains("EACCES")||message.contains("EPERM"))return "DENIED";
+  if(e instanceof MalformedURLException||e instanceof UnknownHostException)return "ADDRESS";
+  if(e instanceof SocketTimeoutException||message.contains("ETIMEDOUT"))return "TIMEOUT";
+  if(e instanceof NoRouteToHostException||message.contains("ENETUNREACH")||message.contains("EHOSTUNREACH"))return "ROUTE";
+  if(e instanceof ConnectException)return "REFUSED";
+  return received?"READ":"NETWORK";
+ }
  final class Bridge{
   @JavascriptInterface public boolean penButton(){return penButton.down;}
   @JavascriptInterface public void ready(){runOnUiThread(new Runnable(){public void run(){ready=true;for(String s:queue)w.evaluateJavascript(s,null);queue.clear();}});}
@@ -104,22 +118,59 @@ public class MainActivity extends Activity{
    try{io.execute(new Runnable(){public void run(){send("http",syncRequest(id,url,b).toString());}});}
    catch(RejectedExecutionException e){Log.d("Yaprak","Eşitleme sırasında ekran kapandı");}
   }
+  // İnternetsiz bir kablosuz ağda Android mobil veriyi varsayılan olarak seçebilir.
+  // Sadece yerel Wi-Fi alt ağındaki adresler için ve VPN etkin değilken kullan.
+  HttpURLConnection syncConnection(URL url)throws IOException{
+   if(android.util.Patterns.IP_ADDRESS.matcher(url.getHost()).matches()){
+    InetAddress target=InetAddress.getByName(url.getHost());
+    if(target.isSiteLocalAddress()&&target instanceof Inet4Address){
+     ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+     Network active=cm.getActiveNetwork();
+     NetworkCapabilities current=active==null?null:cm.getNetworkCapabilities(active);
+     if(current==null||(!current.hasTransport(NetworkCapabilities.TRANSPORT_VPN)&&current.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))){
+      for(Network net:cm.getAllNetworks()){
+       NetworkCapabilities cap=cm.getNetworkCapabilities(net);
+       if(cap==null||!cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||!cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN))continue;
+       LinkProperties props=cm.getLinkProperties(net);
+       if(props!=null)for(LinkAddress a:props.getLinkAddresses()){
+        if(a.getAddress() instanceof Inet4Address&&a.getPrefixLength()>0&&sameSubnet(a.getAddress(),target,a.getPrefixLength()))
+         return (HttpURLConnection)net.openConnection(url);
+       }
+      }
+     }
+    }
+   }
+   return (HttpURLConnection)url.openConnection();
+  }
   JSONObject syncRequest(String id,String url,String b){
    JSONObject r=new JSONObject();HttpURLConnection c=null;File f=null;
+   boolean received=false;
    try{
     r.put("id",id);
-    c=(HttpURLConnection)new URL(url).openConnection();
-    c.setConnectTimeout(3500);c.setReadTimeout(90000);c.setRequestMethod("POST");c.setDoOutput(true);
-    byte[] d=Base64.decode(b,0);c.setFixedLengthStreamingMode(d.length);
-    try(OutputStream o=c.getOutputStream()){o.write(d);}
-    int status=c.getResponseCode();
-    if(status!=200)throw new IOException("HTTP "+status);
+    URL u=new URL(url);
+    boolean ping="/ping".equals(u.getPath());
+    if(!"http".equals(u.getProtocol())||u.getUserInfo()!=null||u.getQuery()!=null||(!ping&&!"/y".equals(u.getPath())))throw new MalformedURLException();
+    byte[] d=ping?null:Base64.decode(b,0);
+    c=syncConnection(u);
+    c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+    c.setConnectTimeout(4000);c.setReadTimeout(ping?5000:90000);
+    if(!ping){
+     c.setRequestMethod("POST");c.setDoOutput(true);
+     c.setRequestProperty("Content-Type","application/octet-stream");
+     c.setFixedLengthStreamingMode(d.length);
+     try(OutputStream o=c.getOutputStream()){o.write(d);}
+    }
+    int status=c.getResponseCode();received=true;
+    if(!"yaprak".equals(c.getHeaderField("X-App")))return r.put("err","NOT_YAPRAK");
+    if(status!=200)return r.put("err","HTTP "+status);
+    if(ping)return r.put("ping",true);
     f=temp();
     try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(f)){copy(in,out);}
     r.put("url",put(f));f=null;
    }catch(IOException|RuntimeException|JSONException e){
     Log.w("Yaprak","Eşitleme bağlantısı: "+e.getClass().getSimpleName());
-    try{r.put("err",e instanceof SecurityException?"Ağ erişimine izin verilmedi":String.valueOf(e.getMessage()));}catch(JSONException ignored){}
+    String reason=syncFailure(e,received);
+    try{r.put("err",reason);}catch(JSONException ignored){}
    }finally{
     if(f!=null)f.delete();
     if(c!=null)c.disconnect();
