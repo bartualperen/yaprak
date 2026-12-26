@@ -23,14 +23,26 @@ export const leafBox=(d,c='')=>`<div class="pad ${c}" data-leaf="${d}" tabindex=
 const mkLeaf=d=>{const t=document.createElement('template');t.innerHTML=leafHtml(d);return t.content.firstElementChild};
 export function flip(pad,dir,{done,to,ms}={}){const d=pad.dataset.leaf,u=$('.under',pad);to??=addD(d,dir);if(to===d)return;const o=u.firstElementChild,n=mkLeaf(to);pad.dataset.leaf=to;u.replaceChildren(n);
   turn(pad,o,n,dir,{ms,done(){if(pad.isConnected&&pad.dataset.leaf===to)done?.(to)}})}
-export function wireLeaf(pad,onDay){let sy=0,p=0,dir=0,on=false,id,sh,d,to,o,V=[];const u=$('.under',pad),H=()=>pad.clientHeight*1.15;
-  pad.addEventListener('pointerdown',e=>{if(on||e.button)return;on=true;sy=e.clientY;p=0;dir=0;id=e.pointerId;V=[[e.timeStamp,sy]]});
-  pad.addEventListener('pointermove',e=>{if(!on||e.pointerId!==id)return;V.push([e.timeStamp,e.clientY]);while(V.length>2&&e.timeStamp-V[0][0]>90)V.shift();const dy=e.clientY-sy;if(!dir){if(Math.abs(dy)<7||calm())return;dir=dy<0?1:-1;sy=e.clientY;pad.setPointerCapture(id);d=pad.dataset.leaf;to=addD(d,dir);o=u.firstElementChild;const n=mkLeaf(to);
+export function wireLeaf(pad,onDay){let sy=0,p=0,dir=0,on=false,id,sh,d,to,o,settling,V=[];const big=pad.classList.contains('big'),u=$('.under',pad),H=()=>pad.clientHeight*1.15;
+  pad.addEventListener('pointerdown',e=>{if(on||e.button)return;settling?.fin();settling=null;on=true;sy=e.clientY;p=0;dir=0;id=e.pointerId;V=[[e.timeStamp,sy]]});
+  pad.addEventListener('pointermove',e=>{if(!on||e.pointerId!==id)return;V.push([e.timeStamp,e.clientY]);while(V.length>2&&e.timeStamp-V[0][0]>90)V.shift();const dy=e.clientY-sy;if(!dir){if(Math.abs(dy)<7)return;dir=dy<0?1:-1;sy=e.clientY;pad.setPointerCapture(id);d=pad.dataset.leaf;to=addD(d,dir);if(calm())return;o=u.firstElementChild;const n=mkLeaf(to);
       if(dir>0){u.replaceChildren(n);n.after(o);sh=sheet3(pad,o);o.remove()}else{o.after(n);sh=sheet3(pad,n,{z:-1});n.remove()}return}
-    p=Math.max(0,Math.min(.97,(dir>0?-dy:dy)/H()));sh.set(dir>0?p:1-p)});
+    p=Math.max(0,Math.min(.97,(dir>0?-dy:dy)/H()));sh?.set(dir>0?p:1-p)});
   const up=e=>{if(!on||e.pointerId!==id)return;on=false;if(!dir)return;const[t0,y0]=V[0],[t1,y1]=V.at(-1),v=e.timeStamp-t1>70?0:-dir*(y1-y0)/Math.max(8,t1-t0),go=e.type==='pointerup'&&(p>.3&&v>-.2||v>.35&&p>.03),s=sh;sh=null;
-    if(go){pad.dataset.leaf=to;const T=to;turn(pad,null,null,dir,{p:Math.max(p,.01),sheet:s,done(){if(!pad.isConnected)return;if(pad.dataset.leaf===T){u.replaceChildren(mkLeaf(T));onDay(T)}}})}
-    else turn(pad,null,null,-dir,{p:Math.min(.99,1-p),sheet:s,ms:520,done(){if(pad.isConnected)u.replaceChildren(mkLeaf(pad.dataset.leaf))}})};
+    if(!s){if(go){pad.dataset.leaf=to;u.replaceChildren(mkLeaf(to));onDay(to)}return}
+    if(go){
+      pad.dataset.leaf=to;
+      const target=to;
+      if(big)onDay(target);
+      settling=turn(pad,null,null,dir,{p:Math.max(p,.01),sheet:s,done(){
+        if(!pad.isConnected||pad.dataset.leaf!==target)return;
+        u.replaceChildren(mkLeaf(target));
+        if(!big)onDay(target)
+      }})
+    }else settling=turn(pad,null,null,-dir,{p:Math.min(.99,1-p),sheet:s,ms:520,done(){
+      if(pad.isConnected)u.replaceChildren(mkLeaf(pad.dataset.leaf))
+    }})
+  };
   pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
   let wt=0;pad.addEventListener('wheel',e=>{e.preventDefault();const n=Date.now();if(n-wt<260||Math.abs(e.deltaY)<8)return;wt=n;flip(pad,e.deltaY>0?1:-1,{done:onDay})},{passive:false});
   pad.addEventListener('keydown',e=>{const k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();e.stopPropagation();flip(pad,k,{done:onDay})}})}
@@ -96,7 +108,7 @@ function year(y){const D=days(y+'-01-01',y+'-12-31');return `<div class="yg">${A
   return `<section><h3><button data-a="gomonth" data-d="${f}">${n}</button></h3><div class="ym">${[0,1,2,3,4,5,6].map(i=>`<small>${GUNK[(first()+i)%7][0]}</small>`).join('')}${c}</div></section>`}).join('')}</div>`}
 function agenda(){const a=S.sel,b=addD(a,90),D=days(a,b);const L=Object.keys(D).concat(Array.from({length:91},(_,i)=>addD(a,i)).filter(d=>!D[d]&&hol(d).length)).sort();return `<div class="agl">${L.length?L.map(d=>`<section><button class="agd ${isRed(d)?'r':''} ${d===today()?'td':''}" data-a="goday" data-d="${d}"><b>${pd(d).getDate()}</b><small>${AYK[pd(d).getMonth()]}<br>${GUNK[dow(d)]}</small></button><div>${hol(d).map(h=>`<p class="hol ${h[1]===1?'r':''}">${esc(h[0])}</p>`).join('')}${(D[d]||[]).map(x=>row(x)).join('')}</div></section>`).join(''):'<p class="empty">Önümüzdeki 90 günde kayıt yok.</p>'}</div>`}
 export const VIEWS=[['month','Ay'],['week','Hafta'],['day','Gün'],['year','Yıl'],['agenda','Ajanda'],['leaf','Yaprak']];
-export function title(){const c=pd(S.cur);if(S.calv==='year')return String(c.getFullYear());if(S.calv==='day'||S.calv==='leaf')return small()?fmt(S.sel,'k')+' '+GUNK[dow(S.sel)]:fmt(S.sel,'yg');if(S.calv==='week'){const s=wkStart(S.sel,first()),e=addD(s,6);return s.slice(0,7)===e.slice(0,7)?`${pd(s).getDate()}–${fmt(e,small()?'k':'y')}`:`${fmt(s,'k')} – ${fmt(e,'k')}`}if(S.calv==='agenda')return 'Ajanda';return `${AY[c.getMonth()]} ${c.getFullYear()}`}
+export function title(){const c=pd(S.cur);if(S.calv==='year')return String(c.getFullYear());if(S.calv==='day'||S.calv==='leaf')return small()?fmt(S.sel,'k'):fmt(S.sel,'yg');if(S.calv==='week'){const s=wkStart(S.sel,first()),e=addD(s,6);return s.slice(0,7)===e.slice(0,7)?`${pd(s).getDate()}–${fmt(e,small()?'k':'y')}`:`${fmt(s,'k')} – ${fmt(e,'k')}`}if(S.calv==='agenda')return 'Ajanda';return `${AY[c.getMonth()]} ${c.getFullYear()}`}
 const body=()=>{const v=S.calv;return v==='month'?monthGrid(S.cur):v==='week'?timeGrid(Array.from({length:7},(_,i)=>addD(wkStart(S.sel,first()),i))):v==='day'?timeGrid([S.sel]):v==='year'?year(+S.cur.slice(0,4)):v==='agenda'?agenda():
    `<div class="lv">${leafBox(S.sel,'big')}<div class="lvs">${dayList(S.sel)}</div></div>`};
 const ttl=()=>esc(title())+ic('chevron-down');let shown;
@@ -105,7 +117,17 @@ export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=
   <div class="cm"><div class="cb">${sm?'':`<button class="ib" data-a="side" aria-pressed="${S.side}" title="Yaprağı göster / gizle" aria-label="Yaprağı göster veya gizle">${ic(S.side?'maximize-2':'panel-left')}</button>`}<h1><button data-a="jump">${ttl()}</button></h1><div class="nv"><button class="ib" data-a="step" data-n="-1" aria-label="Önceki">${ic('chevron-left')}</button><button class="btn sm" data-a="today">Bugün</button><button class="ib" data-a="step" data-n="1" aria-label="Sonraki">${ic('chevron-right')}</button></div>
   ${sm?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button>`}</div>
   <div class="cv">${body()}</div>${sm&&v==='month'?`<div class="mday ${nd}">${dayList(S.sel)}</div>`:''}</div></div>`;
-  $$('.pad',root).forEach(p=>wireLeaf(p,d=>{S.sel=d;S.cur=d;render()}));const cv=$('.cv',root);
+  $$('.pad',root).forEach(p=>wireLeaf(p,d=>{
+    S.sel=S.cur=d;
+    if(v!=='leaf')return render();
+    // Parmak bırakılınca tarih ve liste değişir, dönen yaprağın kapsayıcısı korunur.
+    shown=d;
+    $('.cb h1 button',root).innerHTML=ttl();
+    p.setAttribute('aria-label',`Takvim yaprağı, ${fmt(d,'gy')}. Çevirmek için ok tuşları.`);
+    const list=$('.lvs',root);
+    list.innerHTML=dayList(d);list.scrollTop=0
+  }));
+  const cv=$('.cv',root);
   if(v==='month'){fit(root);wireMonth(cv)}
   if(/month|week|day|year/.test(v))wireSwipe(cv);
   const ts=$('.ts',root);if(ts){ts.scrollTop=S.ts??HH*7.5;ts.onscroll=()=>S.ts=ts.scrollTop;wireTime(root)}}
@@ -140,7 +162,7 @@ function wireSwipe(cv){let a=null;cv.addEventListener('pointerdown',e=>{if(e.poi
     if(!a.on){if(Math.hypot(dx,dy)<8)return;if(Math.abs(dx)<Math.abs(dy)*1.1){a=null;return}a.on=1;a.x=e.clientX;a.W=cv.clientWidth;a.me=$(':scope>:not(.gho)',cv);cv.setPointerCapture(a.id);a.me.style.willChange='transform';side(a,dx<0?1:-1);return put(a,0)}
     const n=dx<0?1:dx>0?-1:a.n;side(a,n);put(a,Math.max(-a.W,Math.min(a.W,dx)))});
   const up=e=>{if(!a||e.pointerId!==a.id)return;const q=a;a=null;if(!q.on||!cv.isConnected)return;q.me.style.pointerEvents='none';const was=S.sel;const[t0,x0]=q.H[0],[t1,x1]=q.H.at(-1),v=e.timeStamp-t1>70?0:(x1-x0)/Math.max(8,t1-t0),go=e.type==='pointerup'&&(Math.abs(q.dx)>q.W*.38&&v*-q.n>-.15||v*-q.n>.28&&Math.abs(q.dx)>12),end=go?-q.n*q.W:0,ms=calm()?1:Math.max(150,Math.min(320,Math.abs(end-q.dx)/Math.max(Math.abs(v)*.8,.9))),o={duration:ms,easing:'cubic-bezier(.22,.7,.3,1)',fill:'forwards'};
-    if(go){Object.assign(S,q.to);const h=$('.cb h1 button');if(h)h.innerHTML=ttl()}let dn=0;const fin=()=>{if(dn)return;dn=1;swp=null;if(!cv.isConnected)return;A1.cancel();A2.cancel();const[k,x]=go?[q.nb,q.me]:[q.me,q.nb];x.remove();k.classList.remove('gho');k.inert=false;k.style.transform=k.style.willChange=k.style.pointerEvents='';if(go){if(S.calv==='month')ro.observe(k);const ts=$('.ts',k);if(ts){ts.scrollTop=S.ts??HH*7.5;ts.onscroll=()=>S.ts=ts.scrollTop;wireTime(k)}detail(was)}};
+    if(go){Object.assign(S,q.to);const h=$('.cb h1 button');if(h)h.innerHTML=ttl();detail(was)}let dn=0;const fin=()=>{if(dn)return;dn=1;swp=null;if(!cv.isConnected)return;A1.cancel();A2.cancel();const[k,x]=go?[q.nb,q.me]:[q.me,q.nb];x.remove();k.classList.remove('gho');k.inert=false;k.style.transform=k.style.willChange=k.style.pointerEvents='';if(go){if(S.calv==='month')ro.observe(k);const ts=$('.ts',k);if(ts){ts.scrollTop=S.ts??HH*7.5;ts.onscroll=()=>S.ts=ts.scrollTop;wireTime(k)}}};
     const A1=q.me.animate([{transform:`translate3d(${q.dx}px,0,0)`},{transform:`translate3d(${end}px,0,0)`}],o),A2=q.nb.animate([{transform:`translate3d(${q.dx+q.n*q.W}px,0,0)`},{transform:`translate3d(${end+q.n*q.W}px,0,0)`}],o);A2.onfinish=fin;swp=fin};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
 function wireMonth(g){let wt=0;

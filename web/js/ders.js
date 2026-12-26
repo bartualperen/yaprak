@@ -5,7 +5,7 @@ import {db,get,put,patch,all,purge,batch,conf,setConf} from './store.js';
 import {undoTrash} from './forms.js';
 import {days,lessonsOn} from './when.js';
 import {startFocus} from './odak.js';
-export const dersOn=()=>conf('ders',null)??!!(all('lesson').length||all('exam').length||all('study').length);
+export const dersOn=()=>conf('ders',true);
 const TAB=[['sayac','Zamanlayıcı'],['prog','Ders programı'],['plan','Çalışma planı'],['sinav','Sınavlar']];
 export const focTabs=()=>dersOn()?`<div class="seg hseg">${TAB.map(([k,t])=>`<button data-a="ft" data-v="${k}" class="${(S.ft||'sayac')===k?'on':''}">${t}</button>`).join('')}</div>`:'';
 export const focOffer=()=>dersOn()?'':`<button class="dnew ofr" data-a="derson"><b>${ic('graduation-cap')}Ders programı ve çalışma planı</b><small>Haftalık program, sınav sayacı ve konuları günlere dağıtan plan bu bölüme eklenir.</small></button>`;

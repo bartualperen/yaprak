@@ -27,9 +27,15 @@ public class WTest{static final String S=System.getProperty("user.dir")+"/../";C
 
  @Test public void kalemDugmesi(){
   android.view.MotionEvent.PointerProperties p=new android.view.MotionEvent.PointerProperties();p.id=0;p.toolType=android.view.MotionEvent.TOOL_TYPE_STYLUS;android.view.MotionEvent.PointerCoords c=new android.view.MotionEvent.PointerCoords();c.x=40;c.y=60;c.pressure=.7f;
+  MainActivity a=new MainActivity();MainActivity.Bridge bridge=a.new Bridge();
   int[] in={211,213,212,214},out={android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_MOVE,android.view.MotionEvent.ACTION_UP,android.view.MotionEvent.ACTION_CANCEL};
   for(int i=0;i<4;i++){android.view.MotionEvent e=android.view.MotionEvent.obtain(10,20,in[i],1,new android.view.MotionEvent.PointerProperties[]{p},new android.view.MotionEvent.PointerCoords[]{c},0,0,1,1,3,0,android.view.InputDevice.SOURCE_STYLUS,0),f=Pen.fix(e);
+   a.trackPen(f);assertEquals(i<2,bridge.penButton());
    assertTrue(Pen.pen(e));assertEquals(out[i],f.getAction());assertEquals(android.view.MotionEvent.BUTTON_STYLUS_PRIMARY,f.getButtonState());assertEquals(40f,f.getX(),.01f);assertEquals(.7f,f.getPressure(),.01f);assertEquals(android.view.MotionEvent.TOOL_TYPE_STYLUS,f.getToolType(0));}
+  for(int mask:new int[]{32,0}){
+   android.view.MotionEvent e=android.view.MotionEvent.obtain(10,20,android.view.MotionEvent.ACTION_MOVE,1,new android.view.MotionEvent.PointerProperties[]{p},new android.view.MotionEvent.PointerCoords[]{c},0,mask,1,1,3,0,android.view.InputDevice.SOURCE_STYLUS,0);
+   a.trackPen(e);assertEquals(mask!=0,bridge.penButton());e.recycle();
+  }
   assertEquals("next",Pen.air(android.view.KeyEvent.KEYCODE_F7));assertNull(Pen.air(android.view.KeyEvent.KEYCODE_A));assertTrue(PenTile.intent(org.robolectric.RuntimeEnvironment.getApplication()).getStringExtra("route").contains("ink"));}
  /** Bildirimdeki adlar ile sınıflar uyuşmalı; uyuşmazsa widget bekleme ekranında kalır. */
  @Test public void bildirim()throws Exception{String m=new String(java.nio.file.Files.readAllBytes(Paths.get(new java.io.File("../AndroidManifest.xml").exists()?"../AndroidManifest.xml":System.getenv("YAPRAK")+"/android/AndroidManifest.xml")),"UTF-8");java.util.regex.Matcher x=java.util.regex.Pattern.compile("<(activity|receiver|service|provider) android:name=\"([^\"]+)\"([^>]*)>").matcher(m);int n=0,w=0;Set<Class<?>> k=new HashSet<Class<?>>(Arrays.asList(Wid.K));

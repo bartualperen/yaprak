@@ -37,7 +37,13 @@ let navH='',lastV;
 hooks.render=()=>{const M=$('#main'),same=lastV===S.view,kp='#main .col, #main .cv, #main .payv',keep=same&&$(kp)?.scrollTop,m=same&&M.scrollTop,af=document.activeElement?.id,av=document.activeElement?.value;lastV=S.view;if(!same&&M.scrollTop)M.scrollTop=0;
   // menü yalnız içeriği değişince kurulur; sekme geçişinde sadece seçili olan işaretlenir
   const N=shown(),h=`<div class="brand" aria-hidden="true"><b>${new Date().getDate()}</b></div>${N.map(([v,i,t])=>`<button data-a="go" data-v="${v}" class="n-${v}">${ic(i)}<span>${t}</span></button>`).join('')}<button data-a="search" class="n-s">${ic('search')}<span>Ara</span></button>`;if(h!==navH){navH=h;$('#nav').innerHTML=h}
-  for(const b of $$('#nav [data-v]')){const v=b.dataset.v,c=S.view===v;b.classList.toggle('on',c||v==='more'&&!N.some(n=>n[0]===S.view));c?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+  const nav=$('#nav'),index=N.findIndex(([v])=>v===S.view),active=index<0?N.length-1:index;
+  nav.style.setProperty('--tabs',N.length);
+  nav.style.setProperty('--active',active);
+  for(const [i,b] of $$('[data-v]',nav).entries()){
+    b.classList.toggle('on',i===active);
+    i===active?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')
+  }
   document.body.dataset.view=S.view;
   ({cal:cal.view,tasks:tasksView,notes:notesView,pay:payView,habit:habitView,more:moreView,trash:trashView,health:healthView,diary:diaryView,codes:codesView,focus:focusView,rules:rulesView,exp:expView,docs:docsView,files:filesView}[S.view]||cal.view)(M);
   // kaydırma yeri yalnız gerekince yazılır: yazmak yerleşimi hemen hesaplatır

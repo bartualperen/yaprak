@@ -271,3 +271,83 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 :root[data-style=neon] .leaf{--lk:var(--n1w);background:var(--card);box-shadow:var(--csh);color:var(--lk)}:root[data-style=neon] .leaf.red{--lk:var(--n2w)}:root[data-style=neon] .pad{--pb:var(--z2)}[data-style=neon] .pad::before,[data-style=neon] .pad::after{background:var(--z2);box-shadow:inset 0 0 0 1px var(--line)}[data-style=neon] :is(.lh,.lf,.red .lh){color:var(--mute)}[data-style=neon] .ln{font-weight:500}
 [data-style=neon] .pb2{background:var(--z2)}[data-style=neon] .ov{background:#000000a6}[data-style=neon] :is(.exc,.hc1) .btn:not(.pri){background:var(--soft)}
 @media(max-width:819px){[data-style=neon] #nav{background:var(--card);margin:0 10px 8px;border:0;border-radius:24px;padding:5px 6px;box-shadow:var(--csh)}[data-style=neon] #nav :is(.on,.on:hover){background:none;box-shadow:none}.sty{gap:8px}.sty button{padding:7px;align-content:start}.sty small{font-size:12px;line-height:1.25}}
+
+/* Geçiş sırasında iki yaprak da aynı spiralden başlar. */
+.under>.leaf{position:absolute;inset:0}
+.v-month .cv>.mg.gho{height:auto}
+@media(max-width:819px){
+  .v-month .cv:not(.pe){overflow:clip;overflow-clip-margin:0}
+  .v-month .dc.sel{border-radius:12px!important}
+  .cal .cb h1{min-width:0;font-size:clamp(16px,5.2vw,22px)}
+  .cal .cb h1 button{max-width:100%;overflow:hidden;gap:1px}
+  .cal .cb .nv,.cal .cb [data-a=calvmenu]{flex:none}
+  .cal .cb .btn.sm{padding-inline:7px}
+  .cal .cb .ib{width:32px}
+  /* Cam alt çubuk ve seçili sekmenin hareketli merceği aynı ölçüleri paylaşır. */
+  #app #nav{
+    --tint:var(--acc,var(--red));
+    --slot:max(50px,calc((100% - 10px)/var(--tabs)));
+    position:relative;isolation:isolate;z-index:4;align-items:stretch;justify-content:flex-start;
+    margin:-16px 10px calc(12px + env(safe-area-inset-bottom));padding:5px;
+    border:0;border-radius:999px;overflow-x:auto;overflow-y:hidden;
+    background:linear-gradient(150deg,#fff2,transparent 38%,#ffffff09 76%,#fff1),light-dark(#f9fbffbf,#242731b8);
+    backdrop-filter:blur(26px) saturate(175%);
+    box-shadow:inset 0 1px 1px light-dark(#fff,#ffffff59),inset 0 -1px 1px #ffffff26,inset 0 0 0 1px #ffffff24,0 5px 18px #080d1a24;
+  }
+  [data-style=neon] #app #nav{--tint:var(--n1);background:color-mix(in srgb,var(--card) 78%,transparent)}
+  #app #nav::before{
+    content:"";position:absolute;pointer-events:none;inset:5px auto 5px 5px;
+    width:var(--slot);border-radius:999px;transform:translateX(calc(var(--active)*100%));
+    background:linear-gradient(150deg,#ffffff42,transparent 55%,#ffffff14),color-mix(in srgb,var(--tint) 13%,light-dark(#ffffffab,#ffffff0d));
+    box-shadow:inset 0 1px 1px light-dark(#fff,#ffffff70),inset 0 0 0 1px #ffffff30,inset 0 -2px 6px #ffffff20,0 2px 6px #0a0d191c;
+    transition:transform .32s cubic-bezier(.22,.85,.25,1);
+  }
+  #app #nav button{position:relative;min-width:50px;min-height:52px;align-content:center;gap:3px;padding:4px 0;opacity:.8;border-radius:999px!important}
+  #app #nav button:is(.on,:hover){background:none;box-shadow:none}
+  #app #nav button.on{color:light-dark(var(--tint),color-mix(in srgb,var(--tint) 62%,white));opacity:1;font-weight:700}
+  #app #nav button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,2.8vw,12px);font-stretch:88%}
+  #app #nav .ic{width:21px;height:21px}
+  #fab{bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+@media(max-width:355px){
+  .cal .cb{padding-inline:6px;gap:2px}
+  .cal .cb .btn.sm{padding-inline:4px}
+  .cal .cb h1 .ic{display:none}
+  #app #nav{margin-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){#app #nav::before{transition:none}}
+
+/* Not içinde araç değiştirirken aynı sırayı koru. */
+.note-modes{display:flex;justify-content:center;gap:4px;padding:5px 8px;flex:none;border-top:1px solid var(--line);background:var(--bg)}
+.note-modes button{display:flex;flex:1;max-width:150px;min-width:0;min-height:40px;gap:5px;align-items:center;justify-content:center;font-size:14px;font-weight:600;border-radius:12px}
+.note-modes .ic{width:18px;height:18px;flex:none}
+.tn [data-mode=write],.ink .note-modes [data-i=pen],.note-modes button:active{background:var(--soft);color:var(--acc,var(--blue))}
+.note-actions button:first-child{background:var(--pri);color:var(--priink)}
+.papergrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.papergrid button{display:grid;gap:6px;font-size:14px;border-radius:12px;padding:5px}
+.papergrid i{height:68px;border-radius:8px;border:1px solid var(--line);display:block}
+.papergrid [aria-pressed=true],.papersw [aria-pressed=true]{outline:2px solid var(--blue);outline-offset:1px}
+.papersw{display:flex;gap:9px;flex-wrap:wrap;padding:4px}
+.papersw button,.papersw input{width:31px;height:31px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);overflow:hidden}
+:is(.ed,.papergrid i)[data-pattern]{background-color:var(--paper);color:var(--writing);--rule:color-mix(in srgb,var(--writing) 15%,transparent);--pitch:22px}
+.papergrid i[data-pattern]{--pitch:12px}
+:is(.ed,.papergrid i)[data-pattern=dots]{background-image:radial-gradient(circle,color-mix(in srgb,var(--writing) 34%,transparent) 1px,transparent 1.3px);background-size:var(--pitch) var(--pitch)}
+:is(.ed,.papergrid i)[data-pattern=grid]{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:var(--pitch) var(--pitch)}
+:is(.ed,.papergrid i):is([data-pattern=lined],[data-pattern=yellow]){background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% var(--pitch)}
+.ed[data-pattern=lined]{--pitch:1.6em;background-position-y:22px}
+.quick-types{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:819px){
+  .payv .col>.hb1{gap:3px;justify-content:space-between;flex-wrap:wrap}
+  .payv .col>.hb1 .seg{flex:none;overflow:visible}
+  .payv .col>.hb1 .seg button{font-size:13px;padding:9px 7px}
+  .payv .col>.hb1 .ib{width:36px}
+  .payv .col>.hb1 [data-a=newpay]{font-size:13px;gap:4px;padding-inline:8px;min-height:40px}
+  .payv .col>.hb1 [data-a=newpay] .ic{width:17px}
+}
+@media(max-width:370px){
+  .payv .col>.hb1{display:grid;grid-template-columns:1fr auto auto;row-gap:8px}
+  .payv .col>.hb1 .seg{justify-self:start}
+  .payv .col>.hb1 [data-a=newpay]{grid-column:1/-1}
+  .note-modes button{font-size:13px;gap:3px}
+  .quick-types{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

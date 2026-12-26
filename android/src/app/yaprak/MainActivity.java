@@ -44,7 +44,17 @@ public class MainActivity extends Activity{
  void send(final String k,final String v){runOnUiThread(new Runnable(){public void run(){String js="window.fromNative&&fromNative("+JSONObject.quote(k)+","+JSONObject.quote(v)+")";if(ready)w.evaluateJavascript(js,null);else queue.add(js);}});}
  static void poke(){MainActivity m=me;if(m!=null&&m.ready)m.send("actions","{}");}
  // ---- S Pen
- @Override public boolean dispatchTouchEvent(MotionEvent e){if(!Pen.pen(e))return super.dispatchTouchEvent(e);MotionEvent f=Pen.fix(e);if(f.getActionMasked()==MotionEvent.ACTION_DOWN)w.requestUnbufferedDispatch(f);boolean r=super.dispatchTouchEvent(f);if(f!=e)f.recycle();return r;}
+ final Pen.Button penButton=new Pen.Button();
+ void trackPen(MotionEvent e){
+  boolean was=penButton.down;
+  penButton.update(e);
+  if(ready&&was!=penButton.down)send("penButton",Boolean.toString(penButton.down));
+ }
+ @Override public boolean dispatchGenericMotionEvent(MotionEvent e){
+  if(Pen.pen(e))trackPen(e);
+  return super.dispatchGenericMotionEvent(e);
+ }
+ @Override public boolean dispatchTouchEvent(MotionEvent e){if(!Pen.pen(e))return super.dispatchTouchEvent(e);MotionEvent f=Pen.fix(e);trackPen(f);if(f.getActionMasked()==MotionEvent.ACTION_DOWN)w.requestUnbufferedDispatch(f);boolean r=super.dispatchTouchEvent(f);if(f!=e)f.recycle();return r;}
  @Override public boolean dispatchKeyEvent(KeyEvent e){String g=Pen.air(e.getKeyCode());if(g==null)return super.dispatchKeyEvent(e);if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)send("air",JSONObject.quote(g));return true;}
  final BroadcastReceiver pen=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(!isInitialStickyBroadcast()&&ready)send("pen",i.getBooleanExtra("penInsert",true)?"false":"true");}};
  @Override protected void onStart(){super.onStart();IntentFilter f=new IntentFilter("com.samsung.pen.INSERT");if(Build.VERSION.SDK_INT>=33)registerReceiver(pen,f,RECEIVER_EXPORTED);else registerReceiver(pen,f);}
@@ -54,7 +64,7 @@ public class MainActivity extends Activity{
  void back(){w.evaluateJavascript("window.onBack?onBack():false",new ValueCallback<String>(){public void onReceiveValue(String s){if(!"true".equals(s))moveTaskToBack(true);}});}
  @Override public void onBackPressed(){back();}
  @Override protected void onResume(){super.onResume();me=this;w.onResume();if(ready)send("resume","{}");}
- @Override protected void onPause(){w.evaluateJavascript("window.flushAll&&flushAll()",null);super.onPause();}
+ @Override protected void onPause(){penButton.reset();w.evaluateJavascript("window.flushAll&&flushAll()",null);super.onPause();}
  @Override protected void onDestroy(){Stt.stop();if(me==this)me=null;ready=false;w.destroy();io.shutdown();super.onDestroy();}
  @Override protected void onActivityResult(int q,int r,Intent i){if(q==7&&chooser!=null){Uri[] u=null;if(r==RESULT_OK&&i!=null){if(i.getClipData()!=null){u=new Uri[i.getClipData().getItemCount()];for(int k=0;k<u.length;k++)u[k]=i.getClipData().getItemAt(k).getUri();}else if(i.getData()!=null)u=new Uri[]{i.getData()};}chooser.onReceiveValue(u);chooser=null;}else if(q==8&&chooser!=null){chooser.onReceiveValue(r==RESULT_OK&&shot!=null&&shot.length()>0?new Uri[]{Files.uri(shot)}:null);chooser=null;shot=null;}else if(ready)send("perm","{}");}
  @Override public void onRequestPermissionsResult(int q,String[] p,int[] g){boolean ok=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(q==3&&mic!=null){if(ok)mic.grant(mic.getResources());else mic.deny();mic=null;}else if(q==5){if(!ok)send("toast",JSONObject.quote("Kamera izni verilmedi"));if((!ok||!shoot())&&chooser!=null){chooser.onReceiveValue(null);chooser=null;}}else if(q==10&&geo!=null){for(int z:g)ok|=z==PackageManager.PERMISSION_GRANTED;geo.invoke(geoO,ok,false);geo=null;}else if(q==11){if(ok)Stt.start(this,false);else stt("hata","Mikrofon izni verilmedi");}else if(q==6){ok=ok&&checkSelfPermission(Manifest.permission.WRITE_CALENDAR)==PackageManager.PERMISSION_GRANTED;String m=ok?want:"off";CalOut.set(this,m);send("calout",JSONObject.quote(m));}else if(q==4){if(ok)cal();else send("calno",shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)?"1":"2");}else if(q==2&&!ok&&!shouldShowRequestPermissionRationale(p.length>0?p[0]:""))set(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));if(ready)send("perm","{}");}
@@ -67,6 +77,7 @@ public class MainActivity extends Activity{
   Cursor c=null;try{c=x.getContentResolver().query(b.build(),p,CalendarContract.Instances.VISIBLE+"=1",null,CalendarContract.Instances.BEGIN+" ASC");while(c!=null&&c.moveToNext()&&a.length()<4000){if(String.valueOf(c.getString(8)).contains("#holiday@")||CalOut.ACC.equals(c.getString(8)))continue;boolean all=c.getInt(3)==1;Calendar s=Calendar.getInstance(all?TimeZone.getTimeZone("UTC"):TimeZone.getDefault()),e=(Calendar)s.clone();s.setTimeInMillis(c.getLong(1));e.setTimeInMillis(Math.max(c.getLong(1),c.getLong(2)-(all||c.getLong(2)>c.getLong(1)?1:0)));JSONObject o=new JSONObject();o.put("t",c.getString(0)==null?"Adsız":c.getString(0));o.put("d",Data.ds(s));o.put("e",Data.ds(e));if(!all){o.put("s",String.format(Locale.US,"%02d:%02d",s.get(Calendar.HOUR_OF_DAY),s.get(Calendar.MINUTE)));e.setTimeInMillis(c.getLong(2));o.put("f",String.format(Locale.US,"%02d:%02d",e.get(Calendar.HOUR_OF_DAY),e.get(Calendar.MINUTE)));}o.put("c",String.format("#%06x",c.getInt(4)&0xffffff));if(c.getString(5)!=null&&!c.getString(5).isEmpty())o.put("l",c.getString(5));String q=c.getString(6);if(q!=null&&!q.isEmpty())o.put("n",q.length()>500?q.substring(0,500):q);o.put("k",c.getString(7));a.put(o);}}catch(Exception e){Log.w("Yaprak",e);}finally{if(c!=null)c.close();}return a;}
  String want="off";
  final class Bridge{
+  @JavascriptInterface public boolean penButton(){return penButton.down;}
   @JavascriptInterface public void ready(){runOnUiThread(new Runnable(){public void run(){ready=true;for(String s:queue)w.evaluateJavascript(s,null);queue.clear();}});}
   @JavascriptInterface public void schedule(final String j){bg.execute(new Runnable(){public void run(){Alarms.replace(getApplicationContext(),j);}});}
   @JavascriptInterface public void test(String j){try{Alarms.extra(getApplicationContext(),new JSONObject(j));}catch(JSONException e){}}

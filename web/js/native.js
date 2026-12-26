@@ -62,10 +62,11 @@ export function route(r){// {go,id,s,d,text}
   if(r.go==='text')return A._shared(r.text,r.title)}
 window.fromNative=(k,v)=>{const j=typeof v==='string'?(()=>{try{return JSON.parse(v)}catch{return v}})():v;
   if(k==='route')route(j);if(k==='toast')toast(j);if(k==='actions')pullActions();if(k==='resume'){pullActions();document.dispatchEvent(new Event('resume'))}
+  if(k==='penButton')document.dispatchEvent(new CustomEvent('penButton',{detail:j}));
   if(k==='stt')import('./yazi.js').then(m=>m.sttIn(j));if(k==='cal')takeCal(j);if(k==='calno')calNo(j);if(k==='night')document.dispatchEvent(new Event('night'));if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http'||k==='text')httpCb[j.id]?.(j);if(k==='bio')bioIn(j);if(k==='calout'){setConf('calOut',j);if(j==='off')toast('Takvim izni verilmedi. Samsung Takvim bildirimi kapalı kaldı.');render()}if(k==='file')takeFile(j)};
 // S Pen: havalı eylemler ve kalemin yuvadan çıkması
 function air(k){if(document.querySelector('.ink'))return document.dispatchEvent(new CustomEvent('air',{detail:k}));if(document.querySelector('.page,.ov'))return;if(k==='click'||k==='dbl')A.newnote({dataset:{kind:'ink'}});else if(S.view==='cal'&&/next|prev/.test(k))import('./calendar.js').then(c=>c.step(k==='next'?1:-1))}
-function penOut(out){if(out&&!document.querySelector('.ink,.ov'))toast('Kalem çıkarıldı','Kalem notu aç',()=>A.newnote({dataset:{kind:'ink'}}))}
+function penOut(out){if(out&&!document.querySelector('.ink,.ov'))toast('Kalem çıkarıldı','Kalemle yaz',()=>A.newnote({dataset:{kind:'ink'}}))}
 async function takeFile(j){try{const b=await(await fetch(j.url)).blob();if(/\.ics$/i.test(j.name)||j.mime==='text/calendar')return (await import('./ics.js')).importIcs(await b.text(),j.name.replace(/\.ics$/i,''));if(/(yaprak|g(ü|u\u0308|u)nce).*\.json$/i.test(j.name))return (await import('./app.js')).restoreText(await b.text());
   const n=await(await import('./docs.js')).importFile(new File([b],j.name,{type:j.mime||b.type}));A.note({dataset:{id:n.id}})}catch(e){console.warn(e);toast('Dosya alınamadı')}}
 // ---- telefonun takvimleri (Samsung / Google); yalnız okunur

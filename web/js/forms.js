@@ -48,10 +48,10 @@ A._move=async(id,s,to)=>{const r=get(id);if(!r||s===to)return;const n=diff(s,to)
 const pick=({id,created,updated,ex,...r})=>r;
 // ---- hızlı ekleme
 A.newat=(el)=>quick({date:el.dataset?.d,time:el.dataset?.t,stop:el.dataset?.e});
-A.new=()=>S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
+A.new=()=>S.view==='notes'?A.newnote({}):S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
 export function quick({date,time,stop,kind,text}={}){
   let k=kind||'event';
-  const el=sheet('Yeni',`<div class="kinds">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['ink','pen-line','Kalem notu'],['pay','credit-card','Ödeme'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
+  const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
    <input class="ti" id="qtext" autofocus autocomplete="off" value="${esc(text||'')}" placeholder="yarın 15:00 dişçi" aria-label="Ne eklensin?"><p class="qp" aria-live="polite"></p>`,{cls:'quick',foot:`<button class="btn" data-more>Ayrıntılar</button><button class="btn pri" data-add>Ekle</button>`});
   const i=$('#qtext',el),info=()=>{const p=parse(i.value);if(p.kind&&!el.manual)k=p.kind;$$('[data-k]',el).forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)});
     const d=p.date||date||(k==='event'?today():null),t=p.time||time;const q=$('.qp',el);
