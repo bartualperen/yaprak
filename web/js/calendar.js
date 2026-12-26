@@ -64,6 +64,10 @@ function dailyItems(d,items=[]){
 }
 function dailyRow(x){
   const {k,r,s,t,v,done}=x,med=k==='med';
+  if(k==='lesson'||k==='study'&&!done){
+    const lesson=k==='lesson';
+    return row(x).replace('</div>',`<button class="btn sm" data-a="${lesson?'lessonRead':'studygo'}" data-id="${esc(r.id)}">${lesson?'Notları aç':'Odaklan'}</button></div>`)
+  }
   if(!med&&k!=='pay')return row(x);
   const id=esc(r.id),title=esc(r.title||'Adsız');
   const sub=med?[t,r.dose,{tok:'tok karnına',ac:'aç karnına'}[r.food],v>1?hm(v)+' alındı':'']:
@@ -124,7 +128,7 @@ function timeGrid(ds0){const D=days(ds0[0],ds0.at(-1));
   return `<div class="tg2" style="--n:${ds0.length}"><div class="th"><span></span>${ds0.map(d=>`<button data-a="goday" data-d="${d}" class="${d===today()?'td':''} ${isRed(d)?'r':''}"><small>${GUNK[dow(d)]}</small><b>${pd(d).getDate()}</b></button>`).join('')}</div><div class="ta"><span>Tüm gün</span>${ad.join('')}</div><div class="ts"><div class="tb" style="height:${24*HH}px"><div class="hrs">${Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*HH}px">${String(i+1).padStart(2,'0')}:00</span>`).join('')}</div>${cols.join('')}</div></div></div>`}
 function year(y){const D=days(y+'-01-01',y+'-12-31');return `<div class="yg">${AY.map((n,m)=>{const f=`${y}-${String(m+1).padStart(2,'0')}-01`,s=wkStart(f,first());let c='';for(let i=0;i<42;i++){const d=addD(s,i);if(i>=35&&d.slice(0,7)!==f.slice(0,7))break;c+=d.slice(0,7)===f.slice(0,7)?`<button data-a="goday" data-d="${d}" class="${d===today()?'td':''} ${isRed(d)?'r':''} ${D[d]?.some(x=>x.k!=='lesson')?'has':''}" aria-label="${fmt(d)}">${pd(d).getDate()}</button>`:'<span></span>'}
   return `<section><h3><button data-a="gomonth" data-d="${f}">${n}</button></h3><div class="ym">${[0,1,2,3,4,5,6].map(i=>`<small>${GUNK[(first()+i)%7][0]}</small>`).join('')}${c}</div></section>`}).join('')}</div>`}
-function agenda(){const a=S.sel,b=addD(a,90),D=days(a,b);const L=Array.from({length:91},(_,i)=>addD(a,i)).filter(d=>{D[d]=dailyItems(d,D[d]);return D[d].length||hol(d).length});return `<div class="agl" data-date="${a}">${L.length?L.map(d=>`<section><button class="agd ${isRed(d)?'r':''} ${d===today()?'td':''}" data-a="goday" data-d="${d}"><b>${pd(d).getDate()}</b><small>${AYK[pd(d).getMonth()]}<br>${GUNK[dow(d)]}</small></button><div>${hol(d).map(h=>`<p class="hol ${h[1]===1?'r':''}">${esc(h[0])}</p>`).join('')}${D[d].map(dailyRow).join('')}</div></section>`).join(''):'<p class="empty">Önümüzdeki 90 günde kayıt yok.</p>'}</div>`}
+function agenda(){const a=S.sel,b=addD(a,90),D={...days(a,b)};const L=Array.from({length:91},(_,i)=>addD(a,i)).filter(d=>{D[d]=dailyItems(d,D[d]);return D[d].length||hol(d).length});return `<div class="agl" data-date="${a}">${L.length?L.map(d=>`<section><button class="agd ${isRed(d)?'r':''} ${d===today()?'td':''}" data-a="goday" data-d="${d}"><b>${pd(d).getDate()}</b><small>${AYK[pd(d).getMonth()]}<br>${GUNK[dow(d)]}</small></button><div>${hol(d).map(h=>`<p class="hol ${h[1]===1?'r':''}">${esc(h[0])}</p>`).join('')}${D[d].map(dailyRow).join('')}</div></section>`).join(''):'<p class="empty">Önümüzdeki 90 günde kayıt yok.</p>'}</div>`}
 export const VIEWS=[['month','Ay'],['week','Hafta'],['day','Gün'],['year','Yıl'],['agenda','Ajanda'],['leaf','Yaprak']];
 export function title(){const c=pd(S.cur);if(S.calv==='year')return String(c.getFullYear());if(S.calv==='day'||S.calv==='leaf')return small()?fmt(S.sel,'k'):fmt(S.sel,'yg');if(S.calv==='week'){const s=wkStart(S.sel,first()),e=addD(s,6);return s.slice(0,7)===e.slice(0,7)?`${pd(s).getDate()}–${fmt(e,small()?'k':'y')}`:`${fmt(s,'k')} – ${fmt(e,'k')}`}if(S.calv==='agenda')return 'Ajanda';return `${AY[c.getMonth()]} ${c.getFullYear()}`}
 const body=()=>{const v=S.calv;return v==='month'?monthGrid(S.cur):v==='week'?timeGrid(Array.from({length:7},(_,i)=>addD(wkStart(S.sel,first()),i))):v==='day'?timeGrid([S.sel]):v==='year'?year(+S.cur.slice(0,4)):v==='agenda'?agenda():

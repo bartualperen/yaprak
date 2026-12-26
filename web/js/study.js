@@ -1,7 +1,8 @@
 // Ders kaynakları Notlar'daki klasörü kullanır. Okuma konumu cihaza özeldir.
-import {$,esc,ic} from './util.js';
+import {$,esc,ic,today,hm} from './util.js';
 import {A,S,choose,askText,toast,render,pages,COLORS} from './ui.js';
 import {all,get,put,patch,conf,setConf} from './store.js';
+import {lessonsOn} from './when.js';
 import {importFile} from './docs.js';
 
 const selected=()=>all('folder').find(f=>f.id===conf('studyFolder'));
@@ -56,11 +57,20 @@ export function selectForStudy(s){
   const f=l?linked(l):all('folder').find(f=>f.name===s.title);
   setConf('studyFolder',f?.id||null)
 }
+export function resumeStudy(){
+  const f=selected();if(!f||pages().length)return;
+  const L=contents(f),n=L.find(n=>n.id===last(f))||L.find(n=>n.pages?.some(p=>p.pdf))||L[0];
+  if(n&&!n.lock)openResource(n.id,null)
+}
 export function studyPanel(){
+  const now=hm(Date.now()),active=lessonsOn(today()).find(x=>x.t<=now&&now<x.r.stop);
+
   const f=selected(),L=f?contents(f):[],current=L.find(n=>n.id===last(f));
   const button=(k,i,t)=>`<button data-a="${k}">${ic(i)}${t}</button>`;
+  const minutes=f?all('focus').filter(x=>x.folder===f.id||(!x.folder&&x.title===f.name)).reduce((n,x)=>n+x.min,0):0;
   return `<section class="study-box">
-    <button class="study-pick" data-a="studyPick">${ic('folder-open')}<span><small>Ders klasörü</small><b>${esc(f?.name||'Ders veya klasör seç')}</b></span>${ic('chevron-down')}</button>
+    ${active?`<button class="study-pick" data-a="lessonRead" data-id="${esc(active.r.id)}">${ic('graduation-cap')}<span><small>Şu an · Notları aç</small><b>${esc(active.r.title)}</b></span>${ic('chevron-right')}</button>`:''}
+    <button class="study-pick"  data-a="studyPick">${ic('folder-open')}<span><small>Ders klasörü${minutes?' · '+minutes+' dk':''}</small><b>${esc(f?.name||'Ders veya klasör seç')}</b></span>${ic('chevron-down')}</button>
     ${f?`<div class="study-actions">${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}</div>
     ${L.length?`<div class="study-list">${L.map((n,i)=>`<button data-a="studyOpen" data-id="${n.id}" class="${current===n?'current':''}"><small>${i+1}</small>${ic(icon(n))}<span>${esc(title(n))}</span>${current===n?`<small>Devam${pageOf(n)>1?' · s. '+pageOf(n):''}</small>`:''}</button>`).join('')}</div>`:'<p>PDF ve notlarını ekle. Dosyalar adlarına göre sıralanır.</p>'}`:'<p>Notlarını ve PDF’lerini sayaç çalışırken sırayla aç.</p>'}
   </section>`
@@ -101,7 +111,7 @@ async function openResource(id,old){
 };
 function attach(f,n){
   const el=pages().find(p=>p._id===n.id);if(!el)return;
-  setConf('reading:'+f.id,n.id);
+  setConf('reading:'+f.id,n.id);$('.study-bar',el)?.remove();
   const L=contents(f),i=L.findIndex(x=>x.id===n.id);
   const next=(j,dir,t)=>`<button class="ib" data-a="studyOpen" data-id="${L[j]?.id||''}" aria-label="${t}" ${L[j]?'':'disabled'}>${ic('chevron-'+dir)}</button>`;
   const bar=document.createElement('div');bar.className='study-bar';

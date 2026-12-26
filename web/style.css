@@ -440,3 +440,35 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
   #app:has(.agl) #fab{right:auto;left:12px}
   .agl .care .ni,.agl .care .logo{display:none}
 }
+.daily{max-width:740px;margin:auto}
+.daily .hb1{margin-bottom:18px}
+.dailyProgress,.moneyReport{background:var(--soft);padding:16px;border-radius:18px;margin:12px 0;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.dailyProgress{display:grid;grid-template-columns:1fr auto;gap:10px}
+.dailyProgress progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--acc)}
+.dailyLinks{display:flex;gap:6px;flex-wrap:wrap;margin-top:20px}
+.moneyReport summary{cursor:pointer;font-weight:650}
+.moneyReport p,.moneyReport small{display:block;margin:10px 0}
+#app:has(.daily) #fab{display:none}
+.ib2 [aria-pressed=true]{background:var(--pri);color:var(--priink);border-radius:16px}
+.endless .iw{gap:0}
+.endless .ip{margin-block:0;box-shadow:none}
+.ed [data-imgop]{position:absolute;bottom:4px;background:var(--card);box-shadow:0 1px 6px #0003;touch-action:none;width:32px;height:32px;opacity:0}
+.ed figure:hover [data-imgop],.ed figure:focus-within [data-imgop]{opacity:1}
+.ed [data-imgop=resize]{right:4px;cursor:se-resize}
+.ed [data-imgop=move]{left:4px;cursor:grab}
+.ed .dropBefore{box-shadow:0 -2px var(--acc)}
+.ed .dropAfter{box-shadow:0 2px var(--acc)}
+.ed figure[style*="width"]>img{width:100%}
+.privateList summary{padding:12px 0;font-weight:650;cursor:pointer}
+.privateList .li,.privateList summary{overflow-wrap:anywhere}
+@media(pointer:coarse){.ed [data-imgop]{opacity:.85}}
+@media print{.ed [data-imgop]{display:none}}
+.daily .row .rb,.planHint span{min-width:0;overflow-wrap:anywhere}
+.daily .row .btn,.dl .row .btn,.agl .row .btn{flex:none}
+.daily .row .btn{min-width:86px;border-radius:22px;min-height:40px}
+.daily .dh [data-a=newat]{background:var(--pri);color:var(--priink);border-radius:50%}
+.dailyProgress progress{appearance:none;border:none;border-radius:8px;overflow:hidden}
+.dailyProgress progress::-webkit-progress-bar{background:var(--line)}
+.dailyProgress progress::-webkit-progress-value{background:var(--acc);border-radius:8px}
+.dl .row:has(.ck[data-a=tick]){touch-action:pan-y}
+.endless .ip>small{display:none}

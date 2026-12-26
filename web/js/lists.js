@@ -1,3 +1,4 @@
+import {report} from './today.js';
 import {$,$$,esc,ic,logo,color,pd,ds,today,addD,addM,diff,dow,fmt,rel,left,money,num,norm,AY,GUNK} from './util.js';
 import {S,A,render,menu,askText,toast,sheet,ask,COLORS,calm} from './ui.js';
 import {db,get,put,patch,all,trash,restore,purge,trashed,conf,setConf,batch} from './store.js';
@@ -38,7 +39,7 @@ export function payView(root){const m=S.pm||=today().slice(0,7)+'-01',a=m,b=addD
   root.innerHTML=`<div class="payv"><section class="hero"><p class="sum">${sum}</p><p class="slb">${now?'Bu ay kalan':AY[pd(m).getMonth()]+(m<T?' ayından kalan':' ayında ödenecek')}</p>
   <div class="pcal"><div class="pcv">${payCal(m,L)}</div><i class="rings"></i></div>
   <p class="stt"><span>Ay toplamı <b>${money(Math.round(tot))}</b></span><span>Ödenen <b>${money(Math.round(pd1))}</b></span></p>${blank?`<p>${blank} ödemenin tutarı daha girilmedi.</p>`:''}${miss.size?`<p><button class="lk" data-a="fx">${[...miss].join(', ')} kurunu gir</button>, toplam eksik görünüyor.</p>`:''}
-  ${small()?'':bars}</section>
+  ${report(m)}${small()?'':bars}</section>
   <section class="col"><div class="hb1"><div class="seg">${[['month','Bu ay'],['all','Tüm kayıtlar']].map(([k,t])=>`<button data-a="pt" data-v="${k}" class="${st===k?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="payexp" title="Ay özetini Excel veya PDF al" aria-label="Ay özetini al">${ic('download')}</button><button class="ib" data-a="fx" title="Döviz kurları" aria-label="Döviz kurları">${ic('refresh-cw')}</button><button class="btn pri sm" data-a="newpay">${ic('plus')}Ödeme ekle</button></div>
   ${tip&&st==='month'&&m.slice(0,7)===T.slice(0,7)?`<div class="tip">${logo(tip.r.logo,tip.r.title,tip.r.color)}<p><b>Bugünkü alışveriş için ${esc(tip.r.title)}</b>${cd.length>1?'Kartların içinde en geç bunu ödersin: ':''}${fmt(tip.due)}, ${tip.n} gün sonra.</p></div>`:''}
   ${st==='month'?`${late.length?`<h4 class="r">Geçmiş aylardan ödenmemiş</h4>${late.map(PR).join('')}`:''}${L.length?L.map(PR).join(''):`<div class="blank">${ic('credit-card')}<p>Bu ay için ödeme yok. Kart, abonelik, fatura veya taksit ekleyebilirsin.</p></div>`}`:

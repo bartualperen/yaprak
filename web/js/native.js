@@ -24,7 +24,7 @@ A._print=t=>{if(And)return And.print(t||'Not');if(Art)return toast('Yazdırma, W
 // ---- bildirimler
 let timers=[];
 export function syncAlerts(){const L=alerts(Date.now()-1000);
-  if(And){And.schedule(JSON.stringify(L));And.rules?.(JSON.stringify(all('rule').filter(r=>r.on&&r.when==='wifi').map(r=>({id:r.id,title:r.title,go:r.go||''}))))}else if(Desk)Desk.schedule(L);
+  if(And){const f=conf('fo');And.focusClock?.(f?.end||0,f?.p!=='w');And.schedule(JSON.stringify(L));And.rules?.(JSON.stringify(all('rule').filter(r=>r.on&&r.when==='wifi').map(r=>({id:r.id,title:r.title,go:r.go||''}))))}else if(Desk)Desk.schedule(L);
   else{timers.forEach(clearTimeout);timers=L.filter(x=>x.at-Date.now()<864e5).slice(0,60).map(x=>setTimeout(()=>{toast((x.title||'')+(x.body?' · '+x.body:''),'Aç',()=>A.open({dataset:{id:x.rec,k:x.k,s:x.id.split('|')[1]}}));if(!Art&&window.Notification?.permission==='granted')new Notification(x.title,{body:x.body,tag:x.id})},Math.max(0,x.at-Date.now())))}}
 // ---- widget verisi
 const png={};

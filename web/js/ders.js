@@ -4,7 +4,7 @@ import {S,A,render,sheet,toast,menu,choose,seg,sw,swatches,val,COLORS,ask} from 
 import {db,get,put,patch,all,purge,batch,conf,setConf} from './store.js';
 import {undoTrash} from './forms.js';
 import {days,lessonsOn} from './when.js';
-import {selectForStudy} from './study.js';
+import {selectForStudy,resumeStudy} from './study.js';
 import {startFocus} from './odak.js';
 export const dersOn=()=>conf('ders',true);
 const TAB=[['sayac','Zamanlayıcı'],['prog','Ders programı'],['plan','Çalışma planı'],['sinav','Sınavlar']];
@@ -63,7 +63,7 @@ function planView(root){const T=today(),L=all('study').sort((a,b)=>(a.date+(a.ti
 export function studyDone(id,on,log){const s=get(id);if(!s)return;patch(id,{done:on?Date.now():0,...(log!=null?{log}:{})});const x=get(s.exam);if(!x||!s.topic)return;const L=all('study').filter(q=>q.exam===s.exam&&q.topic===s.topic),d=L.every(q=>q.done)?1:0,t=x.topics?.find(q=>q.t===s.topic);if(t&&(t.d||0)!==d)patch(x.id,{topics:x.topics.map(q=>q.t===s.topic?{...q,d}:q)})}
 A.studytick=el=>studyDone(el.dataset.id,!get(el.dataset.id)?.done);A.studygo=async el=>{const s=get(el.dataset.id);if(!s)return;
   const f=conf('fo');if((f?.end||f?.rem)&&!await ask('Oturumu değiştir','Mevcut sayaç sıfırlanacak. Yeni oturuma geçilsin mi?','Geç'))return;
-  selectForStudy(s);startFocus(s.title,Math.max(5,s.min-(s.log||0)),s.id);S.ft='sayac';S.view='focus';render();$('#main').scrollTop=0};
+  selectForStudy(s);startFocus(s.title,Math.max(5,s.min-(s.log||0)),s.id);S.ft='sayac';S.view='focus';render();$('#main').scrollTop=0;resumeStudy()};
 A.replan=()=>{const T=today(),O=all('study').filter(s=>!s.done&&s.date<T).sort((a,b)=>a.date.localeCompare(b.date)),p=conf('plan',{t:'19:00',wd:[1,2,3,4,5,6,0]});const old=O.map(s=>[s.id,s.date,s.time]);let k=0;for(const s of O){const x=get(s.exam),end=x&&x.date>T?addD(x.date,-1):addD(T,6);let best=T,bl=1e9;for(let d=T;d<=end;d=addD(d,1)){if(p.wd.length&&!p.wd.includes(dow(d)))continue;const l=all('study').filter(q=>q.date===d&&!q.done).reduce((a,q)=>a+q.min,0);if(l<bl){bl=l;best=d}}patch(s.id,{date:best,time:freeAt(best,s.time||p.t,s.min)});k++}toast(`${k} oturum yeni günlere dağıtıldı`,'Geri al',()=>old.forEach(([i,date,time])=>patch(i,{date,time})))};
 A.newstudy=()=>studyForm();A.editstudy=el=>studyForm(get(el.dataset.id));
 export function studyForm(r={}){const e=!!r.id,X=all('exam').filter(x=>x.date>=today()||x.id===r.exam),d=r.date||today();const el=sheet(e?'Çalışma oturumu':'Yeni çalışma oturumu',`<input class="ti" name="title" list="stl" value="${esc(r.title||'')}" placeholder="Ne çalışılacak?" aria-label="Ne çalışılacak" autofocus autocomplete="off"><datalist id="stl">${all('lesson').map(l=>`<option>${esc(l.title)}</option>`).join('')}</datalist><div class="dt2"><label class="f"><span>Gün</span><input type="date" name="date" value="${d}"></label><label class="f"><span>Saat</span><input type="time" name="time" value="${r.time||(e?'':freeAt(d,conf('plan',{t:'19:00'}).t,45))}"></label></div><div class="dt2"><label class="f"><span>Süre (dakika)</span><input type="number" name="min" min="5" max="600" step="5" value="${r.min||45}"></label><label class="f"><span>Sınav</span><select name="exam"><option value="">Yok</option>${X.map(x=>`<option value="${x.id}" ${x.id===r.exam?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label></div>`,{cls:'small',foot:`${e?'<button class="btn danger" data-del>Sil</button>':'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});

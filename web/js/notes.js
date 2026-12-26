@@ -19,7 +19,7 @@ export function notesView(root){const f=S.nf||='all',q=norm(S.nq||''),so=conf('n
   if(q)L=L.filter(n=>!n.lock&&norm([n.title,text(n),(n.tags||[]).join(' ')].join(' ')).includes(q));
   L.sort((a,b)=>(b.pin||0)-(a.pin||0)||(so==='upd'?b.updated-a.updated:so==='new'?b.created-a.created:(a.title||'').localeCompare(b.title||'','tr')));
   const N=(k,i,t)=>`<button data-a="nf" data-f="${esc(k)}" class="${k===f?'on':''}">${ic(i)}<span>${esc(t)}</span></button>`;
-  root.innerHTML=`<div class="two"><aside class="nav2">${N('all','notebook-pen','Tüm notlar')}${N('fav','star','Favoriler')}${N('doc','file-text','Belgeler')}<h4>Klasörler</h4>${all('folder').sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(x=>`<button data-a="nf" data-f="${x.id}" class="${x.id===f?'on':''}"><i class="dotc" style="background:${color(x.color)}"></i><span>${esc(x.name)}</span><b>${all('note').filter(n=>n.folder===x.id).length||''}</b></button>`).join('')}<button data-a="newfolder">${ic('plus')}<span>Yeni klasör</span></button>${tags.length?`<h4>Etiketler</h4>${tags.map(t=>N('#'+t,'tag',t)).join('')}`:''}</aside>
+  root.innerHTML=`<div class="two"><aside class="nav2">${N('all','notebook-pen','Tüm notlar')}${N('fav','star','Favoriler')}${N('doc','file-text','Belgeler')}<button data-a="privateNotes">${ic("lock")}<span>Özel klasörler</span></button><h4>Klasörler</h4>${all('folder').sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(x=>`<button data-a="nf" data-f="${x.id}" class="${x.id===f?'on':''}"><i class="dotc" style="background:${color(x.color)}"></i><span>${esc(x.name)}</span><b>${all('note').filter(n=>n.folder===x.id).length||''}</b></button>`).join('')}<button data-a="newfolder">${ic('plus')}<span>Yeni klasör</span></button>${tags.length?`<h4>Etiketler</h4>${tags.map(t=>N('#'+t,'tag',t)).join('')}`:''}</aside>
   <main class="col wide"><div class="hb1"><h1>${esc({all:'Notlar',fav:'Favoriler',doc:'Belgeler'}[f]||get(f)?.name||f)}</h1>${get(f)?`<button class="ib" data-a="foldermenu" data-id="${f}" aria-label="Klasör seçenekleri">${ic('ellipsis-vertical')}</button>`:''}<label class="srch">${ic('search')}<input id="nq" type="search" value="${esc(S.nq||'')}" placeholder="Notlarda ara" aria-label="Notlarda ara"></label>${conf('pair',null)?`<button class="ib" id="syncb" data-a="syncnow" aria-label="Şimdi eşitle">${ic('refresh-cw')}</button>`:''}<button class="ib" data-a="nsort" aria-label="Sıralama ve görünüm">${ic(gr?'layout-grid':'rows-3')}</button></div>
   <div class="mk note-actions"><button data-a="newnote">${ic('notebook-pen')}Yeni not</button><button data-a="importdoc">${ic('file-plus-2')}İçe aktar</button><button data-a="noteExtras">${ic('ellipsis-vertical')}Diğer</button></div>
   ${get(f)?.type==='folder'?`<button class="study-here btn" data-a="studyHere" data-id="${f}">${ic('timer')}Bu klasörle çalış</button>`:''}
@@ -29,6 +29,7 @@ export function notesView(root){const f=S.nf||='all',q=norm(S.nq||''),so=conf('n
 function card(n){const t=text(n),im=(n.html||'').match(/data-kind="image" data-file="([^"]+)"|data-file="([^"]+)" data-kind="image"/),D=n.kind==='doc'&&kindOf(db[n.file]||{});
   return `<article class="nc ${n.color?'cl':''}" ${n.color?`style="--nc:${color(n.color)}"`:''}><button data-a="note" data-id="${n.id}">${n.lock?`<span class="lk1">${ic('lock')}</span>`:n.kind==='ink'?`<canvas data-th="${n.id}" width="300" height="200"></canvas>`:n.paper?`<span class="di d-word">${ic('file-type')}<b>WORD</b></span>`:D?`<span class="di d-${D}">${ic(D==='sheet'?'file-spreadsheet':D==='slides'?'presentation':'file-text')}<b>${esc((db[n.file]?.name||'').split('.').pop().toUpperCase())}</b></span>`:im?`<img alt="" data-im="${im[1]||im[2]}">`:''}<b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b>${t&&n.kind!=='ink'?`<p>${esc(t.slice(0,220))}</p>`:''}<small>${n.pin?ic('pin','xs'):''}${n.fav?ic('star','xs gold'):''}${fmt(ds(new Date(n.updated)),'k')}${(n.tags||[]).map(t=>' #'+esc(t)).join('')}</small></button><button class="ib" data-a="notemenu" data-id="${n.id}" aria-label="Not seçenekleri">${ic('ellipsis-vertical')}</button></article>`}
 A.noteExtras=b=>menu(b,[
+  {t:"Özel klasörler",icon:"lock",f:A.privateNotes},
   {t:'Word belgesi',icon:'file-type',f:()=>A.newnote({dataset:{kind:'word'}})},
   ...[['tmpl','layout-template','Şablon'],['scan','scan-line','Belge tara'],['voice','mic','Ses kaydı'],['scancode','scan-barcode','Kod oku']].map(([k,icon,t])=>({t,icon,f:()=>A[k](b)}))
 ]);
@@ -102,6 +103,30 @@ function openText(n,o,fresh){if(!isSide())closeNote();const el=document.createEl
   const ed=$('.ed',el),c={id:n.id,el,ed,title:o.title||'',html:clean(o.html||''),seen:n.updated};c.save=deb(()=>store(c),600);E.push(c);cur=c;c.close=()=>closeOne(c);mount(el,'text',n.id,c.close);if(!n.lock)addVer(n.id,1);hydrate(ed);
   el.addEventListener('focusin',()=>cur=c);el.addEventListener('pointerdown',()=>cur=c);
   try{document.execCommand('defaultParagraphSeparator',false,'p');document.execCommand('styleWithCSS',false,true)}catch{}
+  // Blok tutamaçları kayıt sırasında figure içeriğiyle birlikte temizlenir.
+  ed.addEventListener('pointerdown',e=>{
+    const control=e.target.closest('[data-imgop]');if(!control)return;
+    const f=control.closest('figure'),start=f.getBoundingClientRect(),w=ed.clientWidth;
+    e.preventDefault();control.setPointerCapture(e.pointerId);
+    let target,after;
+    const move=ev=>{
+      if(control.dataset.imgop==='resize'){
+        f.style.width=Math.min(100,Math.max(15,Math.round(100*(start.width+ev.clientX-e.clientX)/w)))+'%';return
+      }
+      target?.classList.remove('dropBefore','dropAfter');
+      target=[...ed.children].find(b=>b!==f&&ev.clientY<=b.getBoundingClientRect().bottom)||ed.lastElementChild;
+      if(target===f){target=null;return}
+      const r=target.getBoundingClientRect();after=ev.clientY>r.top+r.height/2;
+      target.classList.add(after?'dropAfter':'dropBefore')
+    };
+    control.onpointermove=move;
+    control.onlostpointercapture=ev=>{
+      control.onpointermove=control.onlostpointercapture=null;
+      target?.classList.remove('dropBefore','dropAfter');
+      if(target?.parentNode===ed)target[after?'after':'before'](f);
+      ch()
+    }
+  });
   const ch=()=>{$('.es',el).textContent='';tidy();snap();c.save()};el.addEventListener('input',e=>{if(e.target.closest('.fb'))return;$('.es',el).textContent='';snap();c.save()});
   // geri alma: tarayıcınınki blok eklemelerde bozulduğu için anlık görüntüyle
   const pos=()=>{const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode))return null;const p=[s.anchorOffset];for(let n=s.anchorNode;n!==ed;n=n.parentNode)p.unshift([...n.parentNode.childNodes].indexOf(n));return p};
@@ -253,7 +278,7 @@ async function fig(f){const id=await addFile(f,f.name),k=/^image/.test(f.type)?'
 function hydrate(ed){$$('img[data-file]',ed).forEach(async i=>{if(i.src)return;const u=await fileUrl(i.dataset.file);if(u)i.src=u;else i.alt='Resim bu cihazda yok'});
   $$('figure[data-note]',ed).forEach(async f=>{if(f.childElementCount)return;f.dataset.h=1;f.contentEditable='false';const d=get(f.dataset.note);if(!d){f.innerHTML='<p class="hint">Çizim silinmiş.</p>';return}const c=await crop(d,1200);f.replaceChildren(c);c.setAttribute('role','img');c.setAttribute('aria-label',d.title||'Çizim');f.insertAdjacentHTML('beforeend',`<button class="ib" data-fx aria-label="Kaldır">${ic('x')}</button>`)});
   $$('figure[data-file]',ed).forEach(async f=>{if(f.childElementCount)return;f.dataset.h=1;f.contentEditable='false';const m=db[f.dataset.file],k=f.dataset.kind;const u=k==='file'?'':await fileUrl(f.dataset.file);
-  f.innerHTML=(k==='image'?`<img alt="${esc(m?.name||'Resim')}" src="${u}">`:k==='audio'?`<audio controls src="${u}"></audio>${canTranscribe()?`<button class="btn sm" data-tr>${ic('captions')}Yazıya çevir</button>`:''}`:k==='video'?`<video controls src="${u}"></video>`:`<button data-a="file" data-id="${esc(f.dataset.file)}">${ic('file-text')}<span>${esc(m?.name||'Dosya')}<small>${m?size(m.size):'bu cihazda yok'}</small></span></button>`)+`<button class="ib" data-fx aria-label="Kaldır">${ic('x')}</button>`;const tb=$('[data-tr]',f);if(tb)tb.onclick=async()=>{const t=await trFile(f.dataset.file);if(!t||!f.isConnected)return;f.insertAdjacentHTML('afterend',paras(t));ed.dispatchEvent(new Event('input',{bubbles:true}));toast('Metin kaydın altına yazıldı')}})}
+  f.innerHTML=(k==='image'?`<img alt="${esc(m?.name||'Resim')}" src="${u}" draggable="false"><button class="ib" data-imgop="move" aria-label="Görseli taşı">✥</button><button class="ib" data-imgop="resize" aria-label="Görsel boyutu">↘</button>`:k==='audio' ?`<audio controls src="${u}"></audio>${canTranscribe()?`<button class="btn sm" data-tr>${ic('captions')}Yazıya çevir</button>`:''}`:k==='video'?`<video controls src="${u}"></video>`:`<button data-a="file" data-id="${esc(f.dataset.file)}">${ic('file-text')}<span>${esc(m?.name||'Dosya')}<small>${m?size(m.size):'bu cihazda yok'}</small></span></button>`)+`<button class="ib" data-fx aria-label="Kaldır">${ic('x')}</button>`;const tb=$('[data-tr]',f);if(tb)tb.onclick=async()=>{const t=await trFile(f.dataset.file);if(!t||!f.isConnected)return;f.insertAdjacentHTML('afterend',paras(t));ed.dispatchEvent(new Event('input',{bubbles:true}));toast('Metin kaydın altına yazıldı')}})}
 // ---- ses kaydı
 let mr=null;function recStop(){if(mr&&mr.state!=='inactive')mr.stop()}
 async function rec(b,ed){if(mr)return recStop();try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const c=[];ed.rec=1;mr=new MediaRecorder(st);const t=Date.now();mr.ondataavailable=e=>c.push(e.data);

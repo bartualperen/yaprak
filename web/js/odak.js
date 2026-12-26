@@ -4,13 +4,13 @@ import {S,A,render,sheet,toast,seg,val,menu,sw} from './ui.js';
 import {get,put,patch,all,addFile,conf,setConf} from './store.js';
 import {undoTrash} from './forms.js';
 import {And,Desk} from './native.js';
-import {studyPanel} from './study.js';
+import {studyPanel,resumeStudy} from './study.js';
 import {dersOn,dersView,focTabs,focOffer,studyDone} from './ders.js';
 import {canTranscribe,trFile,paras} from './yazi.js';
 const cfg=()=>({w:25,b:5,l:15,n:4,...conf('foc',{})}),st=()=>conf('fo',null),set=v=>{setConf('fo',v);A._heavy();render();A._clock()};
 const PH={w:'Odaklan',b:'Mola',l:'Uzun mola'};
 /** Süresi dolan seansı kaydeder; uygulama kapalıyken dolmuş olsa da */
-export function focTick(){const f=st();if(!f?.end||f.end>Date.now())return;if(f.p==='w'){put({type:'focus',title:f.t||'',date:ds(new Date(f.end)),min:f.m,end:f.end});const q=f.sid&&get(f.sid);if(q&&!q.done){const l=(q.log||0)+f.m;studyDone(q.id,l>=q.min,l)}const k=(f.k||0)+1;setConf('fo',{p:k%cfg().n?'b':'l',k,t:f.t})}else setConf('fo',{p:'w',k:f.k,t:f.t});if(S.view==='focus')render();if(Date.now()-f.end<9e4)toast(f.p==='w'?'Seans bitti, mola zamanı':'Mola bitti')}
+export function focTick(){const f=st();if(!f?.end||f.end>Date.now())return;if(f.p==='w'){put({type:'focus',folder:f.folder,title:f.t||'',date:ds(new Date(f.end)),min:f.m,end:f.end});const q=f.sid&&get(f.sid);if(q&&!q.done){const l=(q.log||0)+f.m;studyDone(q.id,l>=q.min,l)}const k=(f.k||0)+1;setConf('fo',{p:k%cfg().n?'b':'l',k,t:f.t})}else setConf('fo',{p:'w',k:f.k,t:f.t});if(S.view==='focus')render();if(Date.now()-f.end<9e4)toast(f.p==='w'?'Seans bitti, mola zamanı':'Mola bitti')}
 const left=f=>f?.end?Math.max(0,f.end-Date.now()):f?.rem??cfg()[f?.p||'w']*6e4,mmss=ms=>{const s=Math.ceil(ms/1000);return `${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
 A._clock=()=>{
   const el=$('.page .study-clock');if(!el)return;
@@ -23,8 +23,8 @@ A._clock=()=>{
   if($('b',el).textContent!==label)$('b',el).textContent=label
 };
 setInterval(()=>{focTick();A._clock();const e=$('#foc');if(e){const f=st(),l=left(f),m=(f?.m||cfg()[f?.p||'w'])*6e4;$('b',e).textContent=mmss(l);$('.v',e).setAttribute('stroke-dasharray',`${(l/m*276.5).toFixed(1)} 276.5`)}const n=$('#nav .n-focus span');if(n){const f=st();n.textContent=f?.end?mmss(left(f)):'Odaklan'}},500);
-A.focgo=()=>{const f=st()||{p:'w',k:0},c=cfg();if(f.end&&f.end<=Date.now())return focTick();if(f.end)return set({...f,end:null,rem:left(f)});const m=f.m&&f.rem!=null?f.m:c[f.p];const t=$('#foct')?.value.trim()??f.t;set({...f,t,m,end:Date.now()+(f.rem||m*6e4),rem:null})};
-export const startFocus=(t,m,sid)=>set({p:'w',k:st()?.k||0,t,m,end:Date.now()+m*6e4,sid});
+A.focgo=()=>{const f=st()||{p:'w',k:0},c=cfg();if(f.end&&f.end<=Date.now())return focTick();if(f.end)return set({...f,end:null,rem:left(f)});const m=f.m&&f.rem!=null?f.m:c[f.p];const t=$('#foct')?.value.trim()??f.t;set({...f,t,m,folder:f.rem?f.folder:conf('studyFolder'),end:Date.now()+(f.rem||m*6e4),rem:null});if(f.p==='w'&&!f.rem)resumeStudy()};
+export const startFocus=(t,m,sid)=>set({p:'w',folder:conf('studyFolder'),k:st()?.k||0,t,m,end:Date.now()+m*6e4,sid});
 A.focskip=()=>{const f=st()||{p:'w'};set({p:f.p==='w'?'b':'w',k:f.k||0,t:f.t})};A.focreset=()=>set(null);
 A.focset=()=>{const c=cfg(),I=(n,t)=>`<label class="f"><span>${t}</span><input type="number" name="${n}" min="1" max="180" value="${c[n]}"></label>`;const el=sheet('Süreler',`<div class="dt2">${I('w','Odaklanma (dakika)')}${I('b','Mola')}</div><div class="dt2">${I('l','Uzun mola')}${I('n','Kaç seansta bir uzun mola')}</div>`,{cls:'small',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});$('[data-ok]',el).onclick=()=>{setConf('foc',Object.fromEntries(['w','b','l','n'].map(k=>[k,Math.max(1,Math.min(180,+val(el,k)||c[k]))])));el.close();render()}};
 export function focusView(root){focTick();if(dersOn()&&/prog|plan|sinav/.test(S.ft))return dersView(root);const f=st()||{p:'w',k:0},c=cfg(),l=left(f),m=(f.m||c[f.p])*6e4,T=today(),F=all('focus'),D=d=>F.filter(x=>x.date===d).reduce((a,x)=>a+x.min,0),ws=wkStart(T,conf('first',1)),W=Array.from({length:7},(_,i)=>addD(ws,i)),mx=Math.max(60,...W.map(D)),wk=W.reduce((a,d)=>a+D(d),0),by=Object.create(null);for(const x of F)if(x.date>=addD(T,-30)&&x.title)by[x.title]=(by[x.title]||0)+x.min;let s=0;for(let d=D(T)?T:addD(T,-1);D(d);d=addD(d,-1))s++;const h=m=>m<60?m+' dk':(m/60|0)+' sa'+(m%60?` ${m%60} dk`:'');

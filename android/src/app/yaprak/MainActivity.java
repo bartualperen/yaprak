@@ -205,6 +205,30 @@ public class MainActivity extends Activity{
   @JavascriptInterface public void sttPut(String b,boolean first){try{FileOutputStream o=new FileOutputStream(Stt.pcm(MainActivity.this),!first);try{o.write(Base64.decode(b,0));}finally{o.close();}}catch(IOException e){Log.w("Yaprak",e);}}
   @JavascriptInterface public void stt(final String op){runOnUiThread(new Runnable(){public void run(){if(op.equals("stop"))Stt.stop();else if(op.equals("file"))Stt.start(MainActivity.this,true);else if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)Stt.start(MainActivity.this,false);else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},11);}});}
   @JavascriptInterface public boolean bioOk(){return Bio.ok(MainActivity.this);}
+  @JavascriptInterface public void focusClock(final long end,final boolean rest){
+   bg.execute(new Runnable(){public void run(){
+    NotificationManager manager=getSystemService(NotificationManager.class);
+    final int id=374605;
+    long remaining=end-System.currentTimeMillis();
+    if(remaining<=0){manager.cancel(id);return;}
+    try{
+     NotificationChannel channel=new NotificationChannel("focus_clock","Odak sayacı",NotificationManager.IMPORTANCE_DEFAULT);
+     channel.setSound(null,null);channel.enableVibration(false);
+     manager.createNotificationChannel(channel);
+     Intent intent=new Intent(MainActivity.this,MainActivity.class).setAction("app.yaprak.R")
+        .putExtra("route","{\"go\":\"view\",\"v\":\"focus\"}").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+     Notification.Builder clock=new Notification.Builder(MainActivity.this,"focus_clock")
+        .setContentTitle(rest?"Mola":"Odaklan").setSmallIcon(R.drawable.n_leaf)
+        .setContentIntent(PendingIntent.getActivity(MainActivity.this,id,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE))
+        .setOngoing(true).setOnlyAlertOnce(true).setCategory("stopwatch")
+        .setWhen(end).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setTimeoutAfter(remaining);
+     if(Build.VERSION.SDK_INT>=36){
+      Bundle extras=new Bundle();extras.putBoolean("android.requestPromotedOngoing",true);clock.addExtras(extras);
+     }
+     manager.notify(id,clock.build());
+    }catch(RuntimeException ex){Log.w("Yaprak","Odak bildirimi gösterilemedi",ex);}
+   }});
+  }
   @JavascriptInterface public void bio(final String op,final String key){runOnUiThread(new Runnable(){public void run(){Bio.run(MainActivity.this,op,key);}});}
   @JavascriptInterface public void rules(final String j){bg.execute(new Runnable(){public void run(){Rules.save(getApplicationContext(),j);}});}
   @JavascriptInterface public void calOut(final String m){runOnUiThread(new Runnable(){public void run(){if(m.equals("off")||checkSelfPermission(Manifest.permission.WRITE_CALENDAR)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED)CalOut.set(MainActivity.this,m);else{want=m;requestPermissions(new String[]{Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR},6);}}});}
