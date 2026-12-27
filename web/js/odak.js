@@ -13,7 +13,7 @@ const PH={w:'Odaklan',b:'Mola',l:'Uzun mola'};
 export function focTick(){const f=st();if(!f?.end||f.end>Date.now())return;if(f.p==='w'){put({type:'focus',folder:f.folder,title:f.t||'',date:ds(new Date(f.end)),min:f.m,end:f.end});const q=f.sid&&get(f.sid);if(q&&!q.done){const l=(q.log||0)+f.m;studyDone(q.id,l>=q.min,l)}const k=(f.k||0)+1;setConf('fo',{p:k%cfg().n?'b':'l',k,t:f.t})}else setConf('fo',{p:'w',k:f.k,t:f.t});if(S.view==='focus')render();if(Date.now()-f.end<9e4)toast(f.p==='w'?'Seans bitti, mola zamanı':'Mola bitti')}
 const left=f=>f?.end?Math.max(0,f.end-Date.now()):f?.rem??cfg()[f?.p||'w']*6e4,mmss=ms=>{const s=Math.ceil(ms/1000);return `${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
 A._clock=()=>{
-  const el=$('.page .study-clock');if(!el)return;
+  const el=Array.from(document.querySelectorAll('.page .study-clock')).at(-1);if(!el)return;
   const f=st(),k=f?.end?'pause':'play';
   if(el.dataset.mode!==k){
     el.dataset.mode=k;el.innerHTML=ic(k)+'<b></b>';

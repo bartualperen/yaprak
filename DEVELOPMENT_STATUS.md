@@ -1,0 +1,17 @@
+# Yaprak 1.6 geliştirme durumu
+
+İlk deneme paketi derleme 16. Kararlı sürüm 1.5 derleme 15. Çalışma dalı `feature/1.6`.
+
+## Deneme akışı
+
+1. Diğer → Menüyü düzenle içinden Sağlık ve Ödemeler’i aç. Yeniden başlatınca seçimleri kontrol et.
+2. Odaklan bölümünde bir klasör seç ve en az iki PDF ekle.
+3. Çalışma masası düğmesine bas. Geniş ekranda yazı defteri PDF yanında açılır. Telefonda PDF çubuğundaki defter simgesi ile geçiş yapılır.
+4. Bir cümle yaz, PDF değiştir, defteri kapatıp aç ve içeriği kontrol et. Sayaç ayrıca başlatılır.
+5. Defter çubuğundaki çift okla aynı klasörden başka bir yazı notu seç.
+
+## Teknik notlar
+
+PDF ve metin notları mevcut kayıt biçimini kullanır. Ders başına PDF ve defter seçimi cihazda saklanır. Bölme oranı tüm paneller için ortaktır. Sync ve sunucu altyapısı kapsam dışıdır.
+
+Sonraki denemede panel kapanışları, dokunmatik ve klavye davranışları, dar pencereler ve uzun ders adları incelenmeli. Tek kalem editörü olduğu için aynı anda iki bağımsız çizim yüzeyi desteklenmiyor. S Pen ve uygulama güncellemesi gerçek cihazda doğrulanmalı.

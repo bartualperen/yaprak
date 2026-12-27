@@ -55,6 +55,7 @@ export function mount(el,kind,id,close){hush();el._k=kind;el._id=id;el._close=cl
 export function unmount(el){const sp=el.matches('.pa,.pb');if(sp||calm()||document.visibilityState!=='visible')el.remove();else{el.classList.replace('page','pgx');el.inert=true;setTimeout(()=>el.remove(),170)}if(sp)unsplit();if(!$('.page'))document.body.classList.remove('full')}
 export function unsplit(){document.body.classList.remove('split');$('.spl')?.remove();$$('.pa,.pb').forEach(e=>e.classList.remove('pa','pb'))}
 function split(a,b){unsplit();document.body.classList.add('split');a.classList.add('pa');b.classList.add('pb');const d=document.createElement('div');d.className='spl';d.tabIndex=0;d.setAttribute('role','separator');d.setAttribute('aria-label','Bölme sınırı');d.innerHTML='<i></i>';document.body.append(d);
-  const set=v=>document.body.style.setProperty('--sp',Math.max(22,Math.min(78,v))+'%'),row=()=>getComputedStyle(d).cursor==='row-resize';
+  const set=v=>{const pct=Math.max(22,Math.min(78,v));document.body.style.setProperty('--sp',pct+'%');try{localStorage.setItem('yaprak:divider',pct)}catch{}},row=()=>getComputedStyle(d).cursor==='row-resize';
+  try{const saved=Number(localStorage.getItem("yaprak:divider"));if(saved>=22&&saved<=78)set(saved)}catch{}
   d.onpointerdown=e=>{e.preventDefault();d.setPointerCapture(e.pointerId);d.onpointermove=m=>set(row()?m.clientY/innerHeight*100:m.clientX/innerWidth*100)};d.onpointerup=d.onpointercancel=()=>d.onpointermove=null;
   d.onkeydown=e=>{const k={ArrowLeft:-4,ArrowUp:-4,ArrowRight:4,ArrowDown:4}[e.key];if(k){e.preventDefault();set((parseFloat(document.body.style.getPropertyValue('--sp'))||50)+k)}}}

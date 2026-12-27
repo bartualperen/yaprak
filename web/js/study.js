@@ -1,6 +1,6 @@
 // Ders kaynakları Notlar'daki klasörü kullanır. Okuma konumu cihaza özeldir.
 import {$,esc,ic,today,hm} from './util.js';
-import {A,S,choose,askText,toast,render,pages,COLORS} from './ui.js';
+import {A,S,setSide,choose,askText,toast,render,pages,COLORS} from './ui.js';
 import {all,get,put,patch,conf,setConf} from './store.js';
 import {lessonsOn} from './when.js';
 import {importFile} from './docs.js';
@@ -71,7 +71,7 @@ export function studyPanel(){
   return `<section class="study-box">
     ${active?`<button class="study-pick" data-a="lessonRead" data-id="${esc(active.r.id)}">${ic('graduation-cap')}<span><small>Şu an · Notları aç</small><b>${esc(active.r.title)}</b></span>${ic('chevron-right')}</button>`:''}
     <button class="study-pick"  data-a="studyPick">${ic('folder-open')}<span><small>Ders klasörü${minutes?' · '+minutes+' dk':''}</small><b>${esc(f?.name||'Ders veya klasör seç')}</b></span>${ic('chevron-down')}</button>
-    ${f?`<div class="study-actions">${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}</div>
+    ${f?`<div class="study-actions">${L.some(isPdf)?button('studyDesk','columns-2','Çalışma masası'):''}${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}</div>
     ${L.length?`<div class="study-list">${L.map((n,i)=>`<button data-a="studyOpen" data-id="${n.id}" class="${current===n?'current':''}"><small>${i+1}</small>${ic(icon(n))}<span>${esc(title(n))}</span>${current===n?`<small>Devam${pageOf(n)>1?' · s. '+pageOf(n):''}</small>`:''}</button>`).join('')}</div>`:'<p>PDF ve notlarını ekle. Dosyalar adlarına göre sıralanır.</p>'}`:'<p>Notlarını ve PDF’lerini sayaç çalışırken sırayla aç.</p>'}
   </section>`
 }
@@ -104,19 +104,26 @@ async function openResource(id,old){
   const f=selected(),n=get(id);if(opening||!f||!n||n.trash||n.folder!==f.id)return;
   opening=true;
   try{
-    if(old){old._close();if(old.matches('.page'))return}
+    const paired=old?.matches('.pa,.pb')&&$('.desk-return');
+    if(paired)paired.closest('.page')._close();
+    if(old){old._close();if(old.isConnected&&old.matches('.page'))return}
     await A.note({dataset:{id:n.id,page:pageOf(n)}});
-    attach(f,n)
+    attach(f,n);
+    if(paired&&isPdf(n)){
+      const btn=$('.page.ink .study-bar [data-a=studyDesk]');
+      if(btn)await A.studyDesk(btn)
+    }
   }finally{opening=false}
 };
 function attach(f,n){
   const el=pages().find(p=>p._id===n.id);if(!el)return;
+  if(isPdf(n))setConf('deskPdf:'+f.id,n.id);
   setConf('reading:'+f.id,n.id);$('.study-bar',el)?.remove();
   const L=contents(f),i=L.findIndex(x=>x.id===n.id);
   const next=(j,dir,t)=>`<button class="ib" data-a="studyOpen" data-id="${L[j]?.id||''}" aria-label="${t}" ${L[j]?'':'disabled'}>${ic('chevron-'+dir)}</button>`;
   const bar=document.createElement('div');bar.className='study-bar';
   bar.innerHTML=`<button data-a="studyJump" aria-label="Klasördeki dosyalar">${ic('list')}<span>${esc(f.name)}</span> ${i+1}/${L.length}</button>
-    <button data-a="focgo" class="study-clock"></button>${next(i-1,'left','Önceki dosya')}${next(i+1,'right','Sonraki dosya')}`;
+    ${isPdf(n)?deskButton():''}<button data-a="focgo" class="study-clock"></button>${next(i-1,'left','Önceki dosya')}${next(i+1,'right','Sonraki dosya')}`;
   $('.ph1',el).after(bar);A._clock();
   $('.is',el)?.addEventListener('scrollend',()=>el.matches('.page')&&el._remember?.());
 
@@ -126,3 +133,48 @@ A.studyJump=async b=>{
   const id=await choose(f.name,contents(f).map((n,i)=>({t:(i+1)+'. '+title(n),icon:icon(n),v:n.id})));
   if(id&&b.isConnected&&id!==b.closest('.page')._id)openResource(id,b.closest('.page'))
 };
+
+// PDF ve yazı notları mevcut klasörde kalır. Eşleştirme cihaza özeldir.
+function isPdf(n){return n?.kind==='ink'&&!n.lock&&n.pages?.some(p=>p.pdf)}
+function deskButton(){
+ return `<button class="ib" data-a="studyDesk" aria-label="Ders defterini aç" title="Ders defterini aç">${ic('notebook-pen')}</button>`
+}
+let deskBusy=false;
+A.studyDesk=async b=>{
+ const f=selected();if(!f||deskBusy)return;
+ const list=contents(f),pdfs=list.filter(isPdf),host=b.closest('.page');
+ const source=pdfs.find(n=>n.id===host?._id)||pdfs.find(n=>n.id===conf('deskPdf:'+f.id))||pdfs.find(n=>n.id===last(f))||pdfs[0];
+ if(!source)return toast('Önce ders klasörüne bir PDF ekle.');
+ const key='deskNote:'+f.id;
+ let note=list.find(n=>n.id===conf(key)&&!n.lock&&n.kind==='text');
+ deskBusy=true;
+ try{
+   if(!note){
+     const options=list.filter(n=>!n.lock&&n.kind==='text');
+     const id=options.length?await choose('Ders defteri',[
+       {v:'new',t:'Yeni defter oluştur',icon:'plus'},
+       ...options.map(n=>({v:n.id,t:title(n),icon:'notebook-pen'}))
+     ]):'new';
+     if(!id||!b.isConnected)return;
+     note=id==='new'?put({type:'note',kind:'text',folder:f.id,title:f.name+' · Ders defteri',html:''}):get(id);
+     if(!note)return;
+     setConf(key,note.id)
+   }
+   setConf('deskPdf:'+f.id,source.id);
+   if(!host)await openResource(source.id,null);
+   const pdf=pages().find(p=>p._id===source.id);
+   if(!pdf)return;
+   if(!host&&innerWidth<820)return;
+   if(pages().some(p=>p._id===note.id))return;
+   if(innerWidth>=820)setSide(true);
+   try{await A.note({dataset:{id:note.id}})}finally{setSide(false)}
+   const editor=pages().find(p=>p._id===note.id);
+   if(!editor)return;
+   const bar=document.createElement('div');bar.className='study-bar desk-return';
+   bar.innerHTML=`<button title="PDF’ye dön">${ic('chevron-left')}<span>${esc(title(source))}</span></button><button class="ib" aria-label="Defter değiştir">${ic('repeat')}</button>`;
+   $('button',bar).onclick=()=>editor._close();
+   $('.ib',bar).onclick=()=>{editor._close();setConf(key,null);const btn=$('[data-a=studyDesk]',pdf);if(btn)A.studyDesk(btn)};
+   $('.ph1',editor).after(bar);
+   if(innerWidth<820){const clock=document.createElement('button');clock.className='study-clock';clock.dataset.a='focgo';bar.append(clock);A._clock()}
+ }finally{deskBusy=false}
+}
