@@ -23,3 +23,7 @@ Sonraki denemede panel kapanışları, dokunmatik ve klavye davranışları, dar
 ## 1.6 Beta 2 · Derleme 17
 
 Odaklan → Kartlar ile metin kartları ve aralıklı tekrar, PDF seçiminden cevap aktarma, kaynak araması ve cihazda ders başına saklanan final hesabı eklendi. Yeni flash kayıtları için eski sürümlerle eşitleme doğrulanmadı. Ağ protokolü değişmedi. Kart kaydı, yeniden açma, final hesabı, masaüstü ve mobil kaynak araması, 112 yerleşim ve 17 Android testi geçti. PDF seçim hareketini fiziksel cihazda dene. Sonraki aşamada S Pen ve not editörüne odaklan.
+
+## 1.6 Beta 3 · Derleme 18
+
+Notlar → Tara ile önizleme ve döndürme. PDF, kalem notu, tarama ve Excel için Ctrl+P veya Seçenekler → Yazdır / Önizle. Baskı PDF’i görüntü tabanlıdır. Excel etkin sekmedeki değerleri aktarır. İşaretleme gizleme PDF ve tarama üzerindeki tüm katmanı kaldırır. Word sistem yazdırmasını kullanır. Chromium baskı, hücre aralığı, tarama, bölünmüş görünüm, pano, 112 yerleşim ve 17 Android testi geçti. Fiziksel yazıcı ve Android kamera akışı doğrulanmadı.

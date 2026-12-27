@@ -1,7 +1,7 @@
 // Belge tarama: fotoğraftaki kâğıdı düzeltir, zemini beyazlatır, sayfa yapar
 import {$,$$,ic,fmt,today} from './util.js';
-import {A,sheet,toast,choose} from './ui.js';
-import {addFile,put} from './store.js';
+import {S,A,sheet,toast,choose} from './ui.js';
+import {addFile,get,put} from './store.js';
 /** Tek ya da çok resim: telefonda çek veya seç */
 export async function pickImg({cap,multi}={}){let v=cap;if(cap==null&&matchMedia('(pointer:coarse)').matches){v=await choose('Fotoğraf',[{v:1,t:'Fotoğraf çek',icon:'camera'},{v:0,t:'Galeriden seç',icon:'image'}]);if(v==null)return null}const L=await pick(!!v,!multi);return multi?L:L[0]||null}
 export const cropOne=(f,t,b)=>crop(f,0,1,t,b);
@@ -21,11 +21,33 @@ export function warp(img,q,mode,max=1654){const s=document.createElement('canvas
         if(mode==='sb'){const v=(o[i]*3+o[i+1]*6+o[i+2])/10/B,z=Math.max(0,Math.min(255,(v-.52)/.26*255));o[i]=o[i+1]=o[i+2]=z}else for(let t=0;t<3;t++){const v=o[i+t]/B;o[i+t]=Math.max(0,Math.min(255,(v-.12)/.8*255))}}}}
   G.putImageData(O,0,0);return c}
 const crop=(f,k,n,ttl,btn)=>new Promise(async ok=>{let img;try{img=await createImageBitmap(f)}catch{toast('Resim açılamadı');return ok(null)}const c=document.createElement('canvas'),z=Math.min(1,900/Math.max(img.width,img.height));c.width=img.width*z;c.height=img.height*z;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,c.width,c.height);const t=document.createElement('canvas'),tz=220/Math.max(c.width,c.height);t.width=c.width*tz;t.height=c.height*tz;const tg=t.getContext('2d');tg.drawImage(c,0,0,t.width,t.height);let q=corners(tg.getImageData(0,0,t.width,t.height).data,t.width,t.height),v=null,mode='belge';
-  const el=sheet(ttl||(n>1?`Belge tara (${k+1} / ${n})`:'Belge tara'),`<p class="hint">Köşeleri kâğıdın kenarlarına sürükle.</p><div class="scn"><div></div></div><div class="seg" role="radiogroup">${[['belge','Belge'],['sb','Siyah beyaz'],['renk','Fotoğraf']].map(([a,b])=>`<label><input type="radio" name="md" value="${a}" ${a===mode?'checked':''}><span>${b}</span></label>`).join('')}</div>`,{foot:`<button class="btn" data-all>Tamamını al</button><button class="btn pri" data-ok>${btn||(k+1<n?'Sonraki':'Sayfayı ekle')}</button>`,onclose:()=>ok(v)});
+  const el=sheet(ttl||(n>1?`Belge tara (${k+1} / ${n})`:'Belge tara'),`<p class="hint">Köşeleri kâğıdın kenarlarına sürükle.</p><div class="scn"><div></div></div><div class="scanActions"><button class="btn sm" data-preview>Önizle</button><button class="btn sm" data-rotate>90° döndür</button></div><div class="seg" role="radiogroup">${[['belge','Belge'],['sb','Siyah beyaz'],['renk','Fotoğraf']].map(([a,b])=>`<label><input type="radio" name="md" value="${a}" ${a===mode?'checked':''}><span>${b}</span></label>`).join('')}</div>`,{foot:`<button class="btn" data-all>Tamamını al</button><button class="btn pri" data-ok>${btn||(k+1<n?'Sonraki':'Sayfayı ekle')}</button>`,onclose:()=>{img.close();ok(v)}});
   const b=$('.scn>div',el);b.append(c);b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon/></svg>'+q.map((_,i)=>`<button data-c="${i}" aria-label="${i+1}. köşe"></button>`).join(''));const draw=()=>{$('polygon',b).setAttribute('points',q.map(p=>p.map(x=>x*100).join()).join(' '));$$('[data-c]',b).forEach((h,i)=>{h.style.left=q[i][0]*100+'%';h.style.top=q[i][1]*100+'%'})};draw();
   b.onpointerdown=e=>{const h=e.target.closest('[data-c]');if(!h)return;e.preventDefault();b.setPointerCapture(e.pointerId);b.onpointermove=m=>{const r=b.getBoundingClientRect();q[h.dataset.c]=[Math.max(0,Math.min(1,(m.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(m.clientY-r.top)/r.height))];draw()}};b.onpointerup=b.onpointercancel=()=>b.onpointermove=null;
-  el.addEventListener('change',e=>mode=e.target.value);$('[data-all]',el).onclick=()=>{q=[[0,0],[1,0],[1,1],[0,1]];draw()};$('[data-ok]',el).onclick=()=>{v=warp(img,q,mode);el.close()}});
+  let turns=0,show=false;
+  const result=src=>{
+    const page=warp(src,q,mode);
+    if(!turns)return page;
+    const rotated=document.createElement('canvas');
+    rotated.width=turns%2?page.height:page.width;rotated.height=turns%2?page.width:page.height;
+    const g=rotated.getContext('2d');g.translate(rotated.width/2,rotated.height/2);g.rotate(turns*Math.PI/2);
+    g.drawImage(page,-page.width/2,-page.height/2);return rotated
+  };
+  const refresh=()=>{
+    $('.scanResult',el)?.remove();b.hidden=show;
+    $('[data-preview]',el).textContent=show?'Köşeleri düzelt':'Önizle';
+    if(show){const page=result(c);page.className='scanResult';b.after(page)}
+  };
+  $('[data-preview]',el).onclick=()=>{show=!show;refresh()};
+  $('[data-rotate]',el).onclick=()=>{turns=(turns+1)%4;show=true;refresh()};
+  el.addEventListener('change',e=>{mode=e.target.value;show=true;refresh()});$('[data-all]',el).onclick=()=>{q=[[0,0],[1,0],[1,1],[0,1]];draw();refresh()};$('[data-ok]',el).onclick=()=>{try{
+    for(let i=0;i<4;i++){
+      const [a,b,c]=[q[i],q[(i+1)%4],q[(i+2)%4]];
+      if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<.001)return toast('Köşeler çakışıyor. Kırpmayı düzelt.')
+    }
+    v=result(img);el.close()
+  }catch{toast('Görüntü işlenemedi. Kırpmayı kontrol et.')}}});
 export async function scanPages(){const v=matchMedia('(pointer:coarse)').matches?await choose('Belge tara',[{v:'c',t:'Fotoğraf çek',icon:'camera'},{v:'g',t:'Galeriden seç',icon:'image'}]):'g';if(!v)return[];const out=[];let F=await pick(v==='c');
   while(F.length){for(let i=0;i<F.length;i++){const c=await crop(F[i],i,F.length);if(!c)continue;const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));out.push({bg:'blank',h:Math.round(1000*c.height/c.width),img:await addFile(b,'tarama.jpg'),o:[]})}
     if(v==='c'&&out.length&&await choose(`${out.length} sayfa tarandı`,[{v:1,t:'Bir sayfa daha',icon:'camera'},{v:0,t:'Bitir',icon:'check'}]))F=await pick(true);else F=[]}return out}
-A.scan=async()=>{const p=await scanPages();if(p.length){const n=put({type:'note',kind:'ink',title:'Tarama '+fmt(today(),'k'),folder:null,pages:p});A.note({dataset:{id:n.id}})}};
+A.scan=async()=>{const p=await scanPages();if(p.length){const n=put({type:'note',kind:'ink',title:'Tarama '+fmt(today(),'k'),folder:get(S.nf)?.type==='folder'?S.nf:null,pages:p});A.note({dataset:{id:n.id}})}};

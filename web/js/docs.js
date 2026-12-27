@@ -1,4 +1,5 @@
 // PDF, Word, Excel, PowerPoint, metin ve medya dosyaları
+import {preview} from './print.js';
 import {$,$$,esc,ic,script,clean,size,plain} from './util.js';
 import {A,toast,menu,render,askText,ask,mount,unmount} from './ui.js';
 import {readDocx} from './docx.js';
@@ -34,7 +35,7 @@ export async function view(id,note){const m=db[id];if(!m||m.gone)return toast('D
   if(k==='pdf'&&!note){const v=put({type:'note',kind:'ink',title:m.name.replace(/\.pdf$/i,''),pages:(await pdfPages(id))?.pages||[]});if(v.pages.length)return A.note({dataset:{id:v.id}});trash(v.id)}
   if(cur){cur.guard=null;closeDoc()}const el=document.createElement('div');el.className='page doc';el.innerHTML=`<header class="ph1"><button class="ib" data-a="closedoc" aria-label="Geri">${ic('chevron-left')}</button><h1>${esc(note?.title||m.name)}</h1><span class="es">${size(m.size)}</span><span class="dt1"></span>${note?`<button class="ib" data-i="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button>`:''}<button class="ib" data-dm aria-label="Seçenekler">${ic('ellipsis-vertical')}</button></header><div class="dbd"><p class="empty">Açılıyor…</p></div>`;
   cur={el};mount(el,'doc',note?.id||id,closeDoc);if(note)$('[data-i=side]',el).onclick=()=>A._sideMenu(el,note.id);const bd=$('.dbd',el),tl=$('.dt1',el);
-  $('[data-dm]',el).onclick=e=>menu(e.target.closest('button'),[{t:'Başka uygulamada aç',icon:'external-link',f:()=>A._openWith(id)},{t:'Dosyayı kaydet',icon:'download',f:()=>A._save(blob,m.name)},note&&{t:'Yeniden adlandır',icon:'pencil',async f(){const v=await askText('Ad','Ad',note.title);if(v){patch(note.id,{title:v});$('h1',el).textContent=v}}},note&&{t:'Sil',icon:'trash-2',danger:1,f(){cur.guard=null;closeDoc();A._trash(note.id)}}]);
+  $('[data-dm]',el).onclick=e=>menu(e.target.closest('button'),[el.printPreview&&{t:'Yazdır / Önizle',icon:'printer',f:el.printPreview},{t:'Başka uygulamada aç',icon:'external-link',f:()=>A._openWith(id)},{t:'Dosyayı kaydet',icon:'download',f:()=>A._save(blob,m.name)},note&&{t:'Yeniden adlandır',icon:'pencil',async f(){const v=await askText('Ad','Ad',note.title);if(v){patch(note.id,{title:v});$('h1',el).textContent=v}}},note&&{t:'Sil',icon:'trash-2',danger:1,f(){cur.guard=null;closeDoc();A._trash(note.id)}}]);
   // kaydedilen dosya notun yeni dosyası olur; diskten açıldıysa özgün dosyaya da yazılır
   const commit=async(f,msg)=>{const nid=await addFile(f,f.name);if(note){patch(note.id,{file:nid,keep:[...new Set([...(note.keep||[]),id])].slice(-3)});note=get(note.id);if(note.src&&A._back){id=nid;return (await A._back(note,f,msg)),nid}toast(msg||'Kaydedildi')}else{toast('Yeni dosya olarak kaydedildi');A._save(f,f.name)}id=nid;return nid};
   const guard=d=>cur.guard=()=>{if(!d())return true;ask('Kaydedilmemiş değişiklik','Değişiklikler kaydedilmedi.','Kaydetmeden çık',true).then(v=>{if(v&&cur){cur.guard=null;closeDoc()}});return false};
@@ -54,6 +55,15 @@ export async function view(id,note){const m=db[id];if(!m||m.gone)return toast('D
   }catch(e){console.warn(e);bd.innerHTML=`<div class="blank">${ic('file')}<p>Dosya açılamadı. Bozuk veya parolalı olabilir.</p><button class="btn pri">Başka uygulamada aç</button></div>`;$('.btn',bd).onclick=()=>A._openWith(id)}}
 const CN=i=>{let s='';for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s};
 function sheets(bd,tl,ID,commit,S){let t=0,edits={},lim=300;
+  bd.closest('.page').printPreview=()=>{
+    $('td input',bd)?.blur();
+    const rows=S[t].rows.map(r=>[...r]);
+    for(const [ref,v] of Object.entries(edits)){
+      const [tab,r,c]=ref.split('|').map(Number);
+      if(tab===t)(rows[r]??=[])[c]=v
+    }
+    preview({title:S[t].name,rows})
+  };
   const draw=()=>{const s=S[t],n=Math.min(s.rows.length+(s.rows.length<lim?3:0),lim),c=Math.min(60,Math.max(6,...s.rows.slice(0,lim).map(r=>r.length)));
     bd.innerHTML=`<div class="stw"><table class="xl"><thead><tr><th></th>${Array.from({length:c},(_,i)=>`<th>${CN(i)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:n},(_,r)=>`<tr><th>${r+1}</th>${Array.from({length:c},(_,j)=>{const v=edits[t+'|'+r+'|'+j]??s.rows[r]?.[j]??'';return `<td data-r="${r}" data-c="${j}" tabindex="0" class="${v!==''&&!isNaN(String(v).replace(/[.,₺%\s]/g,''))?'nu':''}">${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>${s.rows.length>lim?`<button class="btn" data-more>${s.rows.length-lim} satır daha</button>`:''}</div><div class="tabs">${S.map((x,i)=>`<button data-tb="${i}" class="${i===t?'on':''}">${esc(x.name)}</button>`).join('')}</div>`};
   draw();cur.guard=()=>{if(!Object.keys(edits).length)return true;ask('Kaydedilmemiş değişiklik','Tablodaki değişiklikler kaydedilmedi.','Kaydetmeden çık',true).then(v=>{if(v&&cur){cur.guard=null;closeDoc()}});return false};

@@ -497,3 +497,21 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 .grades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;margin-top:14px}
 .grades .btn{white-space:normal;padding:8px}
 .gradeResult{padding:14px;border-radius:14px;background:var(--soft);font-weight:600}
+.printJob{display:none}
+.prOpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.prOpts input,.prOpts select{min-width:0;width:100%}
+.prNav,.scanActions{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
+.prNav span{font-size:13px;text-align:center}
+.prNav .ib{font-size:24px}
+.prView{display:grid;place-items:center;background:var(--soft);padding:12px;border-radius:14px}
+.prView canvas,.scanResult{max-width:100%;max-height:43vh;object-fit:contain;box-shadow:0 3px 10px #0003}
+.scn>div[hidden]{display:none!important}
+.mk.note-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mk.note-actions button{min-width:0}
+@media(max-width:550px){.mk.note-actions button{flex-direction:column;font-size:12px;gap:4px;padding-inline:2px}}
+@media print{
+ body:has(.printText):not(:has(.printJob))>:not(.printText){display:none!important}
+ body.split .page.printText,.page.printText{display:block!important;position:static!important;width:100%!important;height:auto!important;overflow:visible!important}
+ .printText .es2,.printText .ed{height:auto!important;overflow:visible!important}
+ .printText .note-modes,.printText .study-bar{display:none!important}
+}
