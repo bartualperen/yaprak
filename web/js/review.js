@@ -1,0 +1,76 @@
+import {$,esc,today,addD,fmt} from './util.js';
+import {A,sheet,toast,ask,val} from './ui.js';
+import {flush,all,get,put,patch,trash,conf,setConf} from './store.js';
+
+const deck=f=>all('flash').filter(c=>!f||c.folder===f).sort((a,b)=>a.due.localeCompare(b.due));
+export const dueCount=f=>deck(f).filter(c=>c.due<=today()).length;
+const folder=()=>all('folder').find(f=>f.id===conf('studyFolder'))?.id;
+A.pdfCard=(answer,source,page)=>edit({answer,source,page,folder:get(source)?.folder});
+function edit(card,refresh){
+ const el=sheet('Tekrar kartı',`<label class="f"><span>Soru</span><textarea rows="3" name="question" autofocus>${esc(card.title||'')}</textarea></label>
+ <label class="f"><span>Cevap</span><textarea rows="5" name="answer">${esc(card.answer||'')}</textarea></label>
+ <label class="f"><span>Ders klasörü</span><select name="folder"><option value="">Genel</option>${all('folder').map(f=>`<option value="${esc(f.id)}" ${card.folder===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>`,
+ {foot:`${card.id?'<button class="btn danger" data-remove>Sil</button>':''}<button class="btn pri" data-save>Kartı kaydet</button>`});
+ if(card.id)$('[data-remove]',el).onclick=async()=>{if(await ask('Kartı sil','Kart çöp kutusuna taşınacak.','Sil',true)){trash(card.id);el.close();refresh?.()}};
+ $('[data-save]',el).onclick=()=>{
+  const title=val(el,'question'),answer=val(el,'answer');
+  if(!title||!answer)return toast('Soruyu ve cevabı doldur.');
+  put({type:'flash',due:today(),...card,title,answer,folder:val(el,'folder')});
+  flush();el.close();refresh?.();toast('Kart kaydedildi')
+ }
+}
+A.review=()=>{
+ let f=folder();
+ const el=sheet('Tekrar kartları','<div class="deck"></div>',{foot:'<button class="btn" data-scope></button><button class="btn pri" data-create>Yeni kart</button>'});
+ const box=$('.deck',el);
+ function draw(){
+  const list=deck(f),due=list.filter(c=>c.due<=today());
+  $('[data-scope]',el).textContent=f?'Tüm dersler':'Seçili ders';
+  $('[data-scope]',el).hidden=!folder();
+  box.innerHTML=`<p class="hint">${esc(get(f)?.name||'Tüm dersler')} · Bugün ${due.length} / ${list.length} kart</p>
+   ${due.length?'<button class="btn pri" data-start>Tekrara başla</button>':list.length?'<p>Bugünkü tekrarlar tamam.</p>':'<p>Yeni kart ekle veya PDF’de metin seçip kart simgesine dokun.</p>'}
+   ${list.map(c=>`<button class="li" data-edit="${esc(c.id)}"><span>${esc(c.title)}<small>${fmt(c.due,'g')}${c.page?' · s. '+c.page:''}</small></span></button>`).join('')}`;
+  box.onclick=async e=>{
+   if(e.target.closest('[data-start]'))return show(due);
+   const b=e.target.closest('[data-edit]');if(b)edit(get(b.dataset.edit),draw)
+  }
+ }
+ function show(queue){
+  const c=queue.shift();if(!c)return draw();
+  const gap=c.gap||1,intervals=[0,1,Math.max(2,Math.round(gap*2)),Math.max(4,Math.round(gap*3))];
+  box.innerHTML=`<small>${queue.length+1} kart kaldı</small><h3>${esc(c.title)}</h3>
+    <button class="btn pri" data-reveal>Cevabı göster</button>
+    <div hidden><p>${esc(c.answer)}</p>${get(c.source)&&!get(c.source).trash?`<button class="lk" data-source>PDF’ye git · s. ${c.page}</button>`:''}
+    <div class="grades">${['Unuttum','Zor','Orta','Kolay'].map((t,i)=>`<button class="btn" data-rate="${i}">${t} · ${i?intervals[i]+' gün':'tekrar'}</button>`).join('')}</div></div>`;
+  box.onclick=async e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-reveal')){b.hidden=true;b.nextElementSibling.hidden=false;return}
+   if(b.hasAttribute('data-source')){el.close();return A.note({dataset:{id:c.source,page:c.page}})}
+   const days=intervals[b.dataset.rate];if(days==null)return;
+   patch(c.id,{gap:days,due:addD(today(),days),reviews:(c.reviews||0)+1});
+   box.onclick=null;if(!days)queue.push(get(c.id));await flush();show(queue)
+  }
+ }
+ $('[data-create]',el).onclick=()=>edit({folder:f},draw);
+ $('[data-scope]',el).onclick=()=>{f=f?null:folder();draw()};draw()
+};
+
+A.gradeCalc=()=>{
+ const key='grades:'+(folder()||'general'),values=conf(key,[null,40,60,0,null]);
+ const labels=['Vize / dönem içi','Vize ağırlığı (%)','Geçme notu','Final barajı','Beklenen final (isteğe bağlı)'];
+ const el=sheet('Final hesapla',`<p class="hint">${esc(get(folder())?.name||'Genel')} · Bu cihazda saklanır</p>
+ <div class="grades">${labels.map((t,i)=>`<label class="f"><span>${t}</span><input type="number" min="0" max="100" step="any" name="g${i}" value="${esc(String(values[i]??''))}"></label>`).join('')}</div><p class="gradeResult" aria-live="polite"></p>`,
+ {foot:'<button class="btn pri" data-x>Tamam</button>'});
+ const calculate=()=>{
+  const nums=labels.map((_,i)=>{const v=val(el,'g'+i);return v===''?null:Number(v)});
+  const [mid,w,target,min,final]=nums,out=$('.gradeResult',el);
+  if(nums.slice(0,4).includes(null)||nums.some(x=>x!=null&&(!Number.isFinite(x)||x<0||x>100))||w===100){
+   out.textContent='İlk dört alanı doldur. Vize ağırlığı %100’den az olmalı.';return
+  }
+  setConf(key,nums);
+  const need=Math.ceil(Math.max(min,(100*target-mid*w)/(100-w))-1e-9);
+  out.textContent=(need>100?'Bu ağırlıklarla hedefe ulaşılamıyor.':'Gereken en düşük final notu '+need)+' · Final ağırlığı %'+(100-w);
+  if(final!=null)out.textContent+=' · Ortalama '+((mid*w+final*(100-w))/100).toLocaleString('tr-TR')+(final<min?' · Baraj altında':'')
+ };
+ el.oninput=calculate;calculate()
+}

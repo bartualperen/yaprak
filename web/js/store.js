@@ -61,7 +61,7 @@ export async function addVer(id,force){const n=db[id];if(!n||n.lock||n.gone)retu
   L.push(v);let k=L.length,z=0;while(k>0&&L.length-k<25&&(z+=JSON.stringify(L[k-1]).length)<6e6)k--;const O=L.slice(Math.min(k,L.length-1));if(!idb){mv.set(id,O);return}if(!db[id]||db[id].lock)return;idb.transaction('ver','readwrite').objectStore('ver').put(O,id)}
 export const dropVers=id=>{mv.delete(id);if(idb)idb.transaction('ver','readwrite').objectStore('ver').delete(id)};
 // ---- birleştirme
-const T=new Set(['event','task','pay','note','folder','cal','list','day','habit','file','ext','med','meas','work','meal','hday','dia','code','web','rule','focus','lesson','exam','study','doc','exp','dos','ent']);
+const T=new Set(['flash','event','task','pay','note','folder','cal','list','day','habit','file','ext','med','meas','work','meal','hday','dia','code','web','rule','focus','lesson','exam','study','doc','exp','dos','ent']);
 export function merge(recs){let n=0;const now=Date.now();
   for(const r of recs){if(!r||typeof r.id!=='string'||!/^[\w:.-]{1,80}$/.test(r.id)||!T.has(r.type)||!(r.updated>0))continue;
     if(r.updated>now+864e5)r.updated=now;

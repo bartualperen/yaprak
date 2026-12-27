@@ -1,6 +1,7 @@
+import {dueCount} from './review.js';
 // Ders kaynakları Notlar'daki klasörü kullanır. Okuma konumu cihaza özeldir.
-import {$,esc,ic,today,hm} from './util.js';
-import {A,S,setSide,choose,askText,toast,render,pages,COLORS} from './ui.js';
+import {$,esc,ic,today,hm,norm} from './util.js';
+import {A,S,sheet,setSide,choose,askText,toast,render,pages,COLORS} from './ui.js';
 import {all,get,put,patch,conf,setConf} from './store.js';
 import {lessonsOn} from './when.js';
 import {importFile} from './docs.js';
@@ -73,6 +74,7 @@ export function studyPanel(){
     <button class="study-pick"  data-a="studyPick">${ic('folder-open')}<span><small>Ders klasörü${minutes?' · '+minutes+' dk':''}</small><b>${esc(f?.name||'Ders veya klasör seç')}</b></span>${ic('chevron-down')}</button>
     ${f?`<div class="study-actions">${L.some(isPdf)?button('studyDesk','columns-2','Çalışma masası'):''}${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}</div>
     ${L.length?`<div class="study-list">${L.map((n,i)=>`<button data-a="studyOpen" data-id="${n.id}" class="${current===n?'current':''}"><small>${i+1}</small>${ic(icon(n))}<span>${esc(title(n))}</span>${current===n?`<small>Devam${pageOf(n)>1?' · s. '+pageOf(n):''}</small>`:''}</button>`).join('')}</div>`:'<p>PDF ve notlarını ekle. Dosyalar adlarına göre sıralanır.</p>'}`:'<p>Notlarını ve PDF’lerini sayaç çalışırken sırayla aç.</p>'}
+    <div class="study-actions">${button("review","copy","Kartlar · "+dueCount(f?.id))}${button("gradeCalc","graduation-cap","Final hesapla")}</div>
   </section>`
 }
 A.studyNotes=()=>{S.nf=selected()?.id||'all';S.nq='';A.go({dataset:{v:'notes'}})};
@@ -130,8 +132,12 @@ function attach(f,n){
 }
 A.studyJump=async b=>{
   const f=selected();if(!f)return;
-  const id=await choose(f.name,contents(f).map((n,i)=>({t:(i+1)+'. '+title(n),icon:icon(n),v:n.id})));
-  if(id&&b.isConnected&&id!==b.closest('.page')._id)openResource(id,b.closest('.page'))
+  const list=contents(f),host=b.closest('.page');
+  const el=sheet(f.name,`<input class="ti" type="search" placeholder="Kaynak ara" aria-label="Kaynak ara"><div class="pick"></div>`);
+  const input=$('input',el),results=$('.pick',el);
+  const draw=()=>{results.innerHTML=list.filter(n=>norm(title(n)).includes(norm(input.value))).map(n=>`<button data-resource="${esc(n.id)}" ${host._id===n.id?'disabled':''}>${ic(icon(n))}<span>${esc(title(n))}${isPdf(n)?`<small>PDF · s. ${pageOf(n)}</small>`:''}</span>${host._id===n.id?ic('check'):''}</button>`).join('')||'<p class="hint">Kaynak bulunamadı.</p>'};
+  input.oninput=draw;draw();
+  results.onclick=e=>{const item=e.target.closest('[data-resource]');if(item&&b.isConnected){el.close();openResource(item.dataset.resource,host)}}
 };
 
 // PDF ve yazı notları mevcut klasörde kalır. Eşleştirme cihaza özeldir.

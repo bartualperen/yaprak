@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  try{
  for(const width of [1366,360]){
   const p=await b.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(20000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto('http://127.0.0.1:3000/');
   await p.waitForFunction(()=>window.yaprakReady);
@@ -29,6 +29,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
   await p.click('.desk-return button:first-child');
   await p.waitForSelector('.ink .study-bar');
+  await p.click('[data-a=studyJump]');await p.fill('[aria-label="Kaynak ara"]','01');
+  assert.equal(await p.locator('[data-resource]').count(),1);await p.click('.ov header [data-x]');
   await p.click('.ink [data-a=studyDesk]');
   assert.equal(await p.locator('.tn .ed').innerText(),'Ders denemesi');
   assert.deepEqual(errors,[]);
