@@ -44,6 +44,26 @@ for(const method of ['qr','manual']){
    await p.waitForSelector('[name=h]',{state:'detached'})
  }
  }
+ if(method==='qr'){
+  const sync=async()=>assert(await p.evaluate(()=>sy.syncNow(false)));
+  await p.evaluate(()=>store.put({type:'income',id:'grant',date:'2028-01-31',amount:1234,title:'Burs'}));
+  await sync();
+  const amount=()=>host.evaluate(async()=>(await import('./js/store.js')).get('grant')?.amount);
+  assert.equal(await amount(),1234);
+  await host.evaluate(async()=>{(await import('./js/store.js')).patch('grant',{amount:2500})});
+  await sync();
+  assert.equal(await p.evaluate(()=>store.get('grant').amount),2500);
+  await p.evaluate(()=>store.trash('grant'));
+  await sync();
+  assert(await host.evaluate(async()=>!!(await import('./js/store.js')).get('grant').trash));
+  const failed=await p.evaluate(async()=>{
+   const before=sy.st.at,original=window.flushAll;window.flushAll=async()=>false;
+   try{return !await sy.syncNow(false)&&before===sy.st.at&&sy.st.state==='Telefonda kayıt yapılamadı'}
+   finally{window.flushAll=original}
+  });
+  assert(failed);
+  await sync();
+ }
  await p.reload();await p.waitForFunction(()=>window.yaprakReady)
  assert(await p.evaluate(async()=>{const s=await import('./js/store.js');return !!s.conf('pair')&&s.db.testnote?.title==='Desktop'}))
  assert.deepEqual(errors,[]);console.log(method,'OK: wrong code, success, retained after reload');await p.close()

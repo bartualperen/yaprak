@@ -1,3 +1,10 @@
+# 1.8.1 · Derleme 23
+
+- Eşitleme, açık notların kaydını bekler. Cihazda kalıcı depolama yoksa veya eşitleme durumu kaydedilemiyorsa hata bildirir.
+- Yedek alınırken bekleyen bir yazma işlemi başarısız olursa yedekleme durur.
+- Satır içi çizimde kalem yan düğmesine temas sırasında basıldığında silgi devreye girer. Hızlı hareketlerde örnek noktalarının arasındaki çizgiler de silinir.
+- Hakkında ekranı derleme ve sürüm bilgisini gösterir.
+
 # 1.8 · Derleme 22
 
 - Harcamalar ekranındaki Gelir ve gider düğmesi ile Bugün ve Ödemeler ekranlarındaki aylık rapor aynı özeti açıyor.

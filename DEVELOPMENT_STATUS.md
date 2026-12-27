@@ -1,3 +1,9 @@
+# Yaprak 1.8.1 · Derleme 23 · Deneme paketi
+
+Yerel dal `fix/1.8.1`. Chromium'da 14 test grubu geçti. Yeni kontroller arasında iki tarayıcı oturumunda gelir eşitleme, başarısız kayıt, hasarlı yedek ve dosyalı geri yükleme var. Kalem yan düğmesi simülasyonunda silme ve yeniden yazma 360 ve 1366 pikselde doğrulandı. 50 sekme geçişi ile 100 sayfalık örnek PDF üzerinde 1, 31, 61, 100 ve tekrar 1. sayfalara erişim denendi.
+
+Gerçek S Pen donanımı, Windows kurulumu, iki fiziksel cihaz arasında Wi-Fi ve uzun süreli yük testleri bekliyor.
+
 # Yaprak 1.8 · Derleme 22 · Deneme paketi
 
 Yerel çalışma dalı `feature/1.8`. Önceki çalışmanın kaynak kaydı `feature/1.7`. İnternet sunucusu eklenmedi. Gelir kayıtlarını eşitlemek ve geri yüklemek için iki cihazda da 1.8 kullan.

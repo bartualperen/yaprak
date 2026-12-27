@@ -44,6 +44,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await p.mouse.move(box.x+30,box.y+25);await p.mouse.down();await p.mouse.move(box.x+120,box.y+60,{steps:12});await p.mouse.up()
   };
   await stroke();await stroke();await p.locator('.inlinePad').getByText('Geri al').click();
+  const cdp=await p.context().newCDPSession(p);
+  const pen=(type,x,y)=>cdp.send('Input.dispatchMouseEvent',{
+   type,pointerType:'pen',button:'left',buttons:type==='mouseReleased'?0:1,
+   x:box.x+x,y:box.y+y,clickCount:1
+  });
+  const side=detail=>p.evaluate(detail=>document.dispatchEvent(new CustomEvent('penButton',{detail})),detail);
+  const count=()=>p.evaluate(()=>st.get(document.querySelector('.ed figure').dataset.note).pages[0].o.length);
+  await pen('mousePressed',25,20);await side(true);
+  await pen('mouseMoved',30,25);await pen('mouseReleased',120,60);await side(false);
+  assert.equal(await count(),0);
+  await pen('mousePressed',30,25);await pen('mouseMoved',90,50);await pen('mouseReleased',120,60);
+  assert.equal(await count(),1);
   await p.locator('.inlinePad').getByText('Bitti').click();
   await p.click('[data-e=close]');await p.waitForTimeout(350);
   await p.reload();await ready();

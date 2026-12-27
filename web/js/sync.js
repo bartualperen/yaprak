@@ -1,7 +1,7 @@
 // Yerel ağ eşitlemesi: Windows sunucu, telefon istemci. Her ileti AES-GCM ile şifreli; anahtar eşleştirme kodundan türetilir.
 import {$,esc,ic,b64,unb64,script,hm,fmt,today,uid} from './util.js';
 import {A,S,toast,sheet,ask,render} from './ui.js';
-import {db,get,patch,version,merge,mergeSync,putBlob,getBlob,blobIds,filesOf,conf,setConf,onChange,flush} from './store.js';
+import {persistent,db,get,patch,version,merge,mergeSync,putBlob,getBlob,blobIds,filesOf,conf,setConf,onChange,flush} from './store.js';
 import {And,Desk,Art,http} from './native.js';
 const te=new TextEncoder(),td=new TextDecoder();
 export const st={state:'',at:conf('syncAt',0),busy:false};
@@ -26,6 +26,7 @@ const SB=Object.create(null),WT=new Set();const wake=()=>{const L=[...WT];WT.cle
 export async function serve(buf){const k=await key(conf('pairCode'));let m;try{m=await unpack(k,buf)}catch{return null}const {h,b}=m;const re=(o,x)=>pack(k,{...o,n:h.n},x);
   if(Math.abs(Date.now()-h.t)>36e5*26)return re({err:'Telefon ve bilgisayarın saati çok farklı'});
   if(h.op==='man'){
+    if(!persistent||await window.flushAll?.()===false)return re({err:'Bilgisayarda kayıt yapılamadı'});
     for(const [id,rev] of Object.entries(h.rev||{})){
       const r=get(id);
       if(r?.type==='note'&&r.rev&&r.updated===h.man[id]&&r.rev!==rev)patch(id,{})
@@ -39,12 +40,13 @@ export async function serve(buf){const k=await key(conf('pairCode'));let m;try{m
   if(h.op==='recs'){
     const q=SB[h.dev];
     if(h.token&&q?.token!==h.token)return re({err:'Oturum değişti'});
+    if(!persistent||await window.flushAll?.()===false)return re({err:'Bilgisayarda kayıt yapılamadı'});
     const changed=q?.version!==version;
     const n=mergeSync(h.recs,conf('base:'+h.dev,{})),ver=version;
     if(await flush()===false)return re({err:'Bilgisayarda kayıt yapılamadı'});
     if(q){
       for(const r of h.recs)q.base[r.id]=r.updated;
-      setConf('base:'+h.dev,q.base);
+      if(!setConf('base:'+h.dev,q.base))return re({err:'Bilgisayarda kayıt yapılamadı'});
       if(SB[h.dev]===q)delete SB[h.dev]
     }
     const blobs=await wantBlobs();
@@ -160,7 +162,9 @@ const priority=e=>e?.name==='OperationError'||e?.message==='HTTP 403'?4:
   ['ROUTE','REFUSED','TIMEOUT','NETWORK','ADDRESS'].includes(e?.message)?1:
   e?.message==='NOT_YAPRAK'?2:3;
 export async function syncNow(loud,candidate){const p=candidate||conf('pair');if(!p)return false;if(st.busy){if(candidate)toast('Eşitleme sürüyor. Bitince tekrar dene.');else again=1;return false}const run=session;clearTimeout(retry);st.busy=true;st.state='Eşitleniyor…';ui();
-  let host=null;try{const k=await key(p.code);let first,last;
+  let host=null;try{
+    if(!persistent||await window.flushAll?.()===false)throw Error('Telefonda kayıt yapılamadı');
+    const k=await key(p.code);let first,last;
     const tryHosts=async hosts=>{
       for(const h of hosts){
         if(session!==run)return;
@@ -196,10 +200,13 @@ export async function syncNow(loud,candidate){const p=candidate||conf('pair');if
       if(session!==run)throw Error('Bağlantı kesildi');
       return r
     };
+    if(!persistent||await window.flushAll?.()===false)throw Error('Telefonda kayıt yapılamadı');
+    if(session!==run)return false;
     const sent={...first.man},n=mergeSync(first.h.recs,conf('base',{}));const out=first.h.want.map(i=>db[i]).filter(Boolean);for(const r of [...first.h.recs,...out])sent[r.id]=r.updated;const r=await send({op:'recs',recs:out,token:first.h.n});
     if(await flush()===false)throw Error('Telefonda kayıt yapılamadı');
     if(session!==run)return false;
-    setConf('base',sent);ver=r.h.ver;
+    if(!setConf('base',sent))throw Error('Telefonda kayıt yapılamadı');
+    ver=r.h.ver;
     if(r.h.changed)again=1;
     await transfer(send,r.h.blobs||[],first.h.chunk===CHUNK);
     if(first.h.chunk){
