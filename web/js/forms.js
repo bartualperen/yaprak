@@ -51,9 +51,17 @@ A.newat=(el)=>quick({date:el.dataset?.d,time:el.dataset?.t,stop:el.dataset?.e});
 A.new=()=>S.view==='notes'?A.newnote({}):S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
 export function quick({date,time,stop,kind,text}={}){
   let k=kind||'event';
+  const examples={
+    event:'15:00 proje toplantısı',task:'yarın 09:00 kargoyu al',
+    note:'Ders notları',ink:'Devre çizimi',pay:'Elektrik faturası',
+    med:'D vitamini',habit:'20 sayfa kitap oku'
+  };
   const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['med','pill','İlaç'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
-   <input class="ti" id="qtext" autofocus autocomplete="off" value="${esc(text||'')}" placeholder="yarın 15:00 dişçi" aria-label="Ne eklensin?"><p class="qp" aria-live="polite"></p>`,{cls:'quick',foot:`<button class="btn" data-more>Ayrıntılar</button><button class="btn pri" data-add>Ekle</button>`});
-  const i=$('#qtext',el),info=()=>{const p=parse(i.value);if(p.kind&&!el.manual)k=p.kind;$$('[data-k]',el).forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)});
+   <input class="ti" id="qtext" autofocus autocomplete="off" value="${esc(text||'')}" aria-label="Ne eklensin?"><p class="qp" aria-live="polite"></p>`,{cls:'quick',foot:`<button class="btn" data-more>Ayrıntılar</button><button class="btn pri" data-add>Ekle</button>`});
+  const i=$('#qtext',el),info=()=>{const p=parse(i.value);if(p.kind&&!el.manual)k=p.kind;
+    i.placeholder=examples[k]||'Başlık';
+    i.classList.remove('bad');
+    $$('[data-k]',el).forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)});
     const d=p.date||date||(k==='event'?today():null),t=p.time||time;const q=$('.qp',el);
     q.textContent=k==='event'||k==='task'?[d?fmt(d,'g'):'Tarihsiz',t?t+(p.stop||stop?'–'+(p.stop||stop):''):k==='event'?'tüm gün':'',p.rep?repText(p.rep):''].filter(Boolean).join(', '):{note:'Not açılır, yazmaya başlarsın.',ink:'Boş sayfa açılır, kalemle yazarsın.',med:'Doz ve saatleri seçersin.',pay:'Banka veya servis seçip tutar ve günü girersin.',habit:'Her gün işaretlenen küçük hedef.'}[k];
     return {title:p.title,date:d,time:t,stop:p.stop||(p.time?null:stop),rep:p.rep}};
@@ -136,6 +144,8 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`${e&&s?`<button class="btn" data-pd>${r.paid?.[s]?'Ödenmedi yap':ic('check')+'Ödendi'}</button>`:'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});
   const draw=()=>{k=val(el,'kind');const q=norm($('#lgq',el).value),want=k==='sub'||k==='bill'?'sub':'bank';const L=Object.entries(LOGOS).filter(([i,l])=>q?(norm(l.n).includes(q)||i.includes(q.replace(/[^a-z0-9]/g,'' )||q)):l.k===want||i===lg);
     $('.lgg',el).innerHTML=L.map(([i,l])=>`<button type="button" data-lg="${i}" class="${i===lg?'on':''}" aria-pressed="${i===lg}">${logo(i)}<small>${esc(l.n)}</small></button>`).join('')||'<p class="hint">Listede yok. Adını yazman yeterli, baş harflerinden bir simge yapılır.</p>';
+    $('[name=title]',el).placeholder={card:'Bonus kartı',sub:'Müzik aboneliği',bill:'Elektrik faturası',loan:'Bilgisayar taksiti'}[k];
+    $('#lgq',el).placeholder=want==='bank'?'Banka ara':'Firma veya servis ara';
     $('.lc',el).hidden=k!=='loan';$('.kes',el).hidden=k!=='card';$('.dl2',el).textContent=k==='card'?'Son ödeme günü':'İlk ödeme';$('.aml',el).textContent=k==='card'?'Ekstre tutarı':'Tutar';$('.pr',el).hidden=k==='card'||k==='loan';
     $('.ah',el).textContent=k==='card'?`${e&&s?fmt(s)+' ödemesinin tutarı. ':''}Tutar her ay değişir; boş bırakıp ekstre gelince yazabilirsin. Kart numarası gerekmez.`:''};
   // Seçilen bankanın tam logosu, kart gibi

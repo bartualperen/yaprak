@@ -24,10 +24,26 @@ export function info(n,c){const t=plain(n.html),w=(t.match(/[\p{L}\d]+(?:['’][
   const el=sheet('Ayrıntılar',`<p class="hint">${w} kelime, ${t.replace(/\s/g,'').length} harf, okuması yaklaşık ${Math.max(1,Math.round(w/200))} dk</p>${H.length?`<h4>İçindekiler</h4><div class="pick toc">${H.map((h,i)=>`<button data-h="${i}" class="t${h.tagName[1]}"><span>${esc(h.textContent)}</span></button>`).join('')}</div>`:''}${L.length?`<h4>Buna bağlanan notlar</h4><div class="pick">${L.map(x=>`<button data-l="${x.id}">${ic(icon(x))}<span>${esc(x.title||'Adsız not')}</span></button>`).join('')}</div>`:''}${R.length?`<h4>Hatırlatıcılar</h4><div class="pick">${R.map(x=>`<button data-r="${x.id}">${ic('bell')}<span>${esc(x.title)}<small>${x.date?rel(x.date):''}${x.time?' '+x.time:''}</small></span></button>`).join('')}</div>`:''}`);
   el.addEventListener('click',e=>{const h=e.target.closest('[data-h]'),l=e.target.closest('[data-l]'),r=e.target.closest('[data-r]');if(!h&&!l&&!r)return;el.close();if(h)setTimeout(()=>H[h.dataset.h].scrollIntoView({behavior:'smooth',block:'start'}),180);if(l)A.note({dataset:{id:l.dataset.l}});if(r)A.open({dataset:{id:r.dataset.r,k:'task',s:get(r.dataset.r).date}})})}
 // ---- sürüm geçmişi
-export async function versions(id){await addVer(id,1);const L=(await getVers(id)).reverse();if(!L.length)return toast('Henüz eski sürüm yok');
+export async function versions(id){
+  if(!await window.flushAll())return;
+  const current=get(id);if(!current||current.lock)return;
+  if(await addVer(id,1)===false)return toast('Geçerli sürüm saklanamadı. Depolama alanını kontrol et.');
+  const L=(await getVers(id)).reverse();if(!L.length)return toast('Henüz eski sürüm yok');
   const el=sheet('Sürüm geçmişi',`<p class="hint">Eski sürümler yalnız bu cihazda tutulur. Geri yüklersen şimdiki hali de burada kalır.</p><div class="pick vers">${L.map((v,i)=>`<button data-i="${i}">${ic('history')}<span>${fmt(ds(new Date(v.at)),'k')} ${hm(v.at)}${i?'':' (şimdiki)'}<small>${esc(v.pages?`${v.pages.length} sayfa, ${v.pages.reduce((a,p)=>a+(p.o?.length||0),0)} çizim ve yazı`:plain(v.html).slice(0,90)||'Boş')}</small></span></button>`).join('')}</div>`);
   el.addEventListener('click',async e=>{const b=e.target.closest('[data-i]');if(!b)return;const v=L[b.dataset.i];const s=sheet(v.title||'Adsız',v.pages?'<canvas class="vpv"></canvas>':`<div class="ed vpv"></div>`,{foot:`<button class="btn" data-x>Kapat</button><button class="btn pri" data-ok>Bu sürümü geri yükle</button>`});if(v.pages)paint($('canvas',s),v.pages[0],700);else{const {clean}=await import('./util.js');$('.vpv',s).innerHTML=clean(v.html)}
-    $('[data-ok]',s).onclick=()=>{s.close();el.close();pages().find(p=>p._id===id)?._close();patch(id,{trash:null,title:v.title,...(v.pages?{pages:v.pages}:{html:v.html})});A.note({dataset:{id}});toast('Sürüm geri yüklendi')}})}
+    $('[data-ok]',s).onclick=async()=>{
+      if(get(id)!==current||current.lock){
+        s.close();el.close();return toast('Not değişti. Sürüm geçmişini yeniden aç.')
+      }
+      s.close();el.close();
+      pages().find(p=>p._id===id)?._close();
+      patch(id,{trash:null,title:v.title,...(v.pages?{pages:v.pages}:{html:v.html})});
+      const saved=await window.flushAll();
+      await A.note({dataset:{id}});
+      toast(saved?'Sürüm geri yüklendi':'Sürüm açıldı ancak kaydedilemedi. Depolama alanını kontrol et.')
+    }
+  })
+}
 // ---- Word dosyası
 async function figOf(e){if(e.dataset.note){const d=get(e.dataset.note);if(!d)return null;const c=await crop(d,1400);return{blob:await new Promise(r=>c.toBlob(r)),w:c.width/2.3,h:c.height/2.3}}
   const f=db[e.dataset.file];if(!f)return null;const b=await getBlob(e.dataset.file);if(!b)return{text:`[${f.name}]`};if(e.tagName!=='IMG'&&e.dataset.kind!=='image')return{text:`[${f.name}]`};

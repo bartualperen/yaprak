@@ -1,4 +1,5 @@
-import {$,esc,ic,today,addD,addM,diff,fmt,money,norm} from './util.js';
+import {arrangeHome} from './home.js';
+import {$,esc,ic,hm,today,addD,addM,diff,fmt,money,norm} from './util.js';
 import {all,get,conf,setConf} from './store.js';
 import {A,S,render,openDialogs} from './ui.js';
 import {days,medDue,occ,payAmt,cardDue} from './when.js';
@@ -16,8 +17,7 @@ export function report(m){
  }
  for(const r of all('exp'))if(r.date>=m&&r.date<=b)expenses+=value(r.amount,r.cur);
  for(const r of all('pay')){
-   if(r.stop)continue;
-   const dates=occ(r.date,r.rep,m,b,r.ex);
+   const dates=occ(r.date,r.rep,m,b,r.ex).filter(d=>!r.stop||d<r.stop);
    if(!dates.length)continue;
    let previous=r.rep?occ(r.date,r.rep,addM(m,-14,1),addD(m,-1),r.ex).at(-1):null;
    for(const s of dates){
@@ -48,13 +48,15 @@ export function daily(root){
  const done=checks.filter(Boolean).length;
  root.innerHTML=`<div class="col daily"><div class="hb1"><button class="ib" data-a="backMonth" aria-label="Takvime dön">${ic('chevron-left')}</button><h1>${h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar'}</h1><button class="ib" data-a="search" aria-label="Ara">${ic('search')}</button></div>
  ${checks.length?`<div class="dailyProgress"><b>Günün ilerlemesi</b><span>${done} / ${checks.length}</span><progress value="${done}" max="${checks.length}"></progress></div>`:''}
- ${dayList(d)}
+ <div class="homeAgenda">${dayList(d)}</div>
  ${exam?`<button class="li planHint" data-a="mkplan" data-id="${esc(exam.id)}">${ic('calendar-clock')}<span><b>${esc(exam.title)}</b><small>${diff(d,exam.date)} gün kaldı · Çalışma planı oluştur</small></span>${ic('chevron-right')}</button>`:''}
  <div class="dailyLinks">${[['tasks','Hatırlatıcılar'],['health','Sağlık'],['pay','Ödemeler']].map(([v,t])=>`<button class="btn sm" data-a="go" data-v="${v}">${t}</button>`).join('')}</div>
+ <details class="weekPanel"><summary>Haftalık özet</summary><div class="weekContent"></div></details>
  ${report(d.slice(0,8)+'01')}</div>`
+ bindWeek(root);arrangeHome(root)
 }
 A.backMonth=()=>{S.daily=false;render()};
-A.showToday=()=>{S.sel=S.cur=today();S.daily=true;render();$('.daily').scrollTop=0};
+A.showToday=()=>{S.view='cal';S.sel=S.cur=today();S.daily=true;render();$('.daily').scrollTop=0};
 A.lessonRead=async el=>{
  const f=all('folder').find(f=>f.lesson===el.dataset.id);
  if(!f)return A.lessonFiles(el);
@@ -101,4 +103,61 @@ export async function pdfResults(q,box){
    }
  }
  if(box.isConnected&&!count)box.textContent='PDF metinlerinde sonuç yok.'
+}
+
+// Her aralık yedi takvim günü. Gelecekteki dozları geçmiş performansa katma.
+export function weekSummary(end){
+ const start=addD(end,-6),inRange=r=>r.date>=start&&r.date<=end;
+ const minutes=type=>all(type).filter(inRange).reduce((sum,r)=>sum+(+r.min||0),0);
+ const plan=all('study').filter(inRange);
+ let spent=0,missing=0,paid=0,due=0,taken=0,doses=0;
+ for(const r of all('exp').filter(inRange)){
+  const tl=toTry(r.amount,r.cur);
+  if(r.amount==null||tl==null||!Number.isFinite(tl))missing++;
+  else spent+=tl
+ }
+ for(const r of all('pay')){
+  for(const d of occ(r.date,r.rep,start,end,r.ex)){
+   if(r.stop&&d>=r.stop)continue;
+   due++;if(r.paid?.[d])paid++
+  }
+ }
+ const T=today(),time=hm(new Date());
+ for(let i=0;i<7;i++){
+  const d=addD(start,i);
+  for(const x of medDue(d)){
+   if(d===T&&x.t>time&&!x.v)continue;
+   doses++;if(x.v>0)taken++
+  }
+ }
+ return {start,end,spent,missing,paid,due,taken,doses,exercise:minutes('work'),focus:minutes('focus'),planned:plan.length,done:plan.filter(r=>r.done).length}
+}
+function weekBody(end){
+ const w=weekSummary(end);
+ const rows=[
+  ['Harcamalar',money(w.spent),'exp'],
+  ['Ödenen / vadesi gelen',w.paid+' / '+w.due,'pay'],
+  ['Alınan / planlanan doz',w.taken+' / '+w.doses,'health'],
+  ['Egzersiz',w.exercise+' dk','health'],
+  ['Odaklanma',w.focus+' dk','focus'],
+  ['Tamamlanan çalışma',w.done+' / '+w.planned,'focus']
+ ];
+ return `<div class="weekHead"><button class="ib" data-week="-7" aria-label="Önceki hafta">${ic('chevron-left')}</button>
+ <b>${fmt(w.start,'k')} – ${fmt(end,'k')}</b>
+ <button class="ib" data-week="7" aria-label="Sonraki hafta" ${end>=today()?'disabled':''}>${ic('chevron-right')}</button></div>
+ ${rows.map(([label,value,v])=>`<button class="weekRow" data-a="go" data-v="${v}"><span>${label}</span><b>${value}</b>${ic('chevron-right')}</button>`).join('')}
+ ${w.missing?'<small>Kur veya tutar eksik olduğu için '+w.missing+' harcama toplama katılmadı.</small>':''}`
+}
+function bindWeek(root){
+ const panel=$('.weekPanel',root);
+ let end=today();
+ panel.ontoggle=()=>{if(panel.open&&!$('.weekHead',panel))$('.weekContent',panel).innerHTML=weekBody(end)};
+ panel.onclick=e=>{
+  const b=e.target.closest('[data-week]');if(!b)return;
+  end=addD(end,+b.dataset.week);
+  if(end>today())end=today();
+  $('.weekContent',panel).innerHTML=weekBody(end);
+  const target=$('[data-week="'+b.dataset.week+'"]:enabled',panel)||$('[data-week]',panel);
+  target.focus({preventScroll:true})
+ }
 }

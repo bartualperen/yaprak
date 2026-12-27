@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
   await p.click('.desk-return button:first-child');
   await p.waitForSelector('.ink .study-bar');
-  await p.click('[data-a=studyJump]');await p.fill('[aria-label="Kaynak ara"]','01');
+  await p.click('.ink .study-bar [data-a=studyJump]');await p.fill('[aria-label="Kaynak ara"]','01');
   assert.equal(await p.locator('[data-resource]').count(),1);await p.click('.ov header [data-x]');
   await p.click('.ink [data-a=studyDesk]');
   assert.equal(await p.locator('.tn .ed').innerText(),'Ders denemesi');

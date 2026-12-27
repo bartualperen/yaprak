@@ -14,7 +14,7 @@ final class Pen{
    int a=e.getActionMasked();
    if(a==MotionEvent.ACTION_CANCEL||a==MotionEvent.ACTION_BUTTON_RELEASE){reset();return;}
    if(a==MotionEvent.ACTION_BUTTON_PRESS)held=((e.getActionButton()|e.getButtonState())&MASK)!=0;
-   if(a==MotionEvent.ACTION_HOVER_MOVE||a==MotionEvent.ACTION_HOVER_ENTER)held=(e.getButtonState()&MASK)!=0;
+   if(a==MotionEvent.ACTION_HOVER_ENTER)held=false;
    if(a==MotionEvent.ACTION_UP){down=false;return;}
    down=held||(e.getButtonState()&MASK)!=0||e.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER;
   }

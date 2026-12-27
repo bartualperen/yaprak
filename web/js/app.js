@@ -1,5 +1,6 @@
+import {desktop} from './home.js';
 import {daily,pdfResults} from './today.js';
-import {$,$$,esc,ic,today,addD,fmt,ds,norm,plain,b64,unb64,deb,rel,uid} from './util.js';
+import {$,$$,esc,ic,today,addD,fmt,ds,norm,plain,b64,deb,rel,uid} from './util.js';
 import {S,A,hooks,render,sheet,toast,ask,closeTop,openDialogs,seg,sw,val,menu,choose,fade,calm} from './ui.js';
 import * as st from './store.js';
 import {conf,setConf,all,put,get,db} from './store.js';
@@ -31,13 +32,15 @@ import {filesView} from './dosya.js';
 A._op={lesson:lessonForm,exam:r=>examForm(r),study:r=>studyForm(r),doc:r=>docuForm(r),exp:r=>expForm(r),dos:r=>{S.ds=r.id;A.go({dataset:{v:'files'}})},ent:r=>{S.ds=r.in;A.go({dataset:{v:'files'}})}};
 const root=$('#app');
 const NAV=[['cal','calendar-days','Takvim'],['tasks','bell','Hatırlatıcı'],['notes','notebook-pen','Notlar'],['pay','credit-card','Ödemeler'],['exp','receipt-text','Harcamalar'],['health','heart-pulse','Sağlık'],['habit','flame','Alışkanlık'],['focus','timer','Odaklan'],['diary','book-lock','Günlük'],['docs','shield-check','Belgeler'],['files','folder-open','Dosyalar'],['codes','qr-code','Kodlar'],['more','menu','Diğer']];
-const VW={rules:1,trash:1},defaultTabs=['cal','notes','focus'],tabs=()=>conf('tabs',null)||defaultTabs,shown=()=>NAV.filter(n=>n[0]==='more'||tabs().includes(n[0]));
+const VW={rules:1,trash:1},defaultTabs=['cal','notes','focus'],tabs=()=>[...new Set(['cal',...(conf('tabs',null)||defaultTabs)])].filter(v=>v!=='more'&&NAV.some(([id])=>id===v)),
+  shown=()=>[...tabs(),'more'].map(v=>NAV.find(([id])=>id===v));
 A.go=el=>{const v=el.dataset.v;S.daily=false;if(S.view===v&&v==='cal'){S.sel=S.cur=today()}const ch=S.view!==v;S.view=v;setConf('view',v);render();if(!ch)$('#main').scrollTop=0;if(ch)soften($('#main').firstElementChild)};
 const soften=e=>{if(e&&!calm())e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'})};
 let navH='',lastV;
 hooks.render=()=>{const M=$('#main'),same=lastV===S.view,dayPane='.mday,.dsk,.lvs',pane=same&&S.view==='cal'&&$(dayPane),agenda=same&&S.calv==='agenda'&&$('.agl'),agendaY=agenda&&agenda.dataset.date===S.sel&&agenda.scrollTop,offset=pane&&pane.querySelector('.dl')?.dataset.date===S.sel&&pane.scrollTop,kp='#main .col, #main .cv, #main .payv',keep=same&&$(kp)?.scrollTop,m=same&&M.scrollTop,af=document.activeElement?.id,av=document.activeElement?.value;lastV=S.view;if(!same&&M.scrollTop)M.scrollTop=0;
   // menü yalnız içeriği değişince kurulur; sekme geçişinde sadece seçili olan işaretlenir
-  const N=shown(),h=`<div class="brand" aria-hidden="true"><b>${new Date().getDate()}</b></div>${N.map(([v,i,t])=>`<button data-a="go" data-v="${v}" class="n-${v}">${ic(i)}<span>${t}</span></button>`).join('')}<button data-a="search" class="n-s">${ic('search')}<span>Ara</span></button>`;if(h!==navH){navH=h;$('#nav').innerHTML=h}
+  desktop();
+  const N=shown(),h=`<div class="brand" aria-hidden="true"><b>${new Date().getDate()}</b></div>${N.map(([v,i,t])=>`<button data-a="go" data-v="${v}" title="${t}" aria-label="${t}" class="n-${v}">${ic(i)}<span>${t}</span></button>`).join('')}<button data-a="deskPanel" class="deskToggle" aria-label="Sağ panel" title="Takvim paneli">${ic("columns-2")}<span>Panel</span></button><button data-a="compactNav" class="foldNav" aria-label="Menü genişliği" title="Menü genişliği">${ic("chevron-left")}<span>Daralt</span></button><button data-a="search" class="n-s" aria-label="Ara">${ic('search')}<span>Ara</span></button>`;if(h!==navH){navH=h;$('#nav').innerHTML=h}
   const nav=$('#nav'),index=N.findIndex(([v])=>v===S.view),active=index<0?N.length-1:index;
   nav.style.setProperty('--tabs',N.length);
   nav.style.setProperty('--active',active);
@@ -95,12 +98,12 @@ function moreView(m){const L=(i,t,d,a,x='')=>`<button class="li" data-a="${a}" $
   m.innerHTML=`<div class="col wide set"><div class="hb1"><h1>Diğer</h1><button class="btn sm" data-a="tabset">${ic('settings-2')}Menüyü düzenle</button></div>
   <section class="tls">${NAV.filter(n=>n[0]!=='more'&&!tabs().includes(n[0])).concat([['rules','zap','Kurallar']]).map(([v,i,t])=>`<button data-a="go" data-v="${v}">${ic(i)}<span>${t}</span></button>`).join('')}<button data-a="voice">${ic('mic')}<span>Ses kaydı</span></button><button data-a="scancode">${ic('scan-barcode')}<span>Kod oku</span></button><button data-a="fis">${ic('receipt-text')}<span>Fiş oku</span></button><button data-a="ocr">${ic('scan-line')}<span>Fotoğraftan yazı</span></button></section>
   ${no?`<section class="warn"><h4>Bildirimler için gerekli izinler</h4>${!p.notif?L('bell','Bildirim izni ver','Hatırlatıcıların görünmesi için','perm','data-p="notif"'):''}${!p.exact?L('clock','Tam zamanında uyarı izni ver','Alarmların gecikmemesi için','perm','data-p="exact"'):''}${!p.batt?L('timer','Pil kısıtlamasını kaldır','Samsung arka planda uygulamayı uyutmasın','perm','data-p="batt"'):''}${!p.full?L('maximize-2','Tam ekran uyarı izni ver','“Güçlü” hatırlatıcılar kilit ekranında açılsın','perm','data-p="full"'):''}</section>`:''}
-  <section><h4>Eşitleme ve yedek</h4>${Desk?L('smartphone','Telefonla eşitle','<span id="syncst">'+sync.stText()+'</span>','pairshow')+(conf('server')?`<div class="li">${sw('server',true,'Eşitleme açık','Aynı Wi-Fi’daki eşleşmiş telefon bağlanabilir')}</div>`:''):And?L('monitor',conf('pair')?'Bilgisayar bağlantısı':'Bilgisayarla eşleştir','<span id="syncst">'+(conf('pair')||sync.st.state?esc(sync.stText()):'Kayıtlar ve dosyalar aynı Wi-Fi üzerinden eşitlenir')+'</span>','pairform')+(conf('pair')?L('refresh-cw','Şimdi eşitle','','syncnow'):''):`<p class="hint">${Art?'Kayıtların Claude hesabında, sana özel saklanır. Eklenen dosyalar yalnız bu tarayıcıda durur. <span id="syncst"></span>':'Kayıtlar bu tarayıcıda durur.'}</p>`}${L('download','Yedek al','Bütün kayıtlar ve dosyalar tek dosyada','backup')}${L('upload','Yedekten yükle','Var olan kayıtlarla birleşir','restorefile')}${L('trash-2','Çöp kutusu',st.trashed().length+' kayıt','go','data-v="trash"')}</section>
-  <section><h4>Takvim</h4>${L('calendar-days','Takvimler','Renk, göster, gizle, .ics al','cals')}${L('rss','Bağlantıyla takvim ekle','Google veya Outlook takvimin kendiliğinden yenilenir','websub')}${L('share-2','Takvimi .ics olarak ver','Google, Outlook ve Samsung açabilir','icsout')}${And?`<div class="li">${sw('devCal',conf('devCal',false),'Telefondaki takvimleri göster','Samsung ve Google takvimleri, salt okunur')}</div>`:''}
+  <section><h4>Eşitleme ve yedek</h4>${all('note').some(n=>n.dup)?L('copy','Eşitleme kopyaları','İki sürümü karşılaştır','compareNotes'):''}${Desk?L('smartphone','Telefonla eşitle','<span id="syncst">'+sync.stText()+'</span>','pairshow')+(conf('server')?`<div class="li">${sw('server',true,'Eşitleme açık','Aynı Wi-Fi’daki eşleşmiş telefon bağlanabilir')}</div>`:''):And?L('monitor',conf('pair')?'Bilgisayar bağlantısı':'Bilgisayarla eşleştir','<span id="syncst">'+(conf('pair')||sync.st.state?esc(sync.stText()):'Kayıtlar ve dosyalar aynı Wi-Fi üzerinden eşitlenir')+'</span>','pairform')+(conf('pair')?L('refresh-cw','Şimdi eşitle','','syncnow'):''):`<p class="hint">${Art?'Kayıtların Claude hesabında, sana özel saklanır. Eklenen dosyalar yalnız bu tarayıcıda durur. <span id="syncst"></span>':'Kayıtlar bu tarayıcıda durur.'}</p>`}${L('download','Yedek al','Bütün kayıtlar ve dosyalar tek dosyada','backup')}${L('upload','Yedekten yükle','Var olan kayıtlarla birleşir','restorefile')}${L('trash-2','Çöp kutusu',st.trashed().length+' kayıt','go','data-v="trash"')}</section>
+  <section><h4>Takvim</h4>${L('settings-2','Bugün ekranı','Açılış ve kart sırası','homeSettings')}${L('calendar-days','Takvimler','Renk, göster, gizle, .ics al','cals')}${L('rss','Bağlantıyla takvim ekle','Google veya Outlook takvimin kendiliğinden yenilenir','websub')}${L('share-2','Takvimi .ics olarak ver','Google, Outlook ve Samsung açabilir','icsout')}${And?`<div class="li">${sw('devCal',conf('devCal',false),'Telefondaki takvimleri göster','Samsung ve Google takvimleri, salt okunur')}</div>`:''}
    <div class="li">${sw('weekNo',conf('weekNo',false),'Hafta numaraları')}</div><div class="li f"><span>Hafta başlangıcı</span>${seg('first',conf('first',1),[[1,'Pazartesi'],[0,'Pazar'],[6,'Cumartesi']])}</div></section>
   <section><h4>Hatırlatmalar</h4><label class="li ln3"><span>Saatsiz hatırlatmaların saati</span><input type="time" name="dayHour" value="${conf('dayHour','09:00')}"></label><label class="li ln3"><span>Ödeme hatırlatma saati</span><input type="time" name="payHour" value="${conf('payHour','10:00')}"></label>${And||Desk?`<div class="li">${sw('sum',conf('sum',false),'Sabah özeti','O gün ne varsa tek bildirimde')}</div>${conf('sum',false)?`<label class="li ln3"><span>Özetin saati</span><input type="time" name="sumHour" value="${conf('sumHour','08:00')}"></label>`:''}`:''}${And?`<div class="li f"><span>Samsung Takvim bildirimi<br><small>Hatırlatmalar telefonun takvimine “Yaprak” adıyla yazılır, uyarıyı da o verir</small></span>${seg('calOut',conf('calOut','off'),[['off','Kapalı'],['both','İkisi de'],['cal','Yalnız takvim']])}</div>${conf('calOut','off')==='cal'?'<p class="hint">Tamamla ve Ödendi düğmeleri yalnız Yaprak bildiriminde bulunur. Güçlü uyarılar yine Yaprak’tan gelir.</p>':''}`+L('bell','Deneme bildirimi','5 saniye sonra gelir','testn'):Desk?L('bell','Deneme bildirimi','','testn')+`<label class="li ln3"><span>Hızlı ekleme satırı<br><small>Her programın üstünde açılır</small></span><select name="kisa">${[['cay','Ctrl + Alt + Y'],['css','Ctrl + Shift + Boşluk'],['cae','Ctrl + Alt + E'],['yok','Kapalı']].map(([v,t])=>`<option value="${v}" ${conf('kisa','cay')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:Art?'<p class="hint">Bu web sürümü kapalıyken bildirim gönderemez. Bildirimler Windows ve Android uygulamasında çalışır.</p>':window.Notification&&Notification.permission!=='granted'?L('bell','Tarayıcı bildirimlerini aç','Yalnız sayfa açıkken','webn'):''}</section>
   <section><h4>Görünüm</h4>${L('palette','Renk ve biçem','Klasik, Cam veya Neon, zemin, vurgu rengi, yazı tipi','look')}${L('layout-grid','Sekmeler','Menüde hangi bölümler dursun','tabset')}${look().style==='neon'?'<p class="hint li">Neon biçemi her zaman koyudur.</p>':`<div class="li f"><span>Tema</span>${seg('theme',conf('theme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div>`}${And?`<div class="li f"><span>Widget teması</span>${seg('wTheme',conf('wTheme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div><label class="li ln3"><span>Widget arka planı</span><input type="range" name="wAlpha" min="0" max="100" step="5" value="${conf('wAlpha',100)}"></label>${L('layout-grid','Ana ekrana widget ekle','','addwidget')}`:''}${Desk?`<div class="li">${sw('autostart',conf('autostart',true),'Windows açılınca başlat','Bildirimlerin gelmesi için arka planda çalışır')}</div><div class="li">${sw('mini',conf('mini',false),'Masaüstü widget’ı','Ay, bugünün listesi ve yaklaşan ödemeler ayrı küçük pencerede')}</div>`:''}</section>
-  <section>${L('info','Yaprak hakkında','Sürüm 1.5','about')}</section></div>`}
+  <section>${L('info','Yaprak hakkında','Sürüm 1.7','about')}</section></div>`}
 document.addEventListener('change',e=>{const n=e.target.name;if(!e.target.closest('.set'))return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
   if(n==='theme'){setConf('theme',v);fade(theme)}else if(n==='first'){setConf('first',+v);heavy()}else if(n==='server'){setConf('server',v);Desk.server(v)}else if(n==='calOut'){setConf(n,v);And.calOut(v);render()}else if(n==='kisa'){setConf(n,v);Desk.hotkey(v).then(ok=>ok||toast('Bu kısayolu başka bir program kullanıyor'))}else if(n==='autostart'){setConf('autostart',v);Desk.autostart(v)}else if(n==='mini'){setConf(n,v);Desk.miniShow(v);heavy()}else if(n==='wAlpha'){setConf(n,+v);heavy()}else if(['weekNo','dayHour','payHour','wTheme','sumHour'].includes(n)){setConf(n,v);heavy()}else if(n==='sum'){setConf(n,v);heavy();render()}
   else if(n==='devCal'){setConf('devCal',v);if(v)And.calendar(true);else{const x=db['ext:'+conf('dev')];if(x)put({...x,gone:1,items:[]})}}});
@@ -113,28 +116,78 @@ export function theme(){const nz=look().style==='neon',t=nz?'dark':conf('theme',
   applyLook(dark||!And&&t==='auto'&&sysDark());And&&(And.theme2?And.theme2(dark,document.documentElement.classList.contains('amo')):And.theme(dark));if(nz&&And?.bars){const p=neon();And.bars(p.top,p.bot)}Desk?.theme(t)}
 A._theme=theme;A._heavy=()=>heavy();
 A.tabset=()=>{
-  const options=NAV.filter(([v])=>v!=='cal'&&v!=='more'),selected=tabs();
-  const el=sheet('Menüyü düzenle',`<p class="hint">Bu cihazda ${cal.small()?'alt çubukta':'sol menüde'} görmek istediğin bölümleri seç. Diğer bölümlere Diğer’den ulaşabilirsin.</p>
-    ${options.map(([v,i,t])=>sw('t_'+v,selected.includes(v),ic(i)+esc(t))).join('')}`,
-    {cls:'small tabPrefs',foot:'<button class="btn sm" data-reset>Varsayılana dön</button><button class="btn pri" data-x>Tamam</button>'});
-  const input=v=>$('[name=t_'+v+']',el);
-  const update=()=>{
-    const chosen=options.filter(([v])=>input(v).checked).map(([v])=>v);
-    setConf('tabs',['cal',...chosen]);render()
+  const options=NAV.filter(([v])=>v!=='cal'&&v!=='more');
+  let order=tabs().filter(v=>options.some(([id])=>v===id));
+  const el=sheet('Menüyü düzenle',`<p class="hint">Bölümleri seç, oklarla sırala. Takvim başta, Diğer sonda kalır.</p><div class="tabOrder"></div>`,
+    {cls:'small tabPrefs',foot:'<button class="btn sm" data-reset>Sıfırla</button><button class="btn pri" data-x>Tamam</button>'});
+  const list=$('.tabOrder',el);
+  function draw(){
+    list.innerHTML=[...order,...options.map(([id])=>id).filter(id=>!order.includes(id))].map((v,k)=>{
+      const [,i,t]=options.find(([id])=>id===v),on=k<order.length;
+      const move=(d,label,icon)=>`<button class="ib" data-move="${d}" aria-label="${t} ${label}" ${k+d<0||k+d>=order.length?'disabled':''}>${ic(icon)}</button>`;
+      return `<div data-tab="${v}">${on?move(-1,'yukarı','chevron-up')+move(1,'aşağı','chevron-down'):''}${sw('t_'+v,on,ic(i)+esc(t))}</div>`
+    }).join('')
+  }
+  function save(id,dir){
+    setConf('tabs',['cal',...order]);render();draw();
+    const row=$('[data-tab="'+id+'"]',list);
+    if(row)(dir&&$('[data-move="'+dir+'"]:enabled',row)||$('input',row)).focus()
+  }
+  list.onchange=e=>{
+    const id=e.target.closest('[data-tab]').dataset.tab;
+    order=e.target.checked?[...order,id]:order.filter(v=>v!==id);save(id)
   };
-  el.addEventListener('change',update);
-  $('[data-reset]',el).onclick=()=>{for(const [v] of options)input(v).checked=defaultTabs.includes(v);update()}
+  list.onclick=e=>{
+    const b=e.target.closest('[data-move]');if(!b)return;
+    const id=b.parentElement.dataset.tab,k=order.indexOf(id),d=+b.dataset.move;
+    order.splice(k,1);order.splice(k+d,0,id);save(id,d)
+  };
+  $('[data-reset]',el).onclick=()=>{order=defaultTabs.slice(1);save(order[0])};
+  draw()
 };
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);document.addEventListener('night',theme);
 A.perm=el=>And.reqPerm(el.dataset.p);A.addwidget=async()=>{const v=await choose('Hangi widget?',[{v:'month',t:'Ay',d:'Büyük takvim, kayıtlarla'},{v:'leaf',t:'Yaprak',d:'Günün takvim yaprağı'},{v:'agenda',t:'Ajanda',d:'Bugün ve sonrası, işaretlenebilir'},{v:'pay',t:'Ödemeler',d:'Yaklaşan ödemeler, banka logolarıyla'},{v:'note',t:'Not',d:'Sabitlediğin not'},{v:'quick',t:'Hızlı ekle',d:'Etkinlik, hatırlatıcı, not, kalem'}]);if(v)And.pinWidget(v)};
 A.testn=()=>{const L=[{id:'test|x|0',rec:'',k:'test',at:Date.now()+(And?5000:300),title:'Yaprak bildirimi çalışıyor',body:'Hatırlatıcıların böyle görünecek.',style:'normal'}];if(And){And.test(JSON.stringify(L[0]));toast('5 saniye bekle')}else Desk.test(L[0])};
 A.webn=()=>Notification.requestPermission().then(render);
 A.icsout=()=>A._ics(all('event'),'Yaprak');
-A.about=()=>sheet('Yaprak 1.5',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><h4>Kullanılan açık kaynaklar</h4><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
+A.about=()=>sheet('Yaprak 1.7',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><h4>Kullanılan açık kaynaklar</h4><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
 // ---- yedek
-export async function backupBlob(){const recs=Object.values(db),parts=['{"app":"yaprak","v":1,"at":'+Date.now()+',"recs":',JSON.stringify(recs),',"files":{'];let f=1;for(const r of recs)if(r.type==='file'&&!r.gone){const b=await st.getBlob(r.id);if(b){parts.push((f?'':',')+JSON.stringify(r.id)+':"'+await b64(b)+'"');f=0}}parts.push('}}');return new Blob(parts,{type:'application/json'})}
-A.backup=async()=>{toast('Yedek hazırlanıyor…');await A._save(await backupBlob(),`Yaprak yedek ${today()}.json`);setConf('bkAt',today())};
-export async function restoreText(t){let j;try{j=JSON.parse(t)}catch{return toast('Bu bir Yaprak yedeği değil')}if(j.app!=='yaprak')return toast('Bu bir Yaprak yedeği değil');const n=st.merge(j.recs);const h=new Set(await st.blobIds());for(const id in j.files)if(!h.has(id)&&db[id])await st.putBlob(id,unb64(j.files[id],db[id].mime));toast(`${n} kayıt yüklendi`);render()}
+export async function backupBlob(){
+  await flushAll();
+  const recs=Object.values(db);
+  const parts=['{"app":"yaprak","v":1,"at":'+Date.now()+',"recs":',JSON.stringify(recs),',"files":{'];
+  let first=true;
+  for(const r of recs){
+    if(r.type!=='file'||r.gone)continue;
+    const blob=await st.getBlob(r.id);
+    if(!blob||r.size!=null&&r.size!==blob.size)throw Error('Eksik dosya');
+    parts.push((first?'':',')+JSON.stringify(r.id)+':"'+await b64(blob)+'"');
+    first=false
+  }
+  parts.push('}}');
+  return new Blob(parts,{type:'application/json'})
+}
+A.backup=async()=>{
+  toast('Yedek hazırlanıyor…');
+  try{
+    const data=await backupBlob();
+    if(await A._save(data,`Yaprak yedek ${today()}.json`)!==false)setConf('bkAt',today())
+  }catch{toast('Yedek oluşturulamadı. Kayıtları ve ek dosyaları kontrol et.')}
+};
+export async function restoreText(t){
+  let j;
+  try{j=JSON.parse(t)}catch{}
+  if(j?.app!=='yaprak'||j.v!==1||!Array.isArray(j.recs)||!j.files||typeof j.files!=='object'||Array.isArray(j.files)){
+    toast('Bu yedek geçersiz veya sürümü desteklenmiyor');return false
+  }
+  try{
+    if(!await flushAll())return false;
+    const n=await st.restoreBackup(j.recs,j.files);
+    toast(`${n} kayıt yüklendi`);render();return true
+  }catch{
+    toast('Yedek yüklenemedi. Dosyayı ve boş depolama alanını kontrol et.');return false
+  }
+}
 A.restorefile=()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(i.files[0])restoreText(await i.files[0].text())};i.click()};
 // ---- klavye, geri tuşu, sürükle bırak
 document.addEventListener('keydown',e=>{if(openDialogs()||$('.page')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable){if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();if(!openDialogs())A.search()}return}
@@ -159,10 +212,53 @@ let td=today();setInterval(()=>{if(today()!==td){const o=td;td=today();if(S.sel=
 function seed(){st.batch(()=>{const s=o=>{if(!db[o.id])st.merge([{created:1,updated:1,...o}])};
   s({id:'cal:kisisel',type:'cal',name:'Kişisel',color:'#1e56d6'});s({id:'cal:is',type:'cal',name:'İş ve okul',color:'#e8590c'});s({id:'cal:dogum',type:'cal',name:'Doğum günleri',color:'#c2255c'});
   s({id:'list:genel',type:'list',name:'Genel',color:'#0b8a8f'});s({id:'list:alisveris',type:'list',name:'Alışveriş',color:'#2b8a3e'});s({id:'folder:genel',type:'folder',name:'Genel',color:'#1e56d6'})})}
-(async()=>{theme();await st.open();seed();S.sel=S.cur=today();S.view=conf('view','cal');if(!NAV.some(n=>n[0]===S.view)&&!VW[S.view]||S.view==='diary')S.view='cal';S.calv=conf('calv','month');S.side=conf('side',true);
+(async()=>{theme();await st.open();seed();S.sel=S.cur=today();S.daily=conf('homeStart',false);S.view=S.daily?'cal':conf('view','cal');if(!NAV.some(n=>n[0]===S.view)&&!VW[S.view]||S.view==='diary')S.view='cal';S.calv=conf('calv','month');S.side=conf('side',true);
   for(const r of st.trashed())if(Date.now()-r.trash>30*864e5)st.purge(r.id);
   for(const r of all('task'))if(r.snooze&&r.snooze<Date.now()-864e5)st.patch(r.id,{snooze:null});
   render();document.body.classList.add('ok');pullActions();heavy();sync.start();web.start();askCal();document.addEventListener('resume',askCal);if(!st.persistent)toast('Bu pencerede kayıtlar saklanamıyor');
   if(!Art&&conf('fxAt')!==today()&&all('pay').some(p=>p.cur&&p.cur!=='TRY'))fetchFx().then(r=>r&&render());
   if(Desk){Desk.onFile?.(openPath);Desk.onQuick?.(quickLine);Desk.onRoute(route);Desk.onAction(a=>{import('./native.js').then(m=>m.runActions([a]))});if(conf('autostart')==null){setConf('autostart',true);Desk.autostart(true)}if(conf('mini',false))Desk.miniShow(true);Desk.onMini(()=>{setConf('mini',false);if(S.view==='more')render()});Desk.onBackup(async()=>await(await backupBlob()).arrayBuffer())}
   And?.ready();window.yaprakReady=true})();
+
+// Mobil menüde parmağı kaldırana kadar yalnızca göstergeyi taşı.
+function slideTabs(nav){
+  let drag,frame,blockClick=false;
+  function paint(){
+    const {tabs,x}=drag,box=tabs[0].getBoundingClientRect(),r=nav.getBoundingClientRect();
+    const pos=Math.max(0,Math.min(tabs.length-1,(x-box.left)/box.width-.5));
+    drag.target=tabs[Math.round(pos)];
+    nav.style.setProperty('--drag',pos);
+    const dx=x<r.left+24?-5:x>r.right-24?5:0;
+    if(dx<0?nav.scrollLeft>0:dx>0&&nav.scrollLeft+nav.clientWidth<nav.scrollWidth){
+      nav.scrollLeft+=dx;frame=requestAnimationFrame(paint)
+    }
+  }
+  nav.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button||!matchMedia('(max-width:819px)').matches)return;
+    blockClick=false;
+    if(e.target.closest('[data-v]'))drag={id:e.pointerId,x:e.clientX,tabs:$$('[data-v]',nav)}
+  });
+  nav.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(!drag.target){
+      if(Math.abs(e.clientX-drag.x)<6)return;
+      nav.setPointerCapture(e.pointerId);
+      nav.classList.add('dragging')
+    }
+    drag.x=e.clientX;cancelAnimationFrame(frame);paint()
+  });
+  function finish(e){
+    if(e.type==='lostpointercapture'&&e.target!==nav)return;
+    if(drag?.id!==e.pointerId)return;
+    const {target}=drag;drag=null;cancelAnimationFrame(frame);
+    nav.classList.remove('dragging');
+    if(target&&e.type==='pointerup'){
+      blockClick=true;
+      if(target.dataset.v!==S.view)A.go(target)
+    }
+    if(target)nav.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])nav.addEventListener(type,finish);
+  nav.addEventListener('click',e=>{if(blockClick&&e.detail){blockClick=false;e.stopImmediatePropagation()}},true)
+}
+slideTabs($('#nav'));

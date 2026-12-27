@@ -1,6 +1,6 @@
 import {dueCount} from './review.js';
 // Ders kaynakları Notlar'daki klasörü kullanır. Okuma konumu cihaza özeldir.
-import {$,esc,ic,today,hm,norm} from './util.js';
+import {$,esc,ic,today,hm,norm,addD,wkStart,fmt} from './util.js';
 import {A,S,sheet,setSide,choose,askText,toast,render,pages,COLORS} from './ui.js';
 import {all,get,put,patch,conf,setConf} from './store.js';
 import {lessonsOn} from './when.js';
@@ -72,9 +72,9 @@ export function studyPanel(){
   return `<section class="study-box">
     ${active?`<button class="study-pick" data-a="lessonRead" data-id="${esc(active.r.id)}">${ic('graduation-cap')}<span><small>Şu an · Notları aç</small><b>${esc(active.r.title)}</b></span>${ic('chevron-right')}</button>`:''}
     <button class="study-pick"  data-a="studyPick">${ic('folder-open')}<span><small>Ders klasörü${minutes?' · '+minutes+' dk':''}</small><b>${esc(f?.name||'Ders veya klasör seç')}</b></span>${ic('chevron-down')}</button>
-    ${f?`<div class="study-actions">${L.some(isPdf)?button('studyDesk','columns-2','Çalışma masası'):''}${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}</div>
+    ${f?`${progressCard(f,L)}<div class="study-actions">${L.some(isPdf)?button('studyDesk','columns-2','Çalışma masası'):''}${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}${button('formulaBook','pen-line','Formüller')}${L.length?button('studyJump','list','Kaynaklar'):''}</div>
     ${L.length?`<div class="study-list">${L.map((n,i)=>`<button data-a="studyOpen" data-id="${n.id}" class="${current===n?'current':''}"><small>${i+1}</small>${ic(icon(n))}<span>${esc(title(n))}</span>${current===n?`<small>Devam${pageOf(n)>1?' · s. '+pageOf(n):''}</small>`:''}</button>`).join('')}</div>`:'<p>PDF ve notlarını ekle. Dosyalar adlarına göre sıralanır.</p>'}`:'<p>Notlarını ve PDF’lerini sayaç çalışırken sırayla aç.</p>'}
-    <div class="study-actions">${button("review","copy","Kartlar · "+dueCount(f?.id))}${button("gradeCalc","graduation-cap","Final hesapla")}</div>
+    <div class="study-actions">${button("review","copy","Kartlar · "+dueCount(f?.id))}${button("gradeCalc","graduation-cap","Final hesapla")}${button("academic","chart-column","İlerleme")}</div>
   </section>`
 }
 A.studyNotes=()=>{S.nf=selected()?.id||'all';S.nq='';A.go({dataset:{v:'notes'}})};
@@ -119,6 +119,7 @@ async function openResource(id,old){
 };
 function attach(f,n){
   const el=pages().find(p=>p._id===n.id);if(!el)return;
+  if(n.studyStage==null&&!n.lock)patch(n.id,{studyStage:1});
   if(isPdf(n))setConf('deskPdf:'+f.id,n.id);
   setConf('reading:'+f.id,n.id);$('.study-bar',el)?.remove();
   const L=contents(f),i=L.findIndex(x=>x.id===n.id);
@@ -130,16 +131,42 @@ function attach(f,n){
   $('.is',el)?.addEventListener('scrollend',()=>el.matches('.page')&&el._remember?.());
 
 }
-A.studyJump=async b=>{
+A.studyJump=b=>{
   const f=selected();if(!f)return;
-  const list=contents(f),host=b.closest('.page');
-  const el=sheet(f.name,`<input class="ti" type="search" placeholder="Kaynak ara" aria-label="Kaynak ara"><div class="pick"></div>`);
-  const input=$('input',el),results=$('.pick',el);
-  const draw=()=>{results.innerHTML=list.filter(n=>norm(title(n)).includes(norm(input.value))).map(n=>`<button data-resource="${esc(n.id)}" ${host._id===n.id?'disabled':''}>${ic(icon(n))}<span>${esc(title(n))}${isPdf(n)?`<small>PDF · s. ${pageOf(n)}</small>`:''}</span>${host._id===n.id?ic('check'):''}</button>`).join('')||'<p class="hint">Kaynak bulunamadı.</p>'};
+  const list=contents(f),host=b.closest('.page'),key='resourcePins:'+f.id;
+  const pins=new Set(conf(key,[]).filter(id=>list.some(n=>n.id===id)));
+  const el=sheet('Ders kaynakları',`<p class="hint">${esc(f.name)}</p>
+    <input class="ti" type="search" placeholder="Kaynak ara" aria-label="Kaynak ara">
+    <div class="resourceTypes">${[['all','Tümü'],['pdf','PDF'],['note','Notlar'],['pin','Sabitler']].map(([k,t])=>`<button class="btn sm" data-filter="${k}">${t}</button>`).join('')}</div>
+    <div class="resourceList"></div>`,{cls:'resourceSheet'});
+  const input=$('input',el),results=$('.resourceList',el);
+  let filter='all';
+  function draw(){
+    const q=norm(input.value.trim());
+    for(const btn of el.querySelectorAll('[data-filter]'))btn.setAttribute('aria-pressed',String(btn.dataset.filter===filter));
+    const visible=list.filter(n=>norm(title(n)).includes(q)&&(filter==='all'||(filter==='pin'?pins.has(n.id):filter==='pdf'?isPdf(n):n.kind!=='doc'&&!isPdf(n))));
+    visible.sort((a,b)=>Number(pins.has(b.id))-Number(pins.has(a.id)));
+    results.innerHTML=visible.map(n=>{
+      const active=host?._id===n.id,pinned=pins.has(n.id);
+      const detail=isPdf(n)?'PDF · '+pageOf(n)+' / '+n.pages.length:n.lock?'Kilitli':n.kind==='ink'?'Çizim':n.kind==='doc'?'Dosya':'Not';
+      return `<div><button data-resource="${esc(n.id)}" ${active?'disabled':''}>${ic(icon(n))}<span>${esc(title(n))}<small>${detail}${active?' · Açık':''}</small></span></button>
+      <button class="ib" data-pin="${esc(n.id)}" aria-pressed="${pinned}" aria-label="${esc(title(n))} ${pinned?'sabitlemeyi kaldır':'sabitle'}">${ic('pin')}</button></div>`
+    }).join('')||'<p class="hint">Kaynak bulunamadı.</p>'
+  }
   input.oninput=draw;draw();
-  results.onclick=e=>{const item=e.target.closest('[data-resource]');if(item&&b.isConnected){el.close();openResource(item.dataset.resource,host)}}
+  el.addEventListener('click',e=>{
+    const k=e.target.closest('[data-filter]')?.dataset.filter;
+    if(k){filter=k;draw();return}
+    const id=e.target.closest('[data-pin]')?.dataset.pin;
+    if(id){
+      if(pins.has(id))pins.delete(id);else pins.add(id);
+      setConf(key,[...pins]);draw();
+      $('[data-pin="'+CSS.escape(id)+'"]',results)?.focus({preventScroll:true});return
+    }
+    const item=e.target.closest('[data-resource]');
+    if(item&&b.isConnected){el.close();openResource(item.dataset.resource,host)}
+  })
 };
-
 // PDF ve yazı notları mevcut klasörde kalır. Eşleştirme cihaza özeldir.
 function isPdf(n){return n?.kind==='ink'&&!n.lock&&n.pages?.some(p=>p.pdf)}
 function deskButton(){
@@ -184,3 +211,44 @@ A.studyDesk=async b=>{
    if(innerWidth<820){const clock=document.createElement('button');clock.className='study-clock';clock.dataset.a='focgo';bar.append(clock);A._clock()}
  }finally{deskBusy=false}
 }
+
+const stages=['Başlanmadı','Çalışılıyor','Tamamlandı'];
+function progressCard(f,list){
+ const end=today(),start=wkStart(end,conf('first',1)),minutes=new Map();
+ for(const r of all('focus'))if(r.folder===f.id&&r.date>=addD(end,-27)&&r.date<=end)
+  minutes.set(r.date,(minutes.get(r.date)||0)+(+r.min||0));
+ const total=[...minutes].reduce((sum,[d,m])=>sum+(d>=start?m:0),0);
+ const count=list.filter(n=>n.studyStage===2).length,goal=f.weekGoal||0;
+ const upcoming=all('exam').filter(e=>e.date>=end&&((f.lesson&&e.lesson===f.lesson)||e.title===f.name)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const plan=upcoming&&all('study').filter(x=>x.exam===upcoming.id);
+ const history=Array.from({length:28},(_,i)=>{
+  const d=addD(end,i-27),m=minutes.get(d)||0;
+  return `<i title="${fmt(d,'g')} · ${m} dk" style="--level:${m?Math.min(100,25+m):0}%"></i>`
+ }).join('');
+ return `<div class="courseProgress">
+ <button data-a="weekGoal" class="weekGoal"><span>Bu hafta <b>${total} dk</b></span><span>${goal?goal+' dk hedef':'Hedef koy'} ${ic('chevron-right')}</span></button>
+ ${goal?`<progress value="${Math.min(total,goal)}" max="${goal}"></progress>`:''}
+ <details><summary>Son 28 gün · ${[...minutes.values()].reduce((a,b)=>a+b,0)} dk</summary><div class="studyHeat">${history}</div><small>Renk koyulaştıkça çalışma süresi artar.</small></details>
+ ${upcoming?`<button class="weekRow" data-a="${plan.length?'openPlan17':'mkplan'}" data-id="${esc(upcoming.id)}"><span>Sınav · ${fmt(upcoming.date,'g')}</span><b>${plan.length?plan.filter(x=>x.done).length+' / '+plan.length+' oturum':'Planla'}</b></button>`:''}
+ ${list.length?`<button class="weekRow" data-a="resourceProgress"><span>Kaynak ilerlemesi</span><b>${count} / ${list.length}</b>${ic('chevron-right')}</button>`:''}
+ </div>`
+}
+A.openPlan17=()=>{setConf('ders',true);S.ft='plan';render()};
+A.weekGoal=async()=>{
+ const f=selected();if(!f)return;
+ const value=await askText('Haftalık hedef','Dakika · 0 ile hedefi kaldır',String(f.weekGoal||180),{type:'number',yes:'Kaydet'});
+ if(value==null)return;
+ if(!value.trim()||!Number.isInteger(+value)||+value<0||+value>10080)return toast('0 ile 10080 arasında tam dakika gir.');
+ patch(f.id,{weekGoal:+value});render()
+};
+A.resourceProgress=()=>{
+ const f=selected();if(!f)return;
+ const rows=contents(f);
+ const el=sheet('Kaynak ilerlemesi',rows.map((n,i)=>`<label class="f"><span>${esc(title(n))}</span><select data-stage="${i}">${stages.map((t,k)=>`<option value="${k}" ${k===(n.studyStage||0)?'selected':''}>${t}</option>`).join('')}</select></label>`).join(''),{cls:'small',foot:'<button class="btn pri" data-x>Tamam</button>'});
+ el.onchange=e=>{const n=rows[e.target.dataset.stage];if(n)patch(n.id,{studyStage:+e.target.value})}
+};
+A.formulaBook=async()=>{
+ const f=selected();if(!f)return;
+ const n=contents(f).find(n=>n.formulaBook)||put({type:'note',kind:'text',folder:f.id,title:f.name+' · Formüller',formulaBook:true,html:''});
+ await openResource(n.id,null)
+};

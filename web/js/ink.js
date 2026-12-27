@@ -65,7 +65,29 @@ export async function paint(c,p,w,{bgOnly,ok}={}){const s=w/W,g=c.getContext('2d
 const TH=new Map(),thq=[];let thb=0;
 /** Not kartındaki küçük resim; değişmeyen sayfa yeniden çizilmez, kartlar sırayla hazırlanır */
 export function thumb(n,c){const p=n?.pages?.[0];if(!p)return;const h=TH.get(n.id),show=t=>{c.width=360;c.height=240;c.getContext('2d').drawImage(t,0,0)};if(h){show(h.t);if(h.u===n.updated)return}thq.push([n,p,show,c]);if(!thb)thumbs()}
-async function thumbs(){thb=1;while(thq.length){const[n,p,show,c]=thq.shift();if(!c.isConnected)continue;const t=document.createElement('canvas');await paint(t,p,360);const s=document.createElement('canvas');s.width=360;s.height=240;s.getContext('2d').drawImage(t,0,0);TH.delete(n.id);TH.set(n.id,{u:n.updated,t:s});if(TH.size>120)TH.delete(TH.keys().next().value);if(c.isConnected)show(s);await new Promise(f=>setTimeout(f,0))}thb=0}
+async function thumbs(){
+  thb=1;
+  try{
+    while(thq.length){
+      const [n,p,show,c]=thq.shift();
+      if(!c.isConnected)continue;
+      try{
+        const t=document.createElement('canvas');
+        await paint(t,p,360);
+        if(!c.isConnected)continue;
+        const s=document.createElement('canvas');
+        s.width=360;s.height=240;s.getContext('2d').drawImage(t,0,0);
+        TH.delete(n.id);TH.set(n.id,{u:n.updated,t:s});
+        if(TH.size>120)TH.delete(TH.keys().next().value);
+        show(s)
+      }catch{
+        c.setAttribute('aria-label','Önizleme yüklenemedi')
+      }
+      await new Promise(f=>setTimeout(f,0))
+    }
+  }finally{thb=0}
+}
+
 /** Yazı notu içindeki çizim: ilk sayfanın dolu kısmı */
 export async function crop(n,w){const p=n.pages?.[0]||{o:[]},c=document.createElement('canvas');await paint(c,p,w);const b=p.pdf||p.img?ph(p):Math.min(ph(p),Math.max(300,...(p.o||[]).map(o=>bbox(o)[3]+30))),o=document.createElement('canvas');o.width=c.width;o.height=Math.round(b*w/W);o.getContext('2d').drawImage(c,0,0);return o}
 // ---- düzenleyici
@@ -102,7 +124,14 @@ export function openInk(n,page){closeInk();const el=document.createElement('div'
     title.oninput=()=>{parentTitle.value=title.value;parentTitle.dispatchEvent(new Event('input',{bubbles:true}))}
   }
   ed.ob=new IntersectionObserver(es=>{es.forEach(e=>{const t=e.target;t._v=e.isIntersecting;if(!t._v){t._t=(t._t||0)+1;t.querySelectorAll('canvas').forEach(c=>{c.width=c.height=1});t._r=0}});queue()},{root:$('.is',el),rootMargin:'70% 200px'});
-  let lw=0;ed.ro=new ResizeObserver(()=>{const w=$('.is',el).clientWidth;if(w!==lw){lw=w;layout()}});ed.ro.observe($('.is',el));if(pdf){const open=conf('pdfTools',true);showTools(open);if(!open)ed.tool='ha'}opts();
+  // Geri dönülen sayfa, okuyucunun gerçek genişliği ve sayfa kutuları hazır olunca açılır.
+  let lw=0,initialPage=page||conf('readPage:'+n.id,1);
+  ed.ro=new ResizeObserver(()=>{
+    if(ed?.el!==el||!scroller.clientWidth||scroller.clientWidth===lw)return;
+    lw=scroller.clientWidth;layout();
+    if(initialPage>1){go(initialPage-1,true);initialPage=1}
+  });
+  ed.ro.observe($('.is',el));if(pdf){const open=conf('pdfTools',true);showTools(open);if(!open)ed.tool='ha'}opts();
   el.classList.toggle('endless',!pdf&&!!conf('endless:'+n.id));
   const scroller=$('.is',el);
   ed.extend=()=>{
@@ -111,8 +140,8 @@ export function openInk(n,page){closeInk();const el=document.createElement('div'
     ed.pages=[...ed.pages,newPage(ed.pages.at(-1))];touch();layout();scroller.scrollTop=top
   };
   scroller.addEventListener('scroll',ed.extend,{passive:true});
-  el.addEventListener('click',onClick);wire($('.is',el));page=page||conf('readPage:'+n.id,1);if(page>1)setTimeout(()=>{if(ed?.el===el)go(page-1)},60)}
-const go=i=>{const e=ed&&$$('.ip',ed.el)[Math.max(0,Math.min(ed.pages.length-1,i))];if(e)$('.is',ed.el).scrollTo({top:e.offsetTop-10,behavior:calm()?'instant':'smooth'})};
+  el.addEventListener('click',onClick);wire(scroller)}
+const go=(i,instant=false)=>{const e=ed&&$$('.ip',ed.el)[Math.max(0,Math.min(ed.pages.length-1,i))];if(e)$('.is',ed.el).scrollTo({top:e.offsetTop-10,behavior:instant||calm()?'instant':'smooth'})};
 const base=()=>Math.min(980,$('.is',ed.el).clientWidth-(innerWidth<820?12:48));
 function layout(){const w=Math.round(base()*ed.z),box=$('.iw',ed.el);box.style.width=w+'px';box.style.gap=ed.el.classList.contains('endless')?'0':14*ed.z+'px';
   if(box.children.length!==ed.pages.length){ed.ob.disconnect();box.innerHTML=ed.pages.map((p,i)=>`<div class="ip" data-p="${i}"><canvas class="c0" width="1" height="1"></canvas><canvas class="c1" width="1" height="1"></canvas><button class="ib pm" data-pm="${i}" aria-label="${i+1}. sayfa seçenekleri">${ic('ellipsis-vertical')}</button><small>${i+1} / ${ed.pages.length}</small></div>`).join('');$$('.ip',box).forEach(e=>ed.ob.observe(e))}
@@ -184,7 +213,11 @@ function sign(){const L=conf('sigs',[]);const el=sheet('İmza',`${L.length?`<div
   el.addEventListener('click',e=>{const u=e.target.closest('[data-u]'),r=e.target.closest('[data-r]');if(u)use(L[u.dataset.u]);else if(r){L.splice(r.dataset.r,1);setConf('sigs',L);el.close();sign()}else if(e.target.closest('[data-cl]')){S=[];dr()}else if(e.target.closest('[data-ok]')){S=S.filter(p=>p.length>6);if(!S.length)return toast('Önce imzanı çiz');setConf('sigs',[...L,S].slice(-5));use(S)}})}
 // ---- S Pen
 function spen(){const s=sp();const el=sheet('Kalem ayarları',`<label class="f"><span>Kalemin yan düğmesine basılıyken</span><select name="b">${[['er','Silgi'],['la','Seçim'],['hl','Fosforlu kalem'],['no','Bir şey yapma']].map(([k,t])=>`<option value="${k}" ${s.btn===k?'selected':''}>${t}</option>`).join('')}</select></label><label class="tg"><span>Şekli düzelt<small>Çizgi, daire, üçgen veya dikdörtgeni çizip bekleyince düzelir</small></span><input type="checkbox" role="switch" name="s" ${s.snap?'checked':''}><i></i></label><label class="tg"><span>Parmakla da çiz<small>Kapalıyken parmak kaydırır, kalem çizer</small></span><input type="checkbox" role="switch" name="f" ${ed.only===false?'checked':''}><i></i></label><p class="hint">Uzaktan hareketler: Telefonda Ayarlar, Gelişmiş özellikler, S Pen, Havalı eylemler altında Yaprak’ı aç. Kalemi sola veya sağa sallamak sayfa değiştirir, yukarı geri alır, aşağı yineler; düğmeye basmak kalem ile silgi arasında geçer.</p>`,{cls:'small'});el.addEventListener('change',()=>{setConf('spen',{btn:$('[name=b]',el).value,snap:$('[name=s]',el).checked});ed.only=!$('[name=f]',el).checked;setConf('ink',{...conf('ink',{}),only:ed.only})})}
-document.addEventListener('air',e=>{const k=e.detail;if(!ed||openDialogs())return;const i=curPage(),b=n=>$(`[data-i=${n}]`,ed.el).click();({next:()=>go(i+1),prev:()=>go(i-1),up:()=>b('undo'),down:()=>b('redo'),click:()=>setTool(ed.tool==='pen'?'er':'pen'),dbl:()=>setTool('la'),cw:()=>b('zi'),ccw:()=>b('zo')})[k]?.()});
+function toggleEraser(){
+  if(ed.tool==='er')return setTool(ed.beforeEraser||'pen');
+  ed.beforeEraser=ed.tool;setTool('er')
+}
+document.addEventListener('air',e=>{const k=e.detail;if(!ed||openDialogs())return;const i=curPage(),b=n=>$(`[data-i=${n}]`,ed.el).click();({next:()=>go(i+1),prev:()=>go(i-1),up:()=>b('undo'),down:()=>b('redo'),click:toggleEraser,dbl:()=>setTool('la'),cw:()=>b('zi'),ccw:()=>b('zo')})[k]?.()});
 /** Elle çizilen kapalı ya da düz çizgiyi düzgün şekle çevirir */
 export function snap(pts){const P=[];for(let i=0;i<pts.length;i+=3)P.push([pts[i],pts[i+1]]);const X=P.map(p=>p[0]),Y=P.map(p=>p[1]),a=Math.min(...X),b=Math.min(...Y),c=Math.max(...X),d=Math.max(...Y),D=Math.hypot(c-a,d-b),ds=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);if(P.length<4||D<45)return null;const dev=(p,s,e)=>{const l=ds(s,e);return l<1?ds(p,s):Math.abs((e[0]-s[0])*(s[1]-p[1])-(s[0]-p[0])*(e[1]-s[1]))/l},A0=P[0],Z=P.at(-1);
   if(ds(A0,Z)>D*.75&&Math.max(...P.map(p=>dev(p,A0,Z)))<D*.07){const q=[...A0,...Z];if(Math.abs(q[3]-q[1])<D*.045)q[3]=q[1];else if(Math.abs(q[2]-q[0])<D*.045)q[2]=q[0];return[{s:'line',r:q}]}if(ds(A0,Z)>D*.28)return null;
@@ -291,8 +324,16 @@ async function selAct(a,at){const q=ed.sel;if(!q)return;const os=ed.pages[q.p].o
   if(a==='pal'){const s=sheet('Renk',`<div class="sw big">${[...PENC,...HLC].map(c=>`<button data-c="${c}" aria-label="${c}"><i style="background:${c}"></i></button>`).join('')}</div>`,{cls:'small'});s.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;push();setP(q.p,os.map((o,i)=>q.ids.includes(i)&&o.c?{...o,c:b.dataset.c}:o));redraw(q.p);s.close()})}}
 // ---- çizim
 const cur1=document.createElement('div');cur1.className='pcur';
+window.addEventListener('blur',()=>{
+  if(!ed)return;
+  ed.sidePressed=false;
+  ed.el.classList.remove('pen-erasing');cur1.remove()
+});
 document.addEventListener('penButton',e=>{
-  if(ed)ed.sidePressed=e.detail
+  if(!ed)return;
+  ed.sidePressed=!!e.detail;
+  ed.el.classList.toggle('pen-erasing',ed.sidePressed&&sp().btn==='er');
+  if(!ed.sidePressed)cur1.remove()
 });
 function wire(sc){let a=null,penT=0,fl2=0,tap=null;const T=new Map();let pinch=null;
   const loc=(e,el)=>{const r=el.getBoundingClientRect(),k=W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
@@ -306,19 +347,21 @@ function wire(sc){let a=null,penT=0,fl2=0,tap=null;const T=new Map();let pinch=n
   sc.addEventListener('pointerdown',e=>{const pg=e.target.closest('.ip');if(e.target.closest('button,textarea,.sbar'))return;if(e.pointerType==='pen')penT=e.timeStamp;else if(e.pointerType==='touch'&&(a?.pen||e.timeStamp-penT<450&&ed.tool!=='ts'))return; // avuç
     if(e.pointerType==='pen'&&ed.only==null){ed.only=true;setConf('ink',{...conf('ink',{}),only:true})}
     if(e.pointerType==='touch'){T.set(e.pointerId,[e.clientX,e.clientY]);if(T.size===2){if(a?.k==='draw'||a?.k==='shape'){overlay(a.p)}a=null;const[p,q]=[...T.values()];pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1])||1};fl2=0;zBegin((p[0]+q[0])/2,(p[1]+q[1])/2);return}}
-    if(ed.tool==='ts'&&pg){if(e.pointerType==='pen'&&e.button===0){const c=document.caretRangeFromPoint?.(e.clientX,e.clientY);if(c&&pg.contains(c.startContainer)){e.preventDefault();sc.setPointerCapture(e.pointerId);a={k:'ts',id:e.pointerId,pen:1,n:c.startContainer,o:c.startOffset}}}return}
-    if(a||pinch||(e.button===1&&e.pointerType!=='pen')||e.target.closest('.frm input,.frm select'))return;
-    const pan=ed.tool==='ha'||(e.pointerType==='touch'&&ed.only===true&&ed.tool!=='la'&&ed.tool!=='tx');
-    if(pan||!pg){if(e.pointerType==='touch'||ed.tool==='ha'){fl2=0;a={k:'pan',id:e.pointerId,x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:sc.scrollTop,t0:e.timeStamp,H:[[e.timeStamp,e.clientX,e.clientY]]}};if(!pg)clearSel();return}
-    e.preventDefault();document.activeElement?.blur?.();const p=+pg.dataset.p,[x,y]=loc(e,pg);sc.setPointerCapture(e.pointerId);
-    cur1.remove();let tool=ed.tool;
+    let tool=ed.tool;
     const pen=e.pointerType==='pen';
     if(pen){
       ed.sidePressed=And?.penButton?.()??ed.sidePressed;
+      ed.el.classList.toggle('pen-erasing',!!ed.sidePressed&&sp().btn==='er');
       if(e.buttons&32||e.button===5)tool='er';
-      else if(ed.sidePressed||e.buttons&6||e.button===2||e.button===1){const b=sp().btn;if(b!=='no')tool=b}
+      else if(ed.sidePressed||e.buttons&70||e.button===2||e.button===1){const b=sp().btn;if(b!=='no')tool=b}
     }else if(e.button===2)tool='er';
-    if(tool==='er'){clearSel();a={k:'er',id:e.pointerId,p,pg,pen,lp:[x,y]};return erase(x,y)}
+    if(tool==='ts'&&pg){if(e.pointerType==='pen'&&e.button===0){const c=document.caretRangeFromPoint?.(e.clientX,e.clientY);if(c&&pg.contains(c.startContainer)){e.preventDefault();sc.setPointerCapture(e.pointerId);a={k:'ts',id:e.pointerId,pen:1,n:c.startContainer,o:c.startOffset}}}return}
+    if(a||pinch||(e.button===1&&e.pointerType!=='pen')||e.target.closest('.frm input,.frm select'))return;
+    const pan=tool==='ha'||(e.pointerType==='touch'&&ed.only===true&&ed.tool!=='la'&&ed.tool!=='tx');
+    if(pan||!pg){if(e.pointerType==='touch'||ed.tool==='ha'){fl2=0;a={k:'pan',id:e.pointerId,x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:sc.scrollTop,t0:e.timeStamp,H:[[e.timeStamp,e.clientX,e.clientY]]}};if(!pg)clearSel();return}
+    e.preventDefault();document.activeElement?.blur?.();const p=+pg.dataset.p,[x,y]=loc(e,pg);sc.setPointerCapture(e.pointerId);
+    cur1.remove();
+    if(tool==='er'){clearSel();a={k:'er',temp:pen&&ed.tool!=='er',id:e.pointerId,p,pg,pen,lp:[x,y]};return erase(x,y)}
     if(ed.sel){const b=selBox();if(ed.sel.p===p&&Math.hypot(x-b[0]-b[2],y-b[1]-b[3])<30){a={k:'size',id:e.pointerId,p,pg,x,y};$('.sbar',ed.el)?.remove();return}if(ed.sel.p===p&&x>b[0]&&x<b[0]+b[2]&&y>b[1]&&y<b[1]+b[3]){a={k:'mv',id:e.pointerId,p,pg,x,y};$('.sbar',ed.el)?.remove();return}clearSel()}
     if(tool==='la'){a={k:'la',id:e.pointerId,p,pg,pen,L:[[x,y]]};return}
     if(tool==='te'){a={k:'te',id:e.pointerId,p,pg,x,y};return}
@@ -337,9 +380,11 @@ function wire(sc){let a=null,penT=0,fl2=0,tap=null;const T=new Map();let pinch=n
     if(a.k==='pan'){const q=a;q.cx=e.clientX;q.cy=e.clientY;q.H.push([e.timeStamp,e.clientX,e.clientY]);while(q.H.length>2&&e.timeStamp-q.H[0][0]>90)q.H.shift();if(!q.rq)q.rq=requestAnimationFrame(()=>{q.rq=0;if(a!==q)return;sc.scrollLeft=q.l-(q.cx-q.x);sc.scrollTop=q.t-(q.cy-q.y)});return}
     e.preventDefault();const ev=e.getCoalescedEvents?.();const E=ev?.length?ev:[e];
     // Düğme bilgisi ilk temastan sonra da gelebilir. Geçici çizgiyi kaydetmeden silgiye geç.
-    if(a.pen&&a.k==='draw'&&(ed.sidePressed||e.buttons&6||e.buttons&32)&&(e.buttons&32||sp().btn==='er')){
+    const side=a.pen&&(ed.sidePressed||e.buttons&70);
+    if(a.temp&&!side&&!(e.buttons&32)){a=null;return}
+    if(a.pen&&a.k==='draw'&&(e.buttons&32||side&&sp().btn==='er')){
       clearTimeout(a.ht);overlay(a.p);
-      a={k:'er',id:a.id,p:a.p,pg:a.pg,pen:true,lp:loc(e,a.pg)}
+      a={k:'er',temp:true,id:a.id,p:a.p,pg:a.pg,pen:true,lp:loc(e,a.pg)}
     }
     if(a.k==='draw'){for(const q of E){const[x,y]=loc(q,a.pg),n=a.o.pts.length;if(Math.hypot(x-a.o.pts[n-3],y-a.o.pts[n-2])<.8)continue;a.o.pts.push(r1(x),r1(y),a.o.pr?prs(q,a.o.b):50)}a.pred=[];if(a.pen)for(const q of (e.getPredictedEvents?.()||[]).slice(0,3)){const[x,y]=loc(q,a.pg);a.pred.push(r1(x),r1(y),a.o.pr?prs(q,a.o.b):50)}if(Math.hypot(e.clientX-a.hx,e.clientY-a.hy)>5){a.hx=e.clientX;a.hy=e.clientY;hold()}live();return}if(a.k==='snap')return;
     const[x,y]=loc(e,a.pg);
@@ -349,7 +394,7 @@ function wire(sc){let a=null,penT=0,fl2=0,tap=null;const T=new Map();let pinch=n
     if(a.k==='la'){a.L.push([x,y]);overlay(a.p,g=>{g.setLineDash([9,6]);g.lineWidth=2.5;g.strokeStyle='#1e56d6';g.beginPath();a.L.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()})}
     if(a.k==='mv'||a.k==='size'){const b=b0(ed.sel);if(!a.h){a.h=1;const os=ed.pages[a.p].o,keep=os.filter((_,i)=>!ed.sel.ids.includes(i));const pg=ed.pages[a.p],pp=a.p;const c=$('.c0',a.pg);paint(document.createElement('canvas'),{...pg,o:keep},c.width).then(g=>{if(a?.h&&ed)c.getContext('2d').drawImage(g.canvas,0,0)})}ed.sel.d=a.k==='mv'?[x-a.x,y-a.y,1]:[0,0,Math.max(.1,(x-b[0])/(b[2]-b[0]))];overlay(a.p)}});
   // havadaki kalem: ucun nereye ve ne kalınlıkta değeceğini göster
-  const hover=e=>{const pg=e.target.closest?.('.ip'),t=ed.tool;if(pg&&e.pointerType==='pen')top1(pg);if(!pg||!/^(pen|hl|er)$/.test(t)||e.target.closest('button,textarea')||e.buttons&1){cur1.remove();return}const k=pg.clientWidth/W,er=t==='er'||e.pointerType==='pen'&&(e.buttons&32||(ed.sidePressed||e.buttons&6)&&sp().btn==='er'),d=Math.max(5,(er?ed.er.w:t==='hl'?ed.hl.w*5:ed.pen.w*1.3)*k);cur1.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;width:${d}px;height:${d}px;`+(er?'border:1.5px solid #5f6470':`background:${t==='hl'?ed.hl.c+'88':ed.pen.c}`);if(!cur1.isConnected)document.body.append(cur1)};sc.addEventListener('pointerleave',()=>cur1.remove());sc.addEventListener('scroll',()=>{if(cur1.isConnected)cur1.remove()},{passive:true});
+  const hover=e=>{const pg=e.target.closest?.('.ip'),t=ed.tool;if(pg&&e.pointerType==='pen')top1(pg);if(!pg||!/^(pen|hl|er)$/.test(t)||e.target.closest('button,textarea')||e.buttons&1){cur1.remove();return}const k=pg.clientWidth/W,er=t==='er'||e.pointerType==='pen'&&(e.buttons&32||(ed.sidePressed||e.buttons&70)&&sp().btn==='er'),d=Math.max(5,(er?ed.er.w:t==='hl'?ed.hl.w*5:ed.pen.w*1.3)*k);cur1.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;width:${d}px;height:${d}px;`+(er?'border:1.5px solid #5f6470':`background:${t==='hl'?ed.hl.c+'88':ed.pen.c}`);if(!cur1.isConnected)document.body.append(cur1)};sc.addEventListener('pointerleave',()=>cur1.remove());sc.addEventListener('scroll',()=>{if(cur1.isConnected)cur1.remove()},{passive:true});
   const end=e=>{T.delete(e.pointerId);if(e.pointerType==='pen')penT=e.timeStamp;if(pinch){if(T.size<2){pinch=null;a=null;zEnd()}return}if(!a||a.id!==e.pointerId)return;const q=a;a=null;clearTimeout(q.ht);if(!ed)return;if(q.k==='ts')return textBar();const os=ed.pages[q.p]?.o;
     if(q.k==='pan'){const mv=Math.hypot(e.clientX-q.x,e.clientY-q.y);if(mv<9&&e.type==='pointerup'&&e.timeStamp-q.t0<280){if(tap&&e.timeStamp-tap[0]<330&&Math.hypot(e.clientX-tap[1],e.clientY-tap[2])<34){tap=null;zoom(ed.z>1.05?1:2.2,e.clientX,e.clientY,260)}else tap=[e.timeStamp,e.clientX,e.clientY];return}
       if(q.cx!=null){sc.scrollLeft=q.l-(q.cx-q.x);sc.scrollTop=q.t-(q.cy-q.y)}const[t0,x0,y0]=q.H[0],[t1,x1,y1]=q.H.at(-1),dt=t1-t0;if(e.timeStamp-t1>60||dt<6)return;let vx=(x0-x1)/dt,vy=(y0-y1)/dt,l=performance.now(),X=sc.scrollLeft,Y=sc.scrollTop;const me=fl2=l;const f=n=>{if(fl2!==me||a||!ed)return;const d=Math.min(40,n-l);l=n;const k=Math.exp(-d/420);X+=vx*420*(1-k);Y+=vy*420*(1-k);vx*=k;vy*=k;sc.scrollLeft=X;sc.scrollTop=Y;if(Math.hypot(vx,vy)>.02)requestAnimationFrame(f)};requestAnimationFrame(f);return}

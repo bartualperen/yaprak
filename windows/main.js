@@ -30,7 +30,7 @@ app.on('before-quit',e=>{
 });app.on('window-all-closed',()=>{});
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
 const CSP="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data: https://open.er-api.com https://world.openfoodfacts.org; object-src 'none'; base-uri 'none'; frame-src 'self' blob:; form-action 'none'";
-function serveFile(req){const u=new URL(req.url);if(u.host!=='yaprak')return new Response('',{status:404});let p=decodeURIComponent(u.pathname);if(p==='/')p='/index.html';const pp=/^\/_(popup|mini|quick)\.(html|js)$/.test(p),root=pp?__dirname:WEB,f=path.join(root,pp?p.replace('/_',''):p);if(!f.startsWith(root+path.sep))return new Response('',{status:403});
+function serveFile(req){const u=new URL(req.url);if(u.host!=='yaprak')return new Response('',{status:404});let p=decodeURIComponent(u.pathname);if(p==='/')p='/index.html';const pp=/^\/_(popup|mini|quick|timer)\.(html|js)$/.test(p),root=pp?__dirname:WEB,f=path.join(root,pp?p.replace('/_',''):p);if(!f.startsWith(root+path.sep))return new Response('',{status:403});
   try{return new Response(fs.readFileSync(f),{headers:{'content-type':MIME[path.extname(f).slice(1)]||'application/octet-stream','content-security-policy':CSP,'x-content-type-options':'nosniff'}})}catch{return new Response('',{status:404})}}
 const lock=w=>{w.webContents.setWindowOpenHandler(({url})=>{ext(url);return{action:'deny'}});w.webContents.on('will-navigate',(e,u)=>{if(!u.startsWith('app://yaprak/')){e.preventDefault();ext(u)}})};
 const ext=u=>{if(/^(https?:|mailto:|tel:)/i.test(u))shell.openExternal(u)};
@@ -119,3 +119,24 @@ app.whenReady().then(()=>{st=load('durum.json',{});L=load('uyarilar.json',[]);sn
   createWin(process.argv.includes('--gizli'));menu();const y0=yeni(process.argv);if(y0)send('route',y0);docs(process.argv.slice(app.isPackaged?0:1)).forEach(openDoc);
   if(process.platform==='win32')app.setUserTasks([['Yeni etkinlik','etkinlik'],['Yeni hatırlatıcı','hatirlatici'],['Yeni not','not']].map(([title,k])=>({program:process.execPath,arguments:'--yeni='+k,title,description:title,iconPath:process.execPath,iconIndex:0})));
   setInterval(tick,5000);setTimeout(tick,4000);powerMonitor.on('resume',()=>setTimeout(tick,2000));globalShortcut.register('Super+Alt+Y',()=>show({go:'new',k:'event'}));hotkey(st.kisa||'cay')});
+
+let timerWindow,timerState;
+H('timerWindow',data=>{
+ timerState=data;
+ if(timerWindow){timerWindow.showInactive();return}
+ const w=timerWindow=new BrowserWindow({...fit({x:80,y:80,...st.timerPosition,width:308,height:58}),frame:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,show:false,webPreferences:pref});
+ lock(w);
+ w.webContents.once('did-finish-load',()=>{if(!w.isDestroyed()){w.webContents.send('tick',timerState);w.showInactive()}});
+ w.on('closed',()=>{timerWindow=null;send('timerClosed')});
+ w.on('moved',()=>{const [x,y]=w.getPosition();st.timerPosition={x,y};save('durum.json',st)});
+ w.loadURL('app://yaprak/_timer.html')
+});
+ipcMain.on('timerTick',(e,data)=>{
+ if(!mine(e,win)||!timerWindow)return;
+ timerState=data;timerWindow.webContents.send('tick',data)
+});
+ipcMain.on('timerAct',(e,op)=>{
+ if(!timerWindow||!mine(e,timerWindow))return;
+ if(op==='close')timerWindow.close();
+ if(op==='toggle')send('timerToggle')
+});

@@ -22,13 +22,40 @@ A._clock=()=>{
   const label=(f?.p==='b'||f?.p==='l'?'Mola ':'')+mmss(left(f));
   if($('b',el).textContent!==label)$('b',el).textContent=label
 };
-setInterval(()=>{focTick();A._clock();const e=$('#foc');if(e){const f=st(),l=left(f),m=(f?.m||cfg()[f?.p||'w'])*6e4;$('b',e).textContent=mmss(l);$('.v',e).setAttribute('stroke-dasharray',`${(l/m*276.5).toFixed(1)} 276.5`)}const n=$('#nav .n-focus span');if(n){const f=st();n.textContent=f?.end?mmss(left(f)):'Odaklan'}},500);
+setInterval(()=>{focTick();A._clock();const e=$('#foc');if(e){const f=st(),l=left(f),m=(f?.m||cfg()[f?.p||'w'])*6e4;$('b',e).textContent=mmss(l);$('.v',e).setAttribute('stroke-dasharray',`${(l/m*276.5).toFixed(1)} 276.5`)}const n=$('#nav .n-focus span');if(n){const f=st();const label=f?.end?mmss(left(f)):'Odaklan';if(n.textContent!==label)n.textContent=label}},500);
 A.focgo=()=>{const f=st()||{p:'w',k:0},c=cfg();if(f.end&&f.end<=Date.now())return focTick();if(f.end)return set({...f,end:null,rem:left(f)});const m=f.m&&f.rem!=null?f.m:c[f.p];const t=$('#foct')?.value.trim()??f.t;set({...f,t,m,folder:f.rem?f.folder:conf('studyFolder'),end:Date.now()+(f.rem||m*6e4),rem:null});if(f.p==='w'&&!f.rem)resumeStudy()};
 export const startFocus=(t,m,sid)=>set({p:'w',folder:conf('studyFolder'),k:st()?.k||0,t,m,end:Date.now()+m*6e4,sid});
 A.focskip=()=>{const f=st()||{p:'w'};set({p:f.p==='w'?'b':'w',k:f.k||0,t:f.t})};A.focreset=()=>set(null);
-A.focset=()=>{const c=cfg(),I=(n,t)=>`<label class="f"><span>${t}</span><input type="number" name="${n}" min="1" max="180" value="${c[n]}"></label>`;const el=sheet('Süreler',`<div class="dt2">${I('w','Odaklanma (dakika)')}${I('b','Mola')}</div><div class="dt2">${I('l','Uzun mola')}${I('n','Kaç seansta bir uzun mola')}</div>`,{cls:'small',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});$('[data-ok]',el).onclick=()=>{setConf('foc',Object.fromEntries(['w','b','l','n'].map(k=>[k,Math.max(1,Math.min(180,+val(el,k)||c[k]))])));el.close();render()}};
+A.focset=()=>{
+  const c=cfg(),current=st();
+  if(current?.m)c[current.p]=current.m;
+  const I=(n,t)=>`<label class="f"><span>${t}</span><input required type="number" name="${n}" min="1" max="180" value="${c[n]}"></label>`;
+  const el=sheet('Süreler',`<div class="dt2">${I('w','Odaklanma (dakika)')}${I('b','Mola')}</div><div class="dt2">${I('l','Uzun mola')}${I('n','Kaç seansta bir uzun mola')}</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap">${[15,25,45,60,90].map(m=>`<button type="button" class="btn sm" data-min="${m}">${m} dk</button>`).join('')}</div>
+    <p role="alert"></p>`,{cls:'small',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});
+  for(const b of el.querySelectorAll('[data-min]'))b.onclick=()=>{$('[name=w]',el).value=b.dataset.min};
+  $('[data-ok]',el).onclick=()=>{
+    const next=cfg();
+    for(const i of el.querySelectorAll('input[type=number]')){
+      if(!i.reportValidity())return;
+      if(i.valueAsNumber!==c[i.name])next[i.name]=i.valueAsNumber
+    }
+    const f=st(),now=Date.now(),title=$('#foct')?.value;
+    if(f?.end&&f.end<=now){el.close();return focTick()}
+    const active=f?.end||f?.rem!=null;
+    if(active&&+val(el,f.p)!==c[f.p]){
+      const rem=(f.end?f.end-now:f.rem)+(next[f.p]-f.m)*60000;
+      if(rem<=0){$('[role=alert]',el).textContent='Yeni süre geçen zamandan uzun olmalı.';return}
+      f.m=next[f.p];
+      if(f.end)f.end=now+rem;else f.rem=rem
+    }
+    setConf('foc',next);el.close();
+    if(active)set(f);else render();
+    if(title!=null&&$('#foct'))$('#foct').value=title
+  }
+};
 export function focusView(root){focTick();if(dersOn()&&/prog|plan|sinav/.test(S.ft))return dersView(root);const f=st()||{p:'w',k:0},c=cfg(),l=left(f),m=(f.m||c[f.p])*6e4,T=today(),F=all('focus'),D=d=>F.filter(x=>x.date===d).reduce((a,x)=>a+x.min,0),ws=wkStart(T,conf('first',1)),W=Array.from({length:7},(_,i)=>addD(ws,i)),mx=Math.max(60,...W.map(D)),wk=W.reduce((a,d)=>a+D(d),0),by=Object.create(null);for(const x of F)if(x.date>=addD(T,-30)&&x.title)by[x.title]=(by[x.title]||0)+x.min;let s=0;for(let d=D(T)?T:addD(T,-1);D(d);d=addD(d,-1))s++;const h=m=>m<60?m+' dk':(m/60|0)+' sa'+(m%60?` ${m%60} dk`:'');
-  root.innerHTML=`<div class="col wide fcv"><div class="hb1"><button class="ib" data-a="go" data-v="more" aria-label="Geri">${ic('chevron-left')}</button><h1>Odaklan</h1><button class="ib" data-a="focset" aria-label="Süreler">${ic('settings-2')}</button></div>${focTabs()}${focOffer()}<div class="fcg"><section class="fcm ${f.p!=='w'?'br':''}"><p>${PH[f.p]}</p><div id="foc" role="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="v" cx="50" cy="50" r="44" stroke-dasharray="${(l/m*276.5).toFixed(1)} 276.5"/></svg><b>${mmss(l)}</b></div><div class="fcd" aria-label="${(f.k||0)%c.n} seans tamamlandı">${Array.from({length:c.n},(_,i)=>`<i class="${i<((f.k||0)%c.n||(f.p==='l'?c.n:0))?'on':''}"></i>`).join('')}</div><input id="foct" list="focl" value="${esc(f.t||'')}" placeholder="Ne üzerinde çalışıyorsun?" aria-label="Çalışılan iş" autocomplete="off"><datalist id="focl">${[...new Set([...Object.keys(by),...all('task').filter(t=>!t.done).slice(0,20).map(t=>t.title)])].map(t=>`<option>${esc(t)}</option>`).join('')}</datalist><div class="fcb"><button class="ib" data-a="focreset" aria-label="Sıfırla" title="Sıfırla">${ic('rotate-ccw')}</button><button class="btn pri" data-a="focgo">${ic(f.end?'pause':'play')}${f.end?'Durdur':f.rem?'Sürdür':'Başlat'}</button><button class="ib" data-a="focskip" aria-label="${f.p==='w'?'Molaya geç':'Molayı atla'}" title="${f.p==='w'?'Molaya geç':'Molayı atla'}">${ic('chevron-right')}</button></div></section>
+  root.innerHTML=`<div class="col wide fcv"><div class="hb1"><button class="ib" data-a="go" data-v="more" aria-label="Geri">${ic('chevron-left')}</button><h1>Odaklan</h1>${Desk?.timerWindow?'<button class="ib" data-a="miniTimer" title="Mini sayaç" aria-label="Mini sayaç">'+ic('timer')+'</button>':''}<button class="btn sm" data-a="focset" aria-label="Süreler">${ic('settings-2')} Süre</button></div>${focTabs()}${focOffer()}<div class="fcg"><section class="fcm ${f.p!=='w'?'br':''}"><p>${PH[f.p]}</p><div id="foc" role="timer" data-a="focset"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="v" cx="50" cy="50" r="44" stroke-dasharray="${(l/m*276.5).toFixed(1)} 276.5"/></svg><b>${mmss(l)}</b></div><div class="fcd" aria-label="${(f.k||0)%c.n} seans tamamlandı">${Array.from({length:c.n},(_,i)=>`<i class="${i<((f.k||0)%c.n||(f.p==='l'?c.n:0))?'on':''}"></i>`).join('')}</div><input id="foct" list="focl" value="${esc(f.t||'')}" placeholder="Ne üzerinde çalışıyorsun?" aria-label="Çalışılan iş" autocomplete="off"><datalist id="focl">${[...new Set([...Object.keys(by),...all('task').filter(t=>!t.done).slice(0,20).map(t=>t.title)])].map(t=>`<option>${esc(t)}</option>`).join('')}</datalist><div class="fcb"><button class="ib" data-a="focreset" aria-label="Sıfırla" title="Sıfırla">${ic('rotate-ccw')}</button><button class="btn pri" data-a="focgo">${ic(f.end?'pause':'play')}${f.end?'Durdur':f.rem?'Sürdür':'Başlat'}</button><button class="ib" data-a="focskip" aria-label="${f.p==='w'?'Molaya geç':'Molayı atla'}" title="${f.p==='w'?'Molaya geç':'Molayı atla'}">${ic('chevron-right')}</button></div></section>
   <section>${studyPanel()}<div class="fcs"><div><b>${h(D(T))}</b><small>bugün</small></div><div><b>${h(wk)}</b><small>bu hafta</small></div><div><b>${s}</b><small>gün üst üste</small></div></div><div class="bars hbar">${W.map(d=>`<div class="${d===T?'on':''}"><span>${D(d)||''}</span><i style="height:${D(d)/mx*90+2}px"></i><small>${GUNK[dow(d)]}</small></div>`).join('')}</div>${Object.keys(by).length?`<h4>Son 30 gün, işe göre</h4>${Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([t,m])=>`<div class="mtr"><span>${esc(t)}</span><b>${h(m)}</b><i><i style="width:${m/Math.max(...Object.values(by))*100}%"></i></i></div>`).join('')}`:''}</section></div></div>`;$('#foct',root).oninput=e=>setConf('fo',{p:'w',...st(),t:e.target.value.trim()});const item=$('.study-list .current',root);if(item)item.parentElement.scrollTop=item.offsetTop-44}
 // ---- ses kaydı: durunca tarih ve saatiyle not olur
 A.voice=async()=>{let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return toast('Mikrofona erişilemedi. İzin vermen gerekiyor.')}const c=[],r=new MediaRecorder(s),t0=Date.now(),d0=new Date();let keep=false,tr=0,acc=0,l=t0;r.ondataavailable=e=>c.push(e.data);
@@ -43,3 +70,18 @@ export function rulesView(root){const L=all('rule').sort((a,b)=>(a.time||'').loc
 A.rulesw=el=>{const r=get(el.dataset.id);patch(r.id,{on:r.on?0:1})};A.newrule=()=>ruleForm();A.editrule=el=>ruleForm(get(el.dataset.id));
 function ruleForm(r={}){const e=!!r.id,el=sheet(e?'Kural':'Yeni kural',`<div class="f"><span>Ne zaman</span>${seg('when',r.when||'time',[['time','Belirli saatte'],['wifi','Wi-Fi’a bağlanınca']])}</div><div class="rt"><label class="f"><span>Saat</span><input type="time" name="time" value="${r.time||'08:00'}"></label><div class="f"><span>Günler</span><div class="wds">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-multi="1" name="wd" value="${d}" ${!r.wd?.length||r.wd.includes(d)?'checked':''}><span>${GUNK[d]}</span></label>`).join('')}</div></div></div><p class="hint rw" hidden>Android telefonda çalışır. Her ağda en çok iki saatte bir haber verir; hangi ağ olduğuna bakılmaz, çünkü onun için konum izni gerekir.</p><label class="f"><span>Bildirimde ne yazsın</span><input name="title" value="${esc(r.title||'')}" placeholder="Günün planını yaz"></label><label class="f"><span>Dokununca</span><select name="go">${GO.map(([v,t])=>`<option value="${v}" ${v===(r.go||'')?'selected':''}>${t}</option>`).join('')}</select></label>`,{cls:'small',foot:`${e?'<button class="btn danger" data-del>Sil</button>':'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});
   const d=()=>{const w=val(el,'when')==='wifi';$('.rt',el).hidden=w;$('.rw',el).hidden=!w};d();el.addEventListener('change',d);if(e)$('[data-del]',el).onclick=()=>{el.close();undoTrash(r.id,r.title)};$('[data-ok]',el).onclick=()=>{const title=val(el,'title');if(!title){$('[name=title]',el).focus();return toast('Bildirim yazısını gir')}const wd=val(el,'wd').map(Number);put({...r,type:'rule',on:r.on??1,when:val(el,'when'),time:val(el,'time')||'08:00',wd:wd.length===7?[]:wd,title,go:val(el,'go')});el.close()}}
+
+let floating=false,previousTick='';
+function timerData(){
+ const f=st();
+ return {title:f?.p&&f.p!=='w'?PH[f.p]:f?.t||get(f?.folder)?.name||'Odaklan',remaining:mmss(left(f)),running:!!f?.end}
+}
+A.miniTimer=async()=>{await Desk.timerWindow(timerData());floating=true};
+queueMicrotask(()=>{
+Desk?.onTimer?.(toggle=>{if(toggle)A.focgo();else floating=false});
+if(Desk?.timerTick)setInterval(()=>{
+ if(!floating)return;
+ const data=timerData(),key=JSON.stringify(data);
+ if(key!==previousTick){Desk.timerTick(data);previousTick=key}
+},500);
+});

@@ -106,7 +106,34 @@ public class MainActivity extends Activity{
   @JavascriptInterface public void bars(String top,String bot){final int t,b;try{t=Color.parseColor(top);b=Color.parseColor(bot);}catch(IllegalArgumentException e){return;}runOnUiThread(new Runnable(){public void run(){w.setBackgroundColor(t);getWindow().setStatusBarColor(t);getWindow().setNavigationBarColor(b);}});}
   @JavascriptInterface public void theme2(final boolean dark,final boolean black){Wid.sp(MainActivity.this).edit().putBoolean("dk",dark).apply();runOnUiThread(new Runnable(){public void run(){w.setBackgroundColor(dark?black?0xff000000:0xff16181d:-1);getWindow().setStatusBarColor(dark?black?0xff000000:0xff16181d:-1);getWindow().setNavigationBarColor(dark?black?0xff000000:0xff16181d:-1);getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}});}
   @JavascriptInterface public void save(final String n,final String m,final String b){io.execute(new Runnable(){public void run(){save0(n,m,b);}});}
-  void save0(String n,String m,String b){byte[] d=Base64.decode(b,0);try{if(Build.VERSION.SDK_INT>=29){ContentValues v=new ContentValues();v.put(MediaStore.MediaColumns.DISPLAY_NAME,n);v.put(MediaStore.MediaColumns.MIME_TYPE,m);v.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/Yaprak");Uri u=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);OutputStream o=getContentResolver().openOutputStream(u);o.write(d);o.close();send("toast",JSONObject.quote("İndirilenler/Yaprak klasörüne kaydedildi"));}else shareFile(n,m,d,Intent.ACTION_SEND);}catch(Exception e){Log.w("Yaprak",e);send("toast",JSONObject.quote("Dosya kaydedilemedi"));}}
+  @JavascriptInterface public void saveChecked(String name,String mime,String data,int request){
+    io.execute(()->{
+      boolean ok=save0(name,mime,data);
+      send("saveResult",new org.json.JSONArray().put(request).put(ok).toString());
+    });
+  }
+  boolean save0(String n,String m,String b){
+    Uri u=null;
+    try{
+      byte[] d=Base64.decode(b,0);
+      if(Build.VERSION.SDK_INT<29){shareFile(n,m,d,Intent.ACTION_SEND);return false;}
+      ContentValues v=new ContentValues();
+      v.put(MediaStore.MediaColumns.DISPLAY_NAME,n);
+      v.put(MediaStore.MediaColumns.MIME_TYPE,m);
+      v.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/Yaprak");
+      v.put(MediaStore.MediaColumns.IS_PENDING,1);
+      u=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);
+      if(u==null)throw new IOException("Dosya oluşturulamadı");
+      try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(d);}
+      v.clear();v.put(MediaStore.MediaColumns.IS_PENDING,0);
+      if(getContentResolver().update(u,v,null,null)<1)throw new IOException("Kaydedilemedi");
+      send("toast",JSONObject.quote("İndirilenler/Yaprak klasörüne kaydedildi"));
+      return true;
+    }catch(Exception e){
+      if(u!=null)try{getContentResolver().delete(u,null,null);}catch(Exception ignored){}
+      Log.w("Yaprak",e);send("toast",JSONObject.quote("Dosya kaydedilemedi"));return false;
+    }
+  }
   @JavascriptInterface public void openFile(String n,String m,String b){try{shareFile(n,m,Base64.decode(b,0),Intent.ACTION_VIEW);}catch(ActivityNotFoundException e){send("toast",JSONObject.quote("Bu dosyayı açacak uygulama yok"));}catch(Exception e){send("toast",JSONObject.quote("Dosya açılamadı"));}}
   void shareFile(String n,String m,byte[] d,String a)throws IOException{File dir=new File(Files.dir(MainActivity.this),UUID.randomUUID().toString());dir.mkdirs();File f=new File(dir,n.replaceAll("[/\\\\:]","-"));FileOutputStream o=new FileOutputStream(f);o.write(d);o.close();Uri u=Files.uri(f);if(m==null||m.isEmpty())m=mime(n);Intent i=new Intent(a).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);if(a.equals(Intent.ACTION_VIEW))i.setDataAndType(u,m);else i.setType(m).putExtra(Intent.EXTRA_STREAM,u).setClipData(ClipData.newRawUri(null,u));startActivity(a.equals(Intent.ACTION_VIEW)?i:Intent.createChooser(i,n));}
   @JavascriptInterface public String perms(){try{NotificationManager n=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);return new JSONObject().put("notif",n.areNotificationsEnabled()).put("exact",Alarms.exact(MainActivity.this)).put("batt",((PowerManager)getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())).put("full",Build.VERSION.SDK_INT<34||n.canUseFullScreenIntent()).toString();}catch(JSONException e){return "{}";}}

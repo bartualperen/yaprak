@@ -8,11 +8,21 @@ import {bioIn} from './gunluk.js';
 import {goRule} from './odak.js';
 export const And=window.Native||null,Desk=window.Desk||null,Art=!And&&!Desk&&!!window.claude;
 export const place=And?'android':Desk?'windows':'web';
+const saves=new Map();let seq=0;
 A._save=async(blob,name)=>{name=name.replace(/[\\/:*?"<>|]/g,'-');try{
-  if(And){And.save(name,blob.type||'application/octet-stream',await b64(blob));return}
-  if(Desk){const p=await Desk.save(name,await blob.arrayBuffer());if(p)toast('Kaydedildi');return}
-  if(Art){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}toast('Bu sürümde dosya indirilemiyor. Windows veya Android uygulamasını kullan.');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}catch(e){console.warn(e);toast('Dosya kaydedilemedi')}};
+  if(And){
+    const mime=blob.type||'application/octet-stream',data=await b64(blob);
+    if(!And.saveChecked){And.save(name,mime,data);return false}
+    return await new Promise((resolve,reject)=>{
+      const id=++seq;
+      const timer=setTimeout(()=>{saves.delete(id);toast('Dosya kaydı doğrulanamadı');resolve(false)},120000);
+      saves.set(id,ok=>{clearTimeout(timer);saves.delete(id);resolve(ok)});
+      try{And.saveChecked(name,mime,data,id)}catch(e){clearTimeout(timer);saves.delete(id);reject(e)}
+    })
+  }
+  if(Desk){const p=await Desk.save(name,await blob.arrayBuffer());if(p)toast('Kaydedildi');return !!p}
+  if(Art){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}toast('Bu sürümde dosya indirilemiyor. Windows veya Android uygulamasını kullan.');return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}catch(e){console.warn(e);toast('Dosya kaydedilemedi');return false}};
 // Bilgisayarda diskten açılan dosyanın üzerine yazar; yol yalnız o bilgisayarda geçerlidir
 A._back=async(n,b,msg)=>{if(!Desk||n.src?.dev!==conf('dev')){toast(msg||'Kaydedildi');return false}const r=await Desk.writeBack(n.src.p,await b.arrayBuffer());if(r?.err){toast(r.err);return false}patch(n.id,{src:{...n.src,m:r.m}});toast((msg||'Kaydedildi')+(msg?'':', özgün dosya güncellendi'));return true};
 export async function openPath(j){if(j.err)return toast(j.err);const dev=conf('dev'),o=all('note').find(n=>n.src?.p===j.path&&n.src.dev===dev&&n.src.m===j.m);if(o)return A.note({dataset:{id:o.id}});const f=new File([j.buf],j.name,{type:j.mime||''});if(await special(f))return;try{const n=await(await import('./docs.js')).importFile(f);patch(n.id,{src:{p:j.path,dev,m:j.m}});A.note({dataset:{id:n.id}})}catch(e){console.warn(e);toast('Dosya açılamadı')}}
@@ -61,6 +71,7 @@ export function route(r){// {go,id,s,d,text}
   if(r.go==='view')return A.go({dataset:{v:r.v}});
   if(r.go==='text')return A._shared(r.text,r.title)}
 window.fromNative=(k,v)=>{const j=typeof v==='string'?(()=>{try{return JSON.parse(v)}catch{return v}})():v;
+  if(k==='saveResult')return saves.get(j[0])?.(j[1]);
   if(k==='route')route(j);if(k==='toast')toast(j);if(k==='actions')pullActions();if(k==='resume'){pullActions();document.dispatchEvent(new Event('resume'))}
   if(k==='penButton')document.dispatchEvent(new CustomEvent('penButton',{detail:j}));
   if(k==='stt')import('./yazi.js').then(m=>m.sttIn(j));if(k==='cal')takeCal(j);if(k==='calno')calNo(j);if(k==='night')document.dispatchEvent(new Event('night'));if(k==='air')air(j);if(k==='pen')penOut(j);if(k==='perm')render();if(k==='http'||k==='text')httpCb[j.id]?.(j);if(k==='bio')bioIn(j);if(k==='calout'){setConf('calOut',j);if(j==='off')toast('Takvim izni verilmedi. Samsung Takvim bildirimi kapalı kaldı.');render()}if(k==='file')takeFile(j)};
