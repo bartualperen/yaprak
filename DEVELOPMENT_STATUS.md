@@ -1,3 +1,16 @@
+# Yaprak 1.8 · Derleme 22 · Deneme paketi
+
+Yerel çalışma dalı `feature/1.8`. Önceki çalışmanın kaynak kaydı `feature/1.7`. İnternet sunucusu eklenmedi. Gelir kayıtlarını eşitlemek ve geri yüklemek için iki cihazda da 1.8 kullan.
+
+Chromium ile tests dizinindeki 13 senaryo grubu çalıştırıldı. Finans kontrolleri 320 ve 1366 pikselde, not ve çalışma kontrolleri 360 ve 1366 pikselde denendi. Yerleşim testleri 112 kontrol içeriyor.
+
+Fiziksel cihazda doğrulanacaklar
+
+- S22 Ultra Android 16 üzerinde mevcut uygulamanın üzerine kurulum, S Pen ve arka plandan dönüş.
+- Windows üzerinde kurulum, mini sayaç, PDF ve yazıcı.
+- Aynı Wi-Fi ağında iki cihaz arasında gelir ekleme, güncelleme ve silme. Yedekten geri yükleme.
+- Uzun süreli PDF kullanımı ve gerçek cihaz performansı.
+
 # Yaprak 1.6 geliştirme durumu
 
 İlk deneme paketi derleme 16. Kararlı sürüm 1.5 derleme 15. Çalışma dalı `feature/1.6`.

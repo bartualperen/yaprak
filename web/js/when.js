@@ -58,7 +58,7 @@ export function days(from,to){
   for(const r of all('ext'))if(!r.hidden)for(const e of r.items||[]){const len=Math.max(0,Math.min(400,diff(e.d,e.e||e.d)));for(let i=0;i<=len;i++)p(addD(e.d,i),{k:'ext',r:{id:r.id,title:e.t,date:e.d,end:e.e,start:e.s,stop:e.f,allDay:!e.s,color:e.c,loc:e.l,desc:e.n,src:e.k},s:e.d,i,len,t:i?'':e.s||''})}
   for(const r of all('task')){if(!r.date)continue;if(r.done)p(r.date,{k:'task',r,s:r.date,done:1,t:r.time||''});
     else for(const s of occ(r.date,r.rep,from,to))p(s,{k:'task',r,s,t:r.time||'',later:s!==r.date})}
-  for(const r of all('pay'))if(!r.stop)for(const s of occ(r.date,r.rep,from,to,r.ex))p(s,{k:'pay',r,s,t:'',done:!!r.paid?.[s]});
+  for(const r of all('pay'))for(const s of occ(r.date,r.rep,from,to,r.ex))if(!r.stop||s<r.stop)p(s,{k:'pay',r,s,t:'',done:!!r.paid?.[s]});
   if(conf('dersCal',true)&&all('lesson').length)for(let d=from;d<=to;d=addD(d,1))for(const x of lessonsOn(d))p(d,x);
   for(const r of all('exam'))p(r.date,{k:'exam',r:{...r,color:r.color||'#c91f2b',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||''});
   for(const r of all('study'))p(r.date,{k:'study',r:{...r,color:r.color||'#6741d9',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||'',done:r.done?1:0});
@@ -69,6 +69,7 @@ export function days(from,to){
 export function lessonsOn(d){if(conf('ders',null)===false)return[];const w=dow(d),L=all('lesson');if(!L.length||conf('dersHol',true)&&(holidays(+d.slice(0,4))[d]||[]).some(h=>h[1]===1))return[];const o=[];for(const r of L)if((!r.from||d>=r.from)&&(!r.until||d<=r.until)&&!r.ex?.includes(d))for(const s of r.slots||[])if(s.d===w)o.push({k:'lesson',r:{id:r.id,title:r.title,color:r.color,start:s.s,stop:s.e,loc:s.l||'',teacher:r.teacher},s:d,t:s.s});return o.sort((a,b)=>a.t.localeCompare(b.t))}
 export const dayRec=d=>{const r=db['day:'+d];return r&&!r.gone&&!r.trash?r:null};
 export const payAmt=(r,s)=>r.amounts?.[s]??r.amount;
+export const recordedPay=(r,s)=>typeof r.paid?.[s]==='number'?r.paid[s]:payAmt(r,s);
 /** Kartla d günü yapılan harcama: sıradaki hesap kesimi ve ondan sonraki son ödeme günü */
 export function cardDue(r,d=today()){if(!r.cut||r.stop)return null;const f=d.slice(0,8)+'01';let c=addM(f,0,r.cut);if(c<d)c=addM(f,1,r.cut);const due=occ(r.date,r.rep,addD(c,1),addD(c,75),r.ex)[0];return due?{r,cut:c,due,n:diff(d,due)}:null}
 // ---- ilaç: bir günün dozları. v: alındığı an, -1 atlandı, 0 bekliyor

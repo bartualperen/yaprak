@@ -1,8 +1,9 @@
+import {financeButton} from './finance.js';
 import {arrangeHome} from './home.js';
 import {$,esc,ic,hm,today,addD,addM,diff,fmt,money,norm} from './util.js';
 import {all,get,conf,setConf} from './store.js';
 import {A,S,render,openDialogs} from './ui.js';
-import {days,medDue,occ,payAmt,cardDue} from './when.js';
+import {days,medDue,occ,recordedPay,cardDue} from './when.js';
 import {dayList} from './calendar.js';
 import {toTry} from './lists.js';
 
@@ -21,7 +22,7 @@ export function report(m){
    if(!dates.length)continue;
    let previous=r.rep?occ(r.date,r.rep,addM(m,-14,1),addD(m,-1),r.ex).at(-1):null;
    for(const s of dates){
-     const amount=payAmt(r,s),prior=previous&&payAmt(r,previous);
+     const amount=recordedPay(r,s),prior=previous&&recordedPay(r,previous);
      if(r.kind==='sub')subs+=value(amount,r.cur);
      if(prior!=null&&amount>prior)changes.push(esc(r.title)+' · '+money(prior,r.cur)+' → '+money(amount,r.cur));
      previous=s
@@ -29,7 +30,7 @@ export function report(m){
  }
  if(current)for(const r of all('pay').filter(r=>r.kind==='card'&&!r.stop)){
    const due=occ(r.date,r.rep,T,addD(T,45),r.ex).find(s=>!r.paid?.[s]),cut=cardDue(r)?.cut;
-   if(due)cards.push(esc(r.title)+' · '+money(payAmt(r,due),r.cur)+' · son ödeme '+fmt(due,'k')+(cut&&cut<due?' · kesim '+fmt(cut,'k'):''))
+   if(due)cards.push(esc(r.title)+' · '+money(recordedPay(r,due),r.cur)+' · son ödeme '+fmt(due,'k')+(cut&&cut<due?' · kesim '+fmt(cut,'k'):''))
  }
  const budget=conf('butce',0),limit=current&&budget&&!missing?Math.max(0,(budget-expenses)/(1+diff(T,b))):null;
  return `<details class="moneyReport"><summary>Aylık rapor · ${limit==null?'Abonelikler '+money(subs):'Günlük '+money(Math.floor(limit))}</summary>
@@ -37,7 +38,7 @@ export function report(m){
  ${missing?'<p>Eksik kur veya tutar var. Toplamlar eksik olabilir.</p>':''}
  ${limit!=null?'<small>Günlük tutar, bütçeden kayıtlı harcamalar düşülerek kalan günlere bölünür.</small>':''}
  ${cards.map(t=>'<p>'+t+'</p>').join('')}${changes.length?'<h4>Fiyat artışları</h4>'+changes.map(t=>'<p>'+t+'</p>').join(''):''}
- <button class="btn sm" data-a="go" data-v="exp">Harcamalar</button> <button class="btn sm" data-a="butce">Bütçe</button></details>`
+ ${financeButton(m)} <button class="btn sm" data-a="go" data-v="exp">Harcamalar</button> <button class="btn sm" data-a="butce">Bütçe</button></details>`
 }
 export function daily(root){
  const d=today(),h=new Date().getHours(),L=days(d,d)[d]||[];

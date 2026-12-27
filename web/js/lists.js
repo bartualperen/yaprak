@@ -2,7 +2,7 @@ import {report} from './today.js';
 import {$,$$,esc,ic,logo,color,pd,ds,today,addD,addM,diff,dow,fmt,rel,left,money,num,norm,AY,GUNK} from './util.js';
 import {S,A,render,menu,askText,toast,sheet,ask,COLORS,calm} from './ui.js';
 import {db,get,put,patch,all,trash,restore,purge,trashed,conf,setConf,batch} from './store.js';
-import {days,occ,payAmt,next,repText,cardDue} from './when.js';
+import {days,occ,recordedPay,next,repText,cardDue} from './when.js';
 import {row,small} from './calendar.js';
 import {turn,roll} from './peel.js';
 // ---- hatırlatıcılar
@@ -27,11 +27,11 @@ A.cleardone=async()=>{if(await ask('Tamamlananları temizle','Hepsi çöp kutusu
 // ---- ödemeler
 export const toTry=(n,c)=>{if(!n)return 0;if(!c||c==='TRY')return +n;const r=conf('fx',{})[c];return r?n*r:null};
 export function payView(root){const m=S.pm||=today().slice(0,7)+'-01',a=m,b=addD(addM(m,1,1),-1),T=today();const L=[];
-  for(const r of all('pay'))if(!r.stop)for(const s of occ(r.date,r.rep,a,b,r.ex))L.push({k:'pay',r,s,done:!!r.paid?.[s]});L.sort((x,y)=>x.s.localeCompare(y.s));
-  let tot=0,pd1=0,miss=new Set(),blank=0;for(const x of L){const am=payAmt(x.r,x.s),v=toTry(am,x.r.cur);if(am==null)blank++;else if(v==null)miss.add(x.r.cur);else{tot+=v;if(x.done)pd1+=v}}
+  for(const r of all('pay'))for(const s of occ(r.date,r.rep,a,b,r.ex))if(!r.stop||s<r.stop)L.push({k:'pay',r,s,done:!!r.paid?.[s]});L.sort((x,y)=>x.s.localeCompare(y.s));
+  let tot=0,pd1=0,miss=new Set(),blank=0;for(const x of L){const am=recordedPay(x.r,x.s),v=toTry(am,x.r.cur);if(am==null)blank++;else if(v==null)miss.add(x.r.cur);else{tot+=v;if(x.done)pd1+=v}}
   const late=[];for(const r of all('pay'))if(!r.stop)for(const s of occ(r.date,r.rep,addD(T,-60),addD(T,-1),r.ex))if(!r.paid?.[s]&&s<a)late.push({k:'pay',r,s});
   const subs=all('pay').filter(r=>r.kind==='sub'&&!r.stop),yr=subs.reduce((t,r)=>t+(toTry(r.amount,r.cur)||0)*(r.rep?.f==='y'?1:r.rep?.f==='w'?52:r.rep?.f==='m'?12/(r.rep.i||1):1),0);
-  const yrs=Array.from({length:6},(_,i)=>{const s=addM(m,i-2,1),e=addD(addM(s,1,1),-1);let t=0;for(const r of all('pay'))if(!r.stop)for(const o of occ(r.date,r.rep,s,e,r.ex))t+=toTry(payAmt(r,o),r.cur)||0;return[s,t]}),mx=Math.max(1,...yrs.map(x=>x[1]));
+  const yrs=Array.from({length:6},(_,i)=>{const s=addM(m,i-2,1),e=addD(addM(s,1,1),-1);let t=0;for(const r of all('pay'))for(const o of occ(r.date,r.rep,s,e,r.ex))if(!r.stop||o<r.stop)t+=toTry(recordedPay(r,o),r.cur)||0;return[s,t]}),mx=Math.max(1,...yrs.map(x=>x[1]));
   const st=S.pt||'month',grp={card:'Kredi kartları',sub:'Abonelikler',bill:'Faturalar',loan:'Taksitler'};
   const PR=x=>`<div class="pr1 ${x.done?'done':''}" data-pd="${x.s}"><time class="${x.s<T&&!x.done?'r':''}"><b>${pd(x.s).getDate()}</b>${GUNK[dow(x.s)]}</time>${row(x)}<button class="btn sm" data-a="paid" data-id="${x.r.id}" data-s="${x.s}">${x.done?'Ödendi':'Öde'}</button></div>`;
   const cd=all('pay').filter(r=>r.kind==='card').map(r=>cardDue(r)).filter(Boolean).sort((a,b)=>b.n-a.n),tip=cd[0];

@@ -588,3 +588,18 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 .inlinePad button[aria-pressed=true]{color:var(--pri);background:var(--soft)}
 .inlinePad canvas{touch-action:none;cursor:crosshair}
 .inlineEdit{position:absolute;left:6px;top:6px}
+.cashEntry{text-align:center;margin:6px 0 12px}
+.cashNav,.cashLine,.cashActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cashNav{font-weight:700;margin-bottom:12px}
+.cashTotal{background:var(--soft);padding:16px;border-radius:18px}
+.cashTotal strong{display:block;font-size:clamp(20px,5vw,30px);margin:4px 0 14px;overflow-wrap:anywhere}
+.cashLine{width:100%;font-size:14px;padding:5px 0;text-align:left;overflow-wrap:anywhere}
+.cashLine span{min-width:0}
+.cashLine b{text-align:right;max-width:62%;flex-shrink:0;font-variant-numeric:tabular-nums}
+button.cashLine{min-height:46px;border-bottom:1px solid var(--line)}
+.cashLine small,.cashBars small,.cashTotal small{display:block;color:var(--mute)}
+.cashActions{flex-wrap:wrap;margin:12px 0;gap:6px}
+.cashActions button{flex:auto;font-size:13px;padding:9px}
+.cashBars{padding:12px 0;border-bottom:1px solid var(--line)}
+.cashBars i{display:block;height:6px;border-radius:4px;background:#229f81;margin-bottom:7px}
+.cashBars i:last-of-type{background:#d78040}

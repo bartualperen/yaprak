@@ -2,11 +2,11 @@
 import {today,addD,addM,pd,fmt,money,script} from './util.js';
 import {S,A,toast,choose} from './ui.js';
 import {all} from './store.js';
-import {occ,payAmt} from './when.js';
+import {occ,recordedPay} from './when.js';
 import {toTry} from './lists.js';
 import {LOGOS} from './logos.js';
 const K={card:'Kredi kartı',sub:'Abonelik',bill:'Fatura',loan:'Taksit'};
-export function payRows(m){const a=m.slice(0,8)+'01',b=addD(addM(a,1,1),-1),L=[];for(const r of all('pay'))if(!r.stop)for(const s of occ(r.date,r.rep,a,b,r.ex)){const am=payAmt(r,s);L.push({s,t:r.title||'',b:LOGOS[r.logo]?.n||'',k:K[r.kind]||'Diğer',am,cur:r.cur||'TRY',tl:toTry(am,r.cur),ok:!!r.paid?.[s]})}return L.sort((x,y)=>x.s.localeCompare(y.s)||x.t.localeCompare(y.t,'tr'))}
+export function payRows(m){const a=m.slice(0,8)+'01',b=addD(addM(a,1,1),-1),L=[];for(const r of all('pay'))for(const s of occ(r.date,r.rep,a,b,r.ex))if(!r.stop||s<r.stop){const am=recordedPay(r,s);L.push({s,t:r.title||'',b:LOGOS[r.logo]?.n||'',k:K[r.kind]||'Diğer',am,cur:r.cur||'TRY',tl:toTry(am,r.cur),ok:!!r.paid?.[s]})}return L.sort((x,y)=>x.s.localeCompare(y.s)||x.t.localeCompare(y.t,'tr'))}
 A.payexp=async()=>{const m=S.pm||today(),L=payRows(m),T=pd(m).toLocaleDateString('tr-TR',{month:'long',year:'numeric'});if(!L.length)return toast('Bu ayda ödeme yok');const v=await choose(T+' özeti',[{v:'x',t:'Excel dosyası',d:'Toplamlar formüllü',icon:'file-spreadsheet'},{v:'p',t:'PDF',d:'Yazdırmaya hazır tek liste',icon:'file-text'}]);if(!v)return;toast('Hazırlanıyor…');const nm='Ödemeler '+T;
   const by={};for(const x of L)by[x.k]=(by[x.k]||0)+(x.tl||0);const tot=L.reduce((a,x)=>a+(x.tl||0),0),pd1=L.filter(x=>x.ok).reduce((a,x)=>a+(x.tl||0),0);
   try{if(v==='x'){const {xl}=await import('./docs.js');const n=L.length+1,o=await xl({op:'new',sheets:[{name:pd(m).toLocaleDateString('tr-TR',{month:'long'}),z:'#,##0.00',w:[12,30,20,15,12,8,14,10],rows:[['Tarih','Ödeme','Kurum','Tür','Tutar','Birim','TL karşılığı','Durum'],...L.map(x=>[x.s.split('-').reverse().join('.'),x.t,x.b,x.k,x.am??'',x.cur,x.tl==null?'':+x.tl.toFixed(2),x.ok?'Ödendi':'Bekliyor']),[],['','','','','','Toplam',{t:'n',f:`SUM(G2:G${n})`,v:tot}],['','','','','','Ödenen',{t:'n',f:`SUMIF(H2:H${n},"Ödendi",G2:G${n})`,v:pd1}],['','','','','','Kalan',{t:'n',f:`G${n+2}-G${n+3}`,v:tot-pd1}]]},{name:'Türe göre',z:'#,##0.00',w:[18,16],rows:[['Tür','TL'],...Object.entries(by)]}]});await A._save(new Blob([o.out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nm+'.xlsx')}

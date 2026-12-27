@@ -139,7 +139,7 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
   <label class="f kes"><span>Hesap kesim günü</span><input type="number" name="cut" min="1" max="31" inputmode="numeric" value="${r.cut||''}" placeholder="Ayın kaçı? İstersen boş bırak"></label>
   <label class="f lc"><span>Taksit sayısı</span><input type="number" name="count" min="1" max="360" value="${r.rep?.count||''}" placeholder="12"></label>
   <div class="f"><span>Hatırlat</span>${chips('alerts',[[0,'Aynı gün'],[1,'1 gün önce'],[3,'3 gün önce'],[7,'1 hafta önce']],r.alerts||[1])}</div>
-  <label class="f"><span>Not</span><textarea name="notes" rows="2">${esc(r.notes||'')}</textarea></label>${sw('auto',r.auto,'Otomatik ödeme talimatı var')}
+  <label class="f"><span>Not</span><textarea name="notes" rows="2">${esc(r.notes||'')}</textarea></label>${sw('auto',r.auto,'Otomatik ödeme talimatı var')}${sw('inExpenses',r.inExpenses,'Harcamalara dahil','Gelir ve gider hesabında bu ödemeyi tekrar düşme.')}
   ${e?`<div class="f"><span>Ödeme geçmişi</span><div class="ph">${Object.entries(r.paid||{}).sort().reverse().slice(0,12).map(([d,a])=>`<p><span>${fmt(d,'y')}</span><b>${money(a===true?r.amount:a,r.cur)}</b></p>`).join('')||'<p class="hint">Henüz ödendi işaretlenen yok.</p>'}</div></div>`:''}`,
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`${e&&s?`<button class="btn" data-pd>${r.paid?.[s]?'Ödenmedi yap':ic('check')+'Ödendi'}</button>`:'<button class="btn" data-x>Vazgeç</button>'}<button class="btn pri" data-ok>Kaydet</button>`});
   const draw=()=>{k=val(el,'kind');const q=norm($('#lgq',el).value),want=k==='sub'||k==='bill'?'sub':'bank';const L=Object.entries(LOGOS).filter(([i,l])=>q?(norm(l.n).includes(q)||i.includes(q.replace(/[^a-z0-9]/g,'' )||q)):l.k===want||i===lg);
@@ -153,14 +153,15 @@ export function payForm(r={},s){const e=!!r.id;let k=r.kind||'card',lg=r.logo||'
   draw();wide();$('#lgq',el).oninput=draw;$$('[name=kind]',el).forEach(i=>i.onchange=draw);
   $('.lgg',el).onclick=x=>{const b=x.target.closest('[data-lg]');if(!b)return;const o=LOGOS[lg]?.n;lg=b.dataset.lg;const t=$('[name=title]',el);if(!t.value||t.value===o)t.value=LOGOS[lg].n;el.dirty=true;$$('[data-lg]',el).forEach(q=>{q.classList.toggle('on',q===b);q.setAttribute('aria-pressed',q===b)});wide(1)};
   const mm=$('[data-mm]',el);if(mm)mm.onclick=()=>menu(mm,[{t:r.stop?'Yeniden başlat':'Durdur (iptal ettim)',icon:r.stop?'play':'pause',f(){patch(r.id,{stop:r.stop?null:today()});el.close()}},{t:'Sil',icon:'trash-2',danger:1,async f(){if(await delRec(r,g))el.close()}}]);
-  const pb=$('[data-pd]',el);if(pb)pb.onclick=()=>{save(true);paid(r.id,s)};
+  const pb=$('[data-pd]',el);if(pb)pb.onclick=()=>{if(save(true))paid(r.id,s)};
   const save=silent=>{let title=val(el,'title')||LOGOS[lg]?.n;if(!title){toast('Banka seç veya bir ad yaz');$('[name=title]',el).focus();return}
     const kind=val(el,'kind'),pf=val(el,'pf'),cn=+val(el,'count')||0,date=val(el,'date')||g,amount=num(val(el,'amount'));
+    if(kind==='loan'&&cn&&(!Number.isInteger(cn)||cn<1||cn>360)){toast('1 ile 360 arasında taksit sayısı gir.');return false}
     const rep=kind==='card'?{f:'m',i:1}:kind==='loan'?{f:'m',i:1,...(cn?{count:cn}:{})}:pf===''?null:pf==='q'?{f:'m',i:3}:{f:pf||'m',i:1};
-    const n={type:'pay',kind,logo:lg,title,cur:val(el,'cur'),date,rep,alerts:val(el,'alerts').map(Number),notes:val(el,'notes'),auto:val(el,'auto'),cut:kind==='card'?Math.min(31,Math.max(0,Math.round(+val(el,'cut'))||0))||null:null};
+    const n={type:'pay',kind,logo:lg,title,cur:val(el,'cur'),date,rep,alerts:val(el,'alerts').map(Number),notes:val(el,'notes'),auto:val(el,'auto'),inExpenses:val(el,'inExpenses'),cut:kind==='card'?Math.min(31,Math.max(0,Math.round(+val(el,'cut'))||0))||null:null};
     if(e&&kind==='card'&&s){n.amounts={...(r.amounts||{}),[s]:amount};n.amount=null}else n.amount=amount;
     if(!e&&kind==='card'){n.amounts={[date]:amount};n.amount=null}
-    put({...(get(r.id)||r),...n});el.close();if(!silent)toast(e?'Ödeme güncellendi':'Ödeme takvime eklendi')};
+    put({...(get(r.id)||r),...n});el.close();if(!silent)toast(e?'Ödeme güncellendi':'Ödeme takvime eklendi');return true};
   $('[data-ok]',el).onclick=()=>save()}
 export function paid(id,s){const r=get(id);if(!r)return;const p={...(r.paid||{})};if(p[s])delete p[s];else p[s]=payAmt(r,s)||true;const o=r.paid;patch(id,{paid:p});toast(p[s]?`${r.title} ödendi`:'Ödenmedi olarak işaretlendi','Geri al',()=>patch(id,{paid:o||{}}))}
 A.paid=el=>paid(el.dataset.id,el.dataset.s);
