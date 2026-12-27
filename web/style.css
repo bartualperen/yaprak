@@ -477,3 +477,13 @@ textarea.code{display:block;font:14px/1.55 ui-monospace,Consolas,"Roboto Mono",m
 .daily .row .btn,.dl .row .btn{max-width:42%;white-space:normal}
 @media(max-width:359px){.daily .row{gap:6px}.daily .row .btn{min-width:72px;padding-inline:6px}.dailyLinks{gap:4px}}
 @media(prefers-reduced-motion:reduce){.page,.ov,.sheet,#nav button,.daily .row{transition:none!important;animation:none!important}}
+.tabPrefs .tg{min-height:46px;cursor:pointer}
+.tabPrefs .tg>span{display:flex;align-items:center;gap:12px}
+.tabPrefs .tg .ic{width:19px;height:19px;color:var(--mute)}
+.tabPrefs .tg:focus-within{outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px}
+@media(max-width:819px){
+ #app #nav{gap:0}
+ #app #nav button[data-v]{flex:0 0 max(50px,calc(100% / var(--tabs)))}
+ #app #nav::before{width:max(50px,calc((100% - 10px)/var(--tabs)))}
+}
+@media(min-width:820px){#nav button{flex-shrink:0}}
