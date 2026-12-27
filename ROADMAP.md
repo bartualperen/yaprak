@@ -9,12 +9,16 @@
 - [ ] Tekrarlanabilen çökme, donma veya veri kaybı giderilmeden sürümü kararlı olarak yayımlama. Düzeltmeleri regresyon testlerine ekle. Fiziksel S22 Ultra Android 16 ve Windows sonuçlarını otomatik testlerden ayrı raporla.
 
 
+## 1.6 Beta 3 · Derleme 18 ve sonraki hedefler
+
 - [x] Menü düzenleyicisine hızlı erişim, seçimleri koruma ve sıfırlama
 - [x] PDF ile ders defterini birlikte açma ve telefonda geçiş
 - [ ] Menü sıralama ve kaynak paneli
 - [ ] Not kurtarma, yedek geri yükleme ve büyük PDF testleri
 - [ ] Birleşik kalem ve yazı düzenleme, S Pen testleri
-- [ ] Ders kartları, not hesapları ve akademik ilerleme
+- [x] Ders kartları, aralıklı tekrar, kaynak araması ve final hesabı
+- [x] Belge tarama önizlemesi, döndürme ve çoklu sayfa yazdırma
+- [ ] Akademik ilerleme, ağırlıklı not ortalaması ve bütünleme hesabı
 - [ ] Finans, sağlık ve haftalık raporlar
 - [ ] Fiziksel cihaz testleri ve kararlı dağıtım
 
