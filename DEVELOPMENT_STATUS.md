@@ -15,3 +15,7 @@
 PDF ve metin notları mevcut kayıt biçimini kullanır. Ders başına PDF ve defter seçimi cihazda saklanır. Bölme oranı tüm paneller için ortaktır. Sync ve sunucu altyapısı kapsam dışıdır.
 
 Sonraki denemede panel kapanışları, dokunmatik ve klavye davranışları, dar pencereler ve uzun ders adları incelenmeli. Tek kalem editörü olduğu için aynı anda iki bağımsız çizim yüzeyi desteklenmiyor. S Pen ve uygulama güncellemesi gerçek cihazda doğrulanmalı.
+
+## Derleme 16 kontrol sonuçları
+
+17 Android testi ve 112 yerleşim kontrolü geçti. Chromium ile desk, menu, study-sync, workspace, clipboard ve today testleri geçti. APK imzası önceki sürümle eşleşti. Windows paketindeki 265 dosya doğrulandı. Fiziksel Android ve Windows cihazlarında denenmedi. Windows yükleyicisi imzasız.
