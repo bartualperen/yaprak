@@ -1,3 +1,11 @@
+# 1.11.1 · Derleme 28
+
+- PDF araç çubuğunda Düzenle’ye dokun ve metni doğrudan sayfada değiştir. Kalem çubuğu kapalıysa sayfa menüsündeki PDF düzenle seçeneğini kullan. Seçimi onay işareti veya Enter ile kaydet. Çarpı veya Esc seçili değişikliği iptal eder. Sayfada başka bir alana dokunduğunda yaptığın değişiklik uygulanır.
+- Bir görseli seçip sürükle veya köşelerinden orantılı boyutlandır. Görseli panodan yapıştırabilir, dosyadan değiştirebilir veya kırpabilirsin. Windows'ta yön tuşları ile küçük, Shift ve yön tuşları ile büyük adımlarla taşıyabilirsin. Yazıyı kalın yapmak için Ctrl+B kullan.
+- Bir sayfayı yıldızla, sol alttaki sayfa numarasından yıldızlı sayfaları aç veya sayfa numarası gir. Windows’ta Ctrl+G aynı listeyi açar. Sığdır düğmesi sayfa boyutu ile sayfa genişliği arasında geçiş yapar.
+- Silme güvenli karartma sağlamaz. Taranmış sayfalardan metni ayrı bir nota almak için OCR düğmesini kullan. Özgün sayfaya dön ve kalem katmanları korunur.
+- Telefonda düzenleme araçları seçime göre değişir. Alt menü göstergesi parmağı takip eder. Hızlı kaydırmada son bırakma konumu kullanılır.
+
 # 1.11 · Derleme 27
 
 - Sağlık → İlaçlar ekranında aynı saatteki dozlar bir arada görünür. Haftalık kutu ile sabah ve öğleden sonra için planlananları ayrı görebilirsin. İlaç görünümü için altı temsili şekil ve iki renkli kapsül seçeneği var.

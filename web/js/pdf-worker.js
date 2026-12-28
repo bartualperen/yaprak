@@ -42,7 +42,9 @@ async function open({file,number}){
    const m=matrix(o);
    const size=api.FPDFTextObj_GetFontSize(o,tmp)?new Float32Array(mem.HEAPU8.buffer,tmp,1)[0]*Math.hypot(m[2],m[3]):12;
    const rgb=api.FPDFPageObj_GetFillColor(o,tmp,tmp+4,tmp+8,tmp+12)?Array.from(new Uint32Array(mem.HEAPU8.buffer,tmp,3)):[0,0,0];
-   list.push({i,type:'text',box,value,size:+size.toFixed(2),color:'#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('')})
+   const face=api.FPDFTextObj_GetFont(o),flags=face?api.FPDFFont_GetFlags(face):0;
+   const font=(flags>0&&(flags&2)?'serif':'sans')+(face&&api.FPDFFont_GetWeight(face)>=600?'b':'');
+   list.push({i,type:'text',box,value,font,size:+size.toFixed(2),color:'#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('')})
   }
   if(list.length>3000)throw Error('Bu sayfa çok fazla nesne içeriyor. Hızlı düzeltmeyi kullanabilirsin.')
  }

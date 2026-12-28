@@ -1,3 +1,12 @@
+# Yaprak 1.11.1 · Derleme 28 · Deneme paketi
+
+Çalışma dalı `feature/1.11.1`. PDFium işlemleri sayfa başına bir worker içinde çalışır. Düzenleme sırasında okuyucunun tuvali kullanılır. Tamamlanan değişiklik yalnızca o sayfayı yeniden çizer. Çizim kuyruğu görünür ve yakın sayfaları izler. Sayfa sayacı ile yakınlaştırma odağı sıralı sayfa konumlarında ikili arama kullanır.
+
+- `tests/pdfedit.cjs` metin alanı açıldığında sayfanın kaymadığını, Enter ve Esc işlemlerini, renk ve yazı tipini, görsel tutamaçlarını, klavye ile taşımayı, pano, kırpma, değiştirme, arama ve PDF çıktısını Chromium’da sınar.
+- `tests/pdf-reader.cjs` 320, 390, 768 ve 1280 piksel genişlikte dokunma, yakınlaştırma, sığdırma, sayfa değiştirme, uygulama geri işlemi ve yıldızların yeniden açılışta korunmasını denetler.
+- `tests/menu.cjs` dar ekranlarda iki yönlü sürüklemeyi ve menü ayarlarını kapsar. `tests/recovery.cjs` 50 sekme geçişi, yedekten dönüş ve 100 sayfalık PDF’de uzak sayfalara atlamayı içerir.
+- Fiziksel Android ve Windows üzerinde klavyenin açılışı, S Pen, güncelleme kurulumu, bellek tüketimi ve cihazlar arası eşitleme için ayrıca doğrulama gerekir.
+
 # Yaprak 1.11 · Derleme 27 · Deneme paketi
 
 Çalışma dalı `feature/1.11`. Eşitleme protokolü değişmedi. Sağlık, takvim ve bildirimler mevcut doz kayıtlarını kullanır. `stockUsed` her alımda gerçekten düşülen miktarı tutar.

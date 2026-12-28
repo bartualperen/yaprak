@@ -114,7 +114,7 @@ function moreView(m){const L=(i,t,d,a,x='')=>`<button class="li" data-a="${a}" $
    <div class="li">${sw('weekNo',conf('weekNo',false),'Hafta numaraları')}</div><div class="li f"><span>Hafta başlangıcı</span>${seg('first',conf('first',1),[[1,'Pazartesi'],[0,'Pazar'],[6,'Cumartesi']])}</div></section>
   <section><h4>Hatırlatmalar</h4><label class="li ln3"><span>Saatsiz hatırlatmaların saati</span><input type="time" name="dayHour" value="${conf('dayHour','09:00')}"></label><label class="li ln3"><span>Ödeme hatırlatma saati</span><input type="time" name="payHour" value="${conf('payHour','10:00')}"></label>${And||Desk?`<div class="li">${sw('sum',conf('sum',false),'Sabah özeti','O gün ne varsa tek bildirimde')}</div>${conf('sum',false)?`<label class="li ln3"><span>Özetin saati</span><input type="time" name="sumHour" value="${conf('sumHour','08:00')}"></label>`:''}`:''}${And?`<div class="li f"><span>Samsung Takvim bildirimi<br><small>Hatırlatmalar telefonun takvimine “Yaprak” adıyla yazılır, uyarıyı da o verir</small></span>${seg('calOut',conf('calOut','off'),[['off','Kapalı'],['both','İkisi de'],['cal','Yalnız takvim']])}</div>${conf('calOut','off')==='cal'?'<p class="hint">Tamamla ve Ödendi düğmeleri yalnız Yaprak bildiriminde bulunur. Güçlü uyarılar yine Yaprak’tan gelir.</p>':''}`+L('bell','Deneme bildirimi','5 saniye sonra gelir','testn'):Desk?L('bell','Deneme bildirimi','','testn')+`<label class="li ln3"><span>Hızlı ekleme satırı<br><small>Her programın üstünde açılır</small></span><select name="kisa">${[['cay','Ctrl + Alt + Y'],['css','Ctrl + Shift + Boşluk'],['cae','Ctrl + Alt + E'],['yok','Kapalı']].map(([v,t])=>`<option value="${v}" ${conf('kisa','cay')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:Art?'<p class="hint">Bu web sürümü kapalıyken bildirim gönderemez. Bildirimler Windows ve Android uygulamasında çalışır.</p>':window.Notification&&Notification.permission!=='granted'?L('bell','Tarayıcı bildirimlerini aç','Yalnız sayfa açıkken','webn'):''}</section>
   <section><h4>Görünüm</h4>${L('layout-grid','Çalışma alanları',spaceLabel()+' · Üniversite, Kişisel, İş','spaces')}${L('palette','Renk ve biçem','Pus, Klasik, Cam veya Neon · Zemin, vurgu ve yazı tipi','look')}${L('layout-grid','Sekmeler','Menüde hangi bölümler dursun','tabset')}${look().style==='neon'?'<p class="hint li">Neon biçemi her zaman koyudur.</p>':look().style==='mist'&&look().dynamic==='clock'?'<p class="hint li">Renk ve biçem içinde saate göre tema açık.</p>':`<div class="li f"><span>Tema</span>${seg('theme',conf('theme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div>`}${And?`<div class="li f"><span>Widget teması</span>${seg('wTheme',conf('wTheme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div><label class="li ln3"><span>Widget arka planı</span><input type="range" name="wAlpha" min="0" max="100" step="5" value="${conf('wAlpha',100)}"></label>${L('layout-grid','Ana ekrana widget ekle','','addwidget')}`:''}${Desk?`<div class="li">${sw('autostart',conf('autostart',true),'Windows açılınca başlat','Bildirimlerin gelmesi için arka planda çalışır')}</div><div class="li">${sw('mini',conf('mini',false),'Masaüstü widget’ı','Ay, bugünün listesi ve yaklaşan ödemeler ayrı küçük pencerede')}</div>`:''}</section>
-  <section>${L('info','Yaprak hakkında','Sürüm 1.11 · 27','about')}</section></div>`;
+  <section>${L('info','Yaprak hakkında','Sürüm 1.11.1 · 28','about')}</section></div>`;
   filterSettings(m,S)
 }
 document.addEventListener('change',e=>{const n=e.target.name;if(!e.target.closest('.set'))return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
@@ -173,7 +173,7 @@ A.perm=el=>And.reqPerm(el.dataset.p);A.addwidget=async()=>{const v=await choose(
 A.testn=()=>{const L=[{id:'test|x|0',rec:'',k:'test',at:Date.now()+(And?5000:300),title:'Yaprak bildirimi çalışıyor',body:'Hatırlatıcıların böyle görünecek.',style:'normal'}];if(And){And.test(JSON.stringify(L[0]));toast('5 saniye bekle')}else Desk.test(L[0])};
 A.webn=()=>Notification.requestPermission().then(render);
 A.icsout=()=>A._ics(all('event'),'Yaprak');
-A.about=()=>sheet('Yaprak 1.11',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><button class="btn" data-a="releaseCheck">GitHub’da güncelleme ara</button><p class="hint" role="status" data-release></p><h4>Kullanılan açık kaynaklar</h4><p class="hint">KaTeX, Marked ve Turndown (MIT), jsdiff (BSD-3-Clause).</p><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
+A.about=()=>sheet('Yaprak 1.11.1',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><button class="btn" data-a="releaseCheck">GitHub’da güncelleme ara</button><p class="hint" role="status" data-release></p><h4>Kullanılan açık kaynaklar</h4><p class="hint">KaTeX, Marked ve Turndown (MIT), jsdiff (BSD-3-Clause).</p><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), EmbedPDF PDFium (MIT) ve PDFium (BSD), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
 // ---- yedek
 export async function backupBlob(){
   if(!await flushAll())throw Error('Kayıt tamamlanamadı');
@@ -252,36 +252,46 @@ function seed(){st.batch(()=>{const s=o=>{if(!db[o.id])st.merge([{created:1,upda
 // Mobil menüde parmağı kaldırana kadar yalnızca göstergeyi taşı.
 function slideTabs(nav){
   let drag,frame,blockClick=false;
+  function position(x){
+    const {left,width,offset,tabs}=drag;
+    const pos=Math.max(0,Math.min(tabs.length-1,(x-left+nav.scrollLeft-offset)/width-.5));
+    return pos
+  }
   function paint(){
-    const {tabs,x}=drag,box=tabs[0].getBoundingClientRect(),r=nav.getBoundingClientRect();
-    const pos=Math.max(0,Math.min(tabs.length-1,(x-box.left)/box.width-.5));
-    drag.target=tabs[Math.round(pos)];
-    nav.style.setProperty('--drag',pos);
-    const dx=x<r.left+24?-5:x>r.right-24?5:0;
-    if(dx<0?nav.scrollLeft>0:dx>0&&nav.scrollLeft+nav.clientWidth<nav.scrollWidth){
+    frame=0;
+    if(!drag?.active)return;
+    const {x,min,max}=drag,dx=x<min+24?-5:x>max-24?5:0;
+    if(dx&&(dx<0?nav.scrollLeft>0:nav.scrollLeft+nav.clientWidth<nav.scrollWidth)){
       nav.scrollLeft+=dx;frame=requestAnimationFrame(paint)
     }
+    nav.style.setProperty('--drag',position(x))
   }
   nav.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button||!matchMedia('(max-width:819px)').matches)return;
     blockClick=false;
-    if(e.target.closest('[data-v]'))drag={id:e.pointerId,x:e.clientX,tabs:$$('[data-v]',nav)}
+    if(e.target.closest('[data-v]'))drag={id:e.pointerId,x:e.clientX}
   });
   nav.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return;
-    if(!drag.target){
+    if(!drag.active){
       if(Math.abs(e.clientX-drag.x)<6)return;
+      const tabs=$$('[data-v]',nav),{left,width}=tabs[0].getBoundingClientRect(),r=nav.getBoundingClientRect();
+      if(!width)return;
+      Object.assign(drag,{active:true,tabs,left,width,min:r.left,max:r.right,offset:nav.scrollLeft});
       nav.setPointerCapture(e.pointerId);
+      nav.style.setProperty('--drag',position(e.clientX));
       nav.classList.add('dragging')
     }
-    drag.x=e.clientX;cancelAnimationFrame(frame);paint()
+    drag.x=e.clientX;
+    if(!frame)frame=requestAnimationFrame(paint)
   });
   function finish(e){
     if(e.type==='lostpointercapture'&&e.target!==nav)return;
     if(drag?.id!==e.pointerId)return;
-    const {target}=drag;drag=null;cancelAnimationFrame(frame);
+    const target=drag.active&&drag.tabs[Math.round(position(e.clientX))];
+    drag=null;cancelAnimationFrame(frame);frame=0;
     nav.classList.remove('dragging');
-    if(target&&e.type==='pointerup'){
+    if(target&&e.type==='pointerup'&&target.isConnected){
       blockClick=true;
       if(target.dataset.v!==S.view)A.go(target)
     }
@@ -300,7 +310,7 @@ A.releaseCheck=async b=>{
   const release=JSON.parse(await getText('https://api.github.com/repos/'+repo+'/releases/latest'));
   const tag=String(release.tag_name||''),m=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(tag);
   if(!m)throw Error();
-  const current=[1,11,0],delta=current.map((v,i)=>Number(m[i+1]||0)-v).find(d=>d!==0);
+  const current=[1,11,1],delta=current.map((v,i)=>Number(m[i+1]||0)-v).find(d=>d!==0);
   out.textContent=delta>0?'Yeni sürüm var · '+tag:'Güncelsin. Son yayımlanan sürüm '+tag;
  }catch{out.textContent='Sürüm bilgisi alınamadı. GitHub sayfasından kontrol edebilirsin.'}
  finally{b.disabled=false}

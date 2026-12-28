@@ -12,6 +12,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.click('.tabPrefs footer [data-x]');
   await p.reload();await p.waitForSelector('#nav .n-health');
   assert.equal(await p.locator('#nav [data-v]').count(),6);
+  if(width<820){
+   const drag=async(from,to)=>{
+    const a=await p.locator('#nav .n-'+from).boundingBox(),b=await p.locator('#nav .n-'+to).boundingBox();
+    await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
+    await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:7});await p.mouse.up();
+    assert.equal(await p.getAttribute('body','data-view'),to);
+    assert.equal(await p.locator('#nav.dragging').count(),0)
+   };
+   await drag('more','notes');await drag('notes','pay')
+  }
   for(const v of ['health','pay']){
    await p.click('#nav .n-'+v);assert.equal(await p.getAttribute('body','data-view'),v);
   }
