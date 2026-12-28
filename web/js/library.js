@@ -1,3 +1,4 @@
+import {visible} from './spaces.js';
 import {$,$$,ic,esc,color,plain} from './util.js';
 import {all,conf,setConf,get,fileUrl} from './store.js';
 import {A,render} from './ui.js';
@@ -9,7 +10,7 @@ export function library(root,f,list){
  wrap.classList.toggle('folded',conf('foldLibrary',false));
  $('.hb1',main).insertAdjacentHTML('afterbegin',`<button class="ib foldLibrary" data-a="foldLibrary" aria-label="Klasör paneli" aria-expanded="${!conf('foldLibrary',false)}">${ic('columns-2')}</button>`);
  if(f!=='all')return;
- const groups=new Map(all('folder').map(r=>[r.id,{r,count:0}]));
+ const groups=new Map(visible('folder').map(r=>[r.id,{r,count:0}]));
  for(const n of list){
   const group=groups.get(n.folder);
   if(!group)continue;

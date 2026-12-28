@@ -1,9 +1,10 @@
+import {calendarDays as days,visible,linkedNotes} from './spaces.js';
 import {financeButton} from './finance.js';
 import {arrangeHome} from './home.js';
 import {$,esc,ic,hm,today,addD,addM,diff,fmt,money,norm} from './util.js';
 import {all,get,conf,setConf} from './store.js';
 import {A,S,render,openDialogs} from './ui.js';
-import {days,medDue,occ,recordedPay,cardDue} from './when.js';
+import {medDue,occ,recordedPay,cardDue} from './when.js';
 import {dayList} from './calendar.js';
 import {toTry} from './lists.js';
 
@@ -42,9 +43,9 @@ export function report(m){
 }
 export function daily(root){
  const d=today(),h=new Date().getHours(),L=days(d,d)[d]||[];
- const exam=all('exam').filter(r=>r.date>d&&!all('study').some(s=>s.exam===r.id)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const exam=visible('exam').filter(r=>r.date>d&&!all('study').some(s=>s.exam===r.id)).sort((a,b)=>a.date.localeCompare(b.date))[0];
  const checks=L.filter(x=>['task','study','pay'].includes(x.k)).map(x=>x.done);
- for(const r of all("task"))if(Array.isArray(r.log)&&r.log.includes(d)&&r.date!==d)checks.push(true)
+ for(const r of visible("task"))if(Array.isArray(r.log)&&r.log.includes(d)&&r.date!==d)checks.push(true)
  checks.push(...medDue(d).filter(x=>x.v>=0).map(x=>x.v>0));
  const done=checks.filter(Boolean).length;
  root.innerHTML=`<div class="col daily"><div class="hb1"><button class="ib" data-a="backMonth" aria-label="Takvime dön">${ic('chevron-left')}</button><h1>${h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar'}</h1><button class="ib" data-a="search" aria-label="Ara">${ic('search')}</button></div>
@@ -59,11 +60,16 @@ export function daily(root){
 A.backMonth=()=>{S.daily=false;render()};
 A.showToday=()=>{S.view='cal';S.sel=S.cur=today();S.daily=true;render();$('.daily').scrollTop=0};
 A.lessonRead=async el=>{
- const f=all('folder').find(f=>f.lesson===el.dataset.id);
- if(!f)return A.lessonFiles(el);
- const notes=all('note').filter(n=>n.folder===f.id&&!n.in);
+ const f=visible('folder').find(f=>f.lesson===el.dataset.id);
+ const notes=f?visible('note').filter(n=>n.folder===f.id&&!n.in):[];
+ if(!notes.length){
+  const links=linkedNotes(el.dataset.id);
+  if(links.length===1)return A.note({dataset:{id:links[0].id}});
+  if(links.length)return A.connections(el);
+  return A.lessonFiles(el)
+ }
  const n=notes.find(n=>n.id===conf('reading:'+f.id))||notes.find(n=>n.pages?.some(p=>p.pdf))||notes[0];
- if(!n)return A.lessonFiles(el);if(!conf('fo')?.end&&!conf('fo')?.rem)setConf('fo',{p:'w',t:f.name});
+ if(!conf('fo')?.end&&!conf('fo')?.rem)setConf('fo',{p:'w',t:f.name});
  setConf('studyFolder',f.id);await A.studyOpen({dataset:{id:n.id},closest:()=>null})
 };
 let gesture;

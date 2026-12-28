@@ -1,3 +1,4 @@
+import {visible} from './spaces.js';
 import {report} from './today.js';
 import {$,$$,esc,ic,logo,color,pd,ds,today,addD,addM,diff,dow,fmt,rel,left,money,num,norm,AY,GUNK} from './util.js';
 import {S,A,render,menu,askText,toast,sheet,ask,COLORS,calm} from './ui.js';
@@ -7,7 +8,7 @@ import {row,small} from './calendar.js';
 import {turn,roll} from './peel.js';
 // ---- hatırlatıcılar
 const SM=[['today','sun','Bugün'],['plan','calendar-days','Planlı'],['star','star','Önemli'],['none','align-left','Tarihsiz'],['all','list','Tümü'],['done','check','Tamamlanan']];
-export function tasksView(root){const f=S.tf||='today',T=today(),all0=all('task'),open=all0.filter(r=>!r.done);
+export function tasksView(root){const f=S.tf||='today',T=today(),all0=visible('task'),open=all0.filter(r=>!r.done);
   const F={today:r=>r.date&&r.date<=T,plan:r=>r.date,star:r=>r.star,none:r=>!r.date,all:r=>true};
   const cnt=k=>k==='done'?all0.filter(r=>r.done).length:open.filter(F[k]).length;
   let L=f==='done'?all0.filter(r=>r.done):f.startsWith('list:')||!F[f]?open.filter(r=>r.list===f):open.filter(F[f]);
@@ -22,8 +23,8 @@ export function tasksView(root){const f=S.tf||='today',T=today(),all0=all('task'
 A.tf=el=>{S.tf=el.dataset.f;render()};A.subitem=el=>{const r=get(el.dataset.id);patch(r.id,{items:r.items.map((i,n)=>n==el.dataset.n?{...i,d:i.d?0:1}:i)})};
 A.tsort=el=>menu(el,[['date','Tarihe göre'],['name','Ada göre'],['new','Eklenme sırası']].map(([k,t])=>({t,on:(S.tsort||'date')===k,icon:'rows-3',f(){S.tsort=k;render()}})));
 A.newlist=async()=>{const n=await askText('Yeni kategori','Ad');if(n?.trim()){S.tf=put({type:'list',name:n.trim(),color:COLORS[all('list').length%COLORS.length]}).id;render()}};
-A.listmenu=el=>{const r=get(el.dataset.id);menu(el,[{t:'Yeniden adlandır',icon:'pencil',async f(){const n=await askText('Kategori','Ad',r.name);if(n?.trim())patch(r.id,{name:n.trim()})}},{t:'Rengi değiştir',icon:'palette',f(){patch(r.id,{color:COLORS[(COLORS.indexOf(r.color)+1)%COLORS.length]})}},all('list').length>1&&{t:'Kategoriyi sil',icon:'trash-2',danger:1,async f(){if(!await ask('Kategoriyi sil','İçindeki hatırlatıcılar silinmez, ilk kategoriye taşınır.','Sil',true))return;const o=all('list').find(x=>x.id!==r.id);batch(()=>{all('task').filter(t=>t.list===r.id).forEach(t=>patch(t.id,{list:o.id}));trash(r.id)});S.tf='all';render()}}])};
-A.cleardone=async()=>{if(await ask('Tamamlananları temizle','Hepsi çöp kutusuna taşınacak.','Temizle',true))batch(()=>all('task').filter(r=>r.done).forEach(r=>trash(r.id)))};
+A.listmenu=el=>{const r=get(el.dataset.id);menu(el,[{t:'Yeniden adlandır',icon:'pencil',async f(){const n=await askText('Kategori','Ad',r.name);if(n?.trim())patch(r.id,{name:n.trim()})}},{t:'Rengi değiştir',icon:'palette',f(){patch(r.id,{color:COLORS[(COLORS.indexOf(r.color)+1)%COLORS.length]})}},all('list').length>1&&{t:'Kategoriyi sil',icon:'trash-2',danger:1,async f(){if(!await ask('Kategoriyi sil','İçindeki hatırlatıcılar silinmez, ilk kategoriye taşınır.','Sil',true))return;const o=all('list').find(x=>x.id!==r.id);batch(()=>{visible('task').filter(t=>t.list===r.id).forEach(t=>patch(t.id,{list:o.id}));trash(r.id)});S.tf='all';render()}}])};
+A.cleardone=async()=>{if(await ask('Tamamlananları temizle','Hepsi çöp kutusuna taşınacak.','Temizle',true))batch(()=>visible('task').filter(r=>r.done).forEach(r=>trash(r.id)))};
 // ---- ödemeler
 export const toTry=(n,c)=>{if(!n)return 0;if(!c||c==='TRY')return +n;const r=conf('fx',{})[c];return r?n*r:null};
 export function payView(root){const m=S.pm||=today().slice(0,7)+'-01',a=m,b=addD(addM(m,1,1),-1),T=today();const L=[];

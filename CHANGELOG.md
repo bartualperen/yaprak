@@ -1,3 +1,13 @@
+# 1.10 · Derleme 26
+
+- Bugün ekranında Sıradaki kartı, yedi gün içindeki ilk ders, bekleyen ilaç dozu, ödeme ve görevi gösterir. Kartın yerini veya görünürlüğünü Bugün ayarlarından değiştirebilirsin.
+- Diğer → Çalışma alanları ile Üniversite, Kişisel ve İş arasında geçiş yapabilir veya Tümü’nü seçebilirsin. Mevcut atanmamış kayıtlar Kişisel altında görünür. Alanlar birer filtredir. Genel arama, sağlık, ödeme ve bildirimler ortak kalır.
+- Ara veya Ctrl+K içinde `/not Özet`, `/etkinlik yarın 15:00 Sunum`, `/ödeme Kira`, `/görev Kitap al` ve `/alan` komutları kullanılabilir. Yukarı ve aşağı oklarla seçim yap, Enter ile aç. Takvim ve ödeme kayıtlarını kaydetmeden önce inceleyebilirsin.
+- Odaklan’da PDF içeren bir ders klasörü seçip Odak modu’na dokun. PDF ve ders defteri telefonda alt alta, geniş ekranda yan yana açılır. Sayacı başlatıp duraklatabilir ve Araçlar ile düzenleme çubuklarını geri getirebilirsin.
+- Not seçeneklerindeki Bağlantılar ile başka bir not, ders, etkinlik veya hatırlatıcı bağlanabilir. Bağlantılar iki yönde de açılabilir. Takvimin gün listesinde ilgili kaydın altında bağlı not görünür. Kilitli notlar seçiciye dahil edilmez.
+- Diğer → Renk ve biçem → Pus içinde saate veya Yaprak zeminine göre renk seçimi var. Görselden renk al, seçtiğin görseli cihazda inceleyip dört Pus tonundan en yakınını seçer. Görseli kaydetmez.
+- Takvimde başlıklar, gün numaraları ve kayıt yazıları küçültüldü. Hücrelerin dokunma alanı korunuyor.
+
 # 1.9.1 · Derleme 25
 
 - Pus biçeminde takvim, Bugün, Odaklan, hatırlatıcılar, finans, sağlık, dosyalar ve ayarlar ortak kart ve menü düzenini kullanıyor. Gökyüzü, Adaçayı, Leylak ve Kum tonları Diğer → Renk ve biçem içinde seçilebilir. Mevcut biçem seçimi korunur.

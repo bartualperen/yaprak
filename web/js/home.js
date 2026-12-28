@@ -1,15 +1,17 @@
-import {days} from './when.js';
+import {calendarDays as days,visible,within} from './spaces.js';
+
 import {$,esc,ic,today,fmt,plain,hm} from './util.js';
 import {get,all,conf,setConf} from './store.js';
 import {A,S,sheet,render,sw,toast} from './ui.js';
 
-const cards={progress:'Günün ilerlemesi',resume:'Kaldığın yer',agenda:'Günlük program',exam:'Yaklaşan sınav',links:'Kısayollar',week:'Haftalık özet',month:'Aylık rapor'};
+import {upNext} from './agendaCard.js';
+const cards={progress:'Günün ilerlemesi',next:'Sıradaki',resume:'Kaldığın yer',agenda:'Günlük program',exam:'Yaklaşan sınav',links:'Kısayollar',week:'Haftalık özet',month:'Aylık rapor'};
 const order=()=>[...new Set([...conf('homeOrder',[]),...Object.keys(cards)])].filter(k=>Object.hasOwn(cards,k));
 function recent(){
  const folder=get(conf('studyFolder')),last=folder&&get(conf('reading:'+folder.id));
  const valid=n=>n&&!n.lock&&!n.trash&&!n.in;
- const notes=all('note').filter(valid).sort((a,b)=>b.updated-a.updated);
- return [...new Set([valid(last)?last:null,...notes])].filter(Boolean)
+ const notes=visible('note').filter(valid).sort((a,b)=>b.updated-a.updated);
+ return [...new Set([valid(last)&&within(last)?last:null,...notes])].filter(Boolean)
 }
 function link(n){
  const page=n.pages?Math.min(n.pages.length,conf('readPage:'+n.id,1)):0;
@@ -20,7 +22,8 @@ export function arrangeHome(root){
  const box=$('.daily',root),header=$('.hb1',box);
  header.insertAdjacentHTML('beforeend',`<button class="ib" aria-label="Bugün ekranını düzenle" data-a="homeSettings">${ic('settings-2')}</button>`);
  box.classList.toggle('splitDay',order().join()===Object.keys(cards).join());
- const blocks={progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
+ box.insertAdjacentHTML('beforeend',upNext());
+ const blocks={next:$('.nextUp',box),progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
  const note=recent()[0];
  if(note){
    const resume=document.createElement('section');resume.className='homeResume';
@@ -55,7 +58,7 @@ export function desktop(){
  app.classList.toggle('withPanel',show);
  $('#deskPanel')?.remove();
  if(show){
-  const exams=all('exam').filter(r=>r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  const exams=visible('exam').filter(r=>r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
   const d=today(),now=hm(new Date());
   const upcoming=(days(d,d)[d]||[]).filter(x=>!x.done&&x.t>=now&&x.k!=='exam')
     .sort((a,b)=>a.t.localeCompare(b.t)).slice(0,3);

@@ -1,3 +1,12 @@
+# Yaprak 1.10 · Derleme 26 · Deneme paketi
+
+Çalışma dalı `feature/1.10`. Android WebView ve Windows Electron yapısı değişmedi. Ağ protokolünde değişiklik yok. Alan atamaları ve not bağlantıları kayıtlarla birlikte taşınır. Seçili alan ve renk tercihleri cihazda tutulur.
+
+- `tests/daylight.cjs` çalışma alanı geçişini, bağlı kayıtları, komutları, Sıradaki kartını, renk kurallarını ve PDF ile defterin birlikte açılmasını Chromium’da sınar. Açılıştan sonra metin ve bağlantılar yeniden okunur.
+- Alanlar görünüm filtresidir. Erişim denetimi veya şifreleme sağlamaz. Bildirimler ve zaman çakışmaları tüm kayıtlar üzerinden hesaplanır.
+- Saate göre tema cihazın yerel saatini izler. Renk 07.00, 11.00, 17.00 ve 20.00’de değişir. Zemine göre seçim uygulama içindeki zeminlerle çalışır. İşletim sistemi duvar kâğıdına erişim istenmez.
+- Gerçek cihazda özellikle Samsung klavyesi açıkken bölünmüş ekranı, S Pen ile PDF işaretlemeyi ve Windows’ta güncelleme kurulumunu ayrıca denetle.
+
 # Yaprak 1.9.1 · Derleme 25 · Deneme paketi
 
 Çalışma dalı `feature/1.9.1`. Yerel ağ eşitlemesi ve kayıt biçimleri korunuyor. Bu sürüm Pus temasını uygulama geneline yayıyor.

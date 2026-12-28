@@ -1,3 +1,4 @@
+import {visible,within} from './spaces.js';
 import {dueCount} from './review.js';
 // Ders kaynakları Notlar'daki klasörü kullanır. Okuma konumu cihaza özeldir.
 import {$,esc,ic,today,hm,norm,addD,wkStart,fmt} from './util.js';
@@ -6,13 +7,13 @@ import {all,get,put,patch,conf,setConf} from './store.js';
 import {lessonsOn} from './when.js';
 import {importFile} from './docs.js';
 
-const selected=()=>all('folder').find(f=>f.id===conf('studyFolder'));
-const linked=l=>all('folder').find(f=>f.lesson===l.id);
+const selected=()=>visible('folder').find(f=>f.id===conf('studyFolder'));
+const linked=l=>visible('folder').find(f=>f.lesson===l.id);
 const title=n=>n.lock?'Kilitli not':n.title||'Adsız not';
 const icon=n=>n.lock?'lock':n.pages?.some(p=>p.pdf)?'file-text':n.kind==='ink'?'pen-line':'notebook-pen';
 const names=new Intl.Collator('tr',{numeric:true,sensitivity:'base'});
 function contents(f){
-  return all('note').filter(n=>!n.in&&n.folder===f.id)
+  return visible('note').filter(n=>!n.in&&n.folder===f.id)
     .sort((a,b)=>names.compare(title(a),title(b))||a.created-b.created||a.id.localeCompare(b.id))
 }
 const last=f=>conf('reading:'+f.id);
@@ -27,7 +28,7 @@ async function lessonFolder(l){
   if(!l)return;
   const found=linked(l);
   if(found)return found;
-  const folders=all('folder').filter(f=>!get(f.lesson)||get(f.lesson).trash);
+  const folders=visible('folder').filter(f=>!get(f.lesson)||get(f.lesson).trash);
   const id=folders.length?await choose(l.title+' · Klasör seç',[
     {v:'new',icon:'folder-plus',t:'Yeni ders klasörü oluştur'},
     ...folders.map(f=>({v:f.id,icon:'folder',t:f.name,d:'Bu klasörü derse bağla'}))
@@ -38,15 +39,15 @@ async function lessonFolder(l){
 A.lessonFiles=async b=>{const f=await lessonFolder(get(b.dataset.id));if(f)select(f)};
 A.studyHere=b=>select(get(b.dataset.id));
 A.studyPick=async()=>{
-  const opts=all('lesson').map(l=>({t:l.title,d:linked(l)?.name||'Klasör bağla',icon:'graduation-cap',v:l.id}));
-  for(const f of all('folder'))if(!opts.some(x=>x.v===f.lesson))opts.push({t:f.name,icon:'folder',v:f.id});
+  const opts=visible('lesson').map(l=>({t:l.title,d:linked(l)?.name||'Klasör bağla',icon:'graduation-cap',v:l.id}));
+  for(const f of visible('folder'))if(!opts.some(x=>x.v===f.lesson))opts.push({t:f.name,icon:'folder',v:f.id});
   opts.push({t:'Yeni klasör',icon:'folder-plus',v:'new'});
   if(selected())opts.push({t:'Klasörsüz çalış',icon:'x',v:'clear'});
   const id=await choose('Ders veya klasör seç',opts);
   if(id==='clear')return select(null);
   if(id==='new'){
     const name=(await askText('Yeni klasör','Ders adı'))?.trim();
-    if(name)select(put({type:'folder',name,color:COLORS[all('folder').length%COLORS.length]}));
+    if(name)select(put({type:'folder',name,color:COLORS[visible('folder').length%COLORS.length]}));
     return
   }
   const r=get(id);
@@ -54,8 +55,8 @@ A.studyPick=async()=>{
   if(r?.type==='folder')select(r)
 };
 export function selectForStudy(s){
-  const l=get(get(s.exam)?.lesson)||all('lesson').find(l=>l.title===s.title);
-  const f=l?linked(l):all('folder').find(f=>f.name===s.title);
+  const l=get(get(s.exam)?.lesson)||visible('lesson').find(l=>l.title===s.title);
+  const f=l?linked(l):visible('folder').find(f=>f.name===s.title);
   setConf('studyFolder',f?.id||null)
 }
 export function resumeStudy(){
@@ -64,7 +65,7 @@ export function resumeStudy(){
   if(n&&!n.lock)openResource(n.id,null)
 }
 export function studyPanel(){
-  const now=hm(Date.now()),active=lessonsOn(today()).find(x=>x.t<=now&&now<x.r.stop);
+  const now=hm(Date.now()),active=lessonsOn(today()).find(x=>within(x.r)&&x.t<=now&&now<x.r.stop);
 
   const f=selected(),L=f?contents(f):[],current=L.find(n=>n.id===last(f));
   const button=(k,i,t)=>`<button data-a="${k}">${ic(i)}${t}</button>`;
@@ -72,7 +73,7 @@ export function studyPanel(){
   return `<section class="study-box">
     ${active?`<button class="study-pick" data-a="lessonRead" data-id="${esc(active.r.id)}">${ic('graduation-cap')}<span><small>Şu an · Notları aç</small><b>${esc(active.r.title)}</b></span>${ic('chevron-right')}</button>`:''}
     <button class="study-pick"  data-a="studyPick">${ic('folder-open')}<span><small>Ders klasörü${minutes?' · '+minutes+' dk':''}</small><b>${esc(f?.name||'Ders veya klasör seç')}</b></span>${ic('chevron-down')}</button>
-    ${f?`${progressCard(f,L)}<div class="study-actions">${L.some(isPdf)?button('studyDesk','columns-2','Çalışma masası'):''}${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}${button('formulaBook','pen-line','Formüller')}${L.length?button('studyJump','list','Kaynaklar'):''}</div>
+    ${f?`${progressCard(f,L)}<div class="study-actions">${L.some(isPdf)?button('focusDesk','scan-line','Odak modu')+button('studyDesk','columns-2','Çalışma masası'):''}${button('studyAdd','file-plus-2','Dosya ekle')}${button('studyNew','pen-line','Yeni not')}${button('studyNotes','notebook-pen','Notlar')}${button('formulaBook','pen-line','Formüller')}${L.length?button('studyJump','list','Kaynaklar'):''}</div>
     ${L.length?`<div class="study-list">${L.map((n,i)=>`<button data-a="studyOpen" data-id="${n.id}" class="${current===n?'current':''}"><small>${i+1}</small>${ic(icon(n))}<span>${esc(title(n))}</span>${current===n?`<small>Devam${pageOf(n)>1?' · s. '+pageOf(n):''}</small>`:''}</button>`).join('')}</div>`:'<p>PDF ve notlarını ekle. Dosyalar adlarına göre sıralanır.</p>'}`:'<p>Notlarını ve PDF’lerini sayaç çalışırken sırayla aç.</p>'}
     <div class="study-actions">${button("review","copy","Kartlar · "+dueCount(f?.id))}${button("gradeCalc","graduation-cap","Final hesapla")}${button("academic","chart-column","İlerleme")}</div>
   </section>`
@@ -106,6 +107,7 @@ async function openResource(id,old){
   const f=selected(),n=get(id);if(opening||!f||!n||n.trash||n.folder!==f.id)return;
   opening=true;
   try{
+    const focused=old?.classList.contains('quietDesk');
     const paired=old?.matches('.pa,.pb')&&$('.desk-return');
     if(paired)paired.closest('.page')._close();
     if(old){old._close();if(old.isConnected&&old.matches('.page'))return}
@@ -113,7 +115,7 @@ async function openResource(id,old){
     attach(f,n);
     if(paired&&isPdf(n)){
       const btn=$('.page.ink .study-bar [data-a=studyDesk]');
-      if(btn)await A.studyDesk(btn)
+      if(btn)await openDesk(btn,focused)
     }
   }finally{opening=false}
 };
@@ -173,7 +175,9 @@ function deskButton(){
  return `<button class="ib" data-a="studyDesk" aria-label="Ders defterini aç" title="Ders defterini aç">${ic('notebook-pen')}</button>`
 }
 let deskBusy=false;
-A.studyDesk=async b=>{
+A.focusDesk=b=>openDesk(b,true);
+A.studyDesk=b=>openDesk(b,false);
+async function openDesk(b,focused){
  const f=selected();if(!f||deskBusy)return;
  const list=contents(f),pdfs=list.filter(isPdf),host=b.closest('.page');
  const source=pdfs.find(n=>n.id===host?._id)||pdfs.find(n=>n.id===conf('deskPdf:'+f.id))||pdfs.find(n=>n.id===last(f))||pdfs[0];
@@ -197,18 +201,28 @@ A.studyDesk=async b=>{
    if(!host)await openResource(source.id,null);
    const pdf=pages().find(p=>p._id===source.id);
    if(!pdf)return;
-   if(!host&&innerWidth<820)return;
+   if(!focused&&!host&&innerWidth<820)return;
    if(pages().some(p=>p._id===note.id))return;
-   if(innerWidth>=820)setSide(true);
+   if(focused||innerWidth>=820)setSide(true);
    try{await A.note({dataset:{id:note.id}})}finally{setSide(false)}
    const editor=pages().find(p=>p._id===note.id);
    if(!editor)return;
    const bar=document.createElement('div');bar.className='study-bar desk-return';
    bar.innerHTML=`<button title="PDF’ye dön">${ic('chevron-left')}<span>${esc(title(source))}</span></button><button class="ib" aria-label="Defter değiştir">${ic('repeat')}</button>`;
    $('button',bar).onclick=()=>editor._close();
-   $('.ib',bar).onclick=()=>{editor._close();setConf(key,null);const btn=$('[data-a=studyDesk]',pdf);if(btn)A.studyDesk(btn)};
+   $('.ib',bar).onclick=()=>{editor._close();setConf(key,null);const btn=$('[data-a=studyDesk]',pdf);if(btn)openDesk(btn,focused)};
    $('.ph1',editor).after(bar);
-   if(innerWidth<820){const clock=document.createElement('button');clock.className='study-clock';clock.dataset.a='focgo';bar.append(clock);A._clock()}
+   if(focused){
+     const toggle=document.createElement('button');
+     toggle.className='quietToggle';
+     const mode=on=>{
+       pdf.classList.toggle('quietDesk',on);editor.classList.toggle('quietDesk',on);
+       toggle.innerHTML=ic(on?'maximize-2':'scan-line')+(on?'Araçlar':'Odak modu');
+       toggle.setAttribute('aria-pressed',String(on));
+     };
+     toggle.onclick=()=>mode(!pdf.classList.contains('quietDesk'));
+     bar.append(toggle);mode(true);A._clock()
+   }else if(innerWidth<820){const clock=document.createElement('button');clock.className='study-clock';clock.dataset.a='focgo';bar.append(clock);A._clock()}
  }finally{deskBusy=false}
 }
 

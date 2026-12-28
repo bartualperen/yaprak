@@ -39,7 +39,12 @@ export function flush(){
 let quiet=0;
 const emit=ids=>{version++;if(!quiet)subs.forEach(f=>f(ids))};
 export function batch(f){quiet++;try{f()}finally{quiet--;emit([])}}
-export function put(r){r.id||=uid();if(r.type==='note')r.rev=uid();r.created||=Date.now();r.updated=Math.max(Date.now(),(db[r.id]?.updated||0)+1);db[r.id]=r;queue(r.id);emit([r.id]);return r}
+export function put(r){
+  if(!r.id&&r.space==null&&['event','task','note','folder','lesson','exam','study','focus'].includes(r.type)){
+    const key=conf('space','all');
+    if(key!=='all'&&!r.in&&!r.folder&&!r.lesson&&!r.exam)r.space=key
+  }
+  r.id||=uid();if(r.type==='note')r.rev=uid();r.created||=Date.now();r.updated=Math.max(Date.now(),(db[r.id]?.updated||0)+1);db[r.id]=r;queue(r.id);emit([r.id]);return r}
 export const patch=(id,p)=>db[id]&&put({...db[id],...p});
 export const get=id=>db[id]&&!db[id].gone?db[id]:null;
 let cv=-1,cache={};

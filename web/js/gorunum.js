@@ -1,4 +1,5 @@
 // Görünüm: renk, yazı tipi, köşeler, sıklık, zemin; Cam (liquid glass) ve Neon biçemleri
+import {sampleTone,palette} from './palette.js';
 import {toneOptions} from './surfaces.js';
 import {$,$$,esc,ic} from './util.js';
 import {A,sheet,seg,val,render,COLORS,fade,toast} from './ui.js';
@@ -17,15 +18,31 @@ const W=[255,255,255],rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),bright=
 const deep=(c,s,v)=>{const x=rgb(c),M=Math.max(...x),m=Math.min(...x),S=M?(M-m)/M:0,k=Math.min(S,s);return'#'+x.map(q=>Math.round(255*v*(1-k*(M-m?(M-q)/(M-m):0))).toString(16).padStart(2,'0')).join('')};
 export function neon(L=look()){const a=bright(L.n1),b=bright(L.n2),z1=deep(a,.62,.10),z2=deep(b,.55,.15);return{a,b,z1,z2,top:mix(z1,rgb(a),.07),bot:mix(z2,rgb(b),.05)}}
 const NV=['--n1','--n2','--z1','--z2','--zt','--zb','--n1w','--n2w','--card','--mute'];
-export function apply(dark){const L=look(),h=document.documentElement,s=h.style;h.dataset.style=L.style;h.dataset.tone=L.tone;h.dataset.dens=L.dens;h.dataset.rad=L.rad;h.dataset.size=L.size;h.classList.toggle('dk',!!dark);const set=(k,v)=>v?s.setProperty(k,v):s.removeProperty(k);
+export function apply(dark){const L=look(),h=document.documentElement,s=h.style;h.dataset.style=L.style;h.dataset.tone=palette(L).tone;h.dataset.dens=L.dens;h.dataset.rad=L.rad;h.dataset.size=L.size;h.classList.toggle('dk',!!dark);const set=(k,v)=>v?s.setProperty(k,v):s.removeProperty(k);
   const nz=L.style==='neon';if(nz){const p=neon(L);[p.a,p.b,p.z1,p.z2,p.top,p.bot,mix(p.a,W,.6),mix(p.b,W,.55),mix(p.z1,rgb(p.a),.055),mix(mix(p.a,W,.7),rgb(p.z1),.24)].forEach((c,i)=>set(NV[i],c));set('--pri',p.a);set('--priink',lum(p.a)>.36?'#0b0d16':'#ffffff');set('--acc',p.a)}else NV.forEach(k=>set(k,''));
   if(nz);else if(L.acc){const c=dark&&lum(L.acc)<.16?mix(L.acc,[255,255,255],.42):L.acc,ink=lum(c)>.36?'#14171f':'#ffffff';set('--pri',c);set('--priink',ink);set('--acc',!dark&&lum(c)>.36?mix(c,[0,0,0],.38):c)}else for(const k of['--pri','--priink','--acc'])set(k,'');
   set('--fnt',FONTS[L.font]);h.classList.toggle('fnt',!!FONTS[L.font]);const i=nz?0:L.style==='glass'&&L.bg==='0'?1:+L.bg,b=BGS[i]?.[dark?2:1];h.classList.toggle('hasbg',!!b);const am=!!BGS[i]?.[3]&&dark;h.classList.toggle('amo',am);if(b)b.forEach((c,j)=>set('--g'+(j+1),c));else[1,2,3].forEach(j=>set('--g'+j,''))}
 A.look=()=>{const L=look();const body=()=>{const L=look();return `<div class="f"><span>Biçem</span><div class="sty">${[['mist','Pus','Yumuşak tonlar ve saydam paneller'],['classic','Klasik','Kâğıt ve düz yüzeyler'],['glass','Cam','Yarı saydam, ışıklı yüzeyler'],['neon','Neon','Koyu zemin, parlayan çizgiler']].map(([k,t,d])=>`<button data-l="style" data-v="${k}" class="${L.style===k?'on':''}" aria-pressed="${L.style===k}"><i class="pv-${k}"><u></u><u></u></i><b>${t}</b><small>${d}</small></button>`).join('')}</div></div>
-  ${toneOptions(L)}
+  ${L.style==='mist'?`<div class="f"><span>Dinamik tema</span>${seg('dynamic',L.dynamic||'manual',[['manual','Sabit'],['clock','Saate göre'],['wall','Zemine göre']])}
+  <small>${L.dynamic==='clock'?'07.00–20.00 açık, gece koyu. Sabah Adaçayı, gündüz Gökyüzü, akşam Kum, gece Leylak.':L.dynamic==='wall'?'Pus rengi aşağıda seçtiğin Yaprak zeminini izler.':'Bir ton seç veya duvar kâğıdından renk al.'}</small>
+  </div>`:''}
+  ${toneOptions({...L,tone:palette(L).tone})}
+  ${L.style==='mist'?'<button class="btn sm" data-sample>Görselden renk al</button>':''}
   ${L.style==='neon'?`<div class="f"><span>Neon renkleri</span><div class="bgp">${PAIRS.map(([n,a,b])=>`<button data-l="pair" data-v="${a},${b}" class="${L.n1===a&&L.n2===b?'on':''}" title="${n}" aria-label="${n}" aria-pressed="${L.n1===a&&L.n2===b}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join('')}</div></div>
   <div class="f2">${[['n1','Ana renk'],['n2','İkinci renk']].map(([k,t])=>`<label class="f nzc"><span>${t}</span><input type="color" name="${k}" value="${L[k]}"></label>`).join('')}</div>`:`<div class="f"><span>Zemin</span><div class="bgp">${BGS.map(([n,c],i)=>L.style==='glass'&&!i?'':`<button data-l="bg" data-v="${i}" class="${+L.bg===i||L.style==='glass'&&L.bg==='0'&&i===1?'on':''}" title="${n}" aria-label="${n}" style="${BGS[i][3]?'background:#000;box-shadow:inset 0 0 0 1.5px #ffffff40':c?`background:linear-gradient(135deg,${c.join(',')})`:'background:var(--soft)'}"></button>`).join('')}</div></div>
   <div class="f"><span>Vurgu rengi</span><div class="acs"><button data-l="acc" data-v="" class="${!L.acc?'on':''}" title="Yaprak" aria-label="Yaprak rengi" style="--c:var(--ink)"></button>${COLORS.map(c=>`<button data-l="acc" data-v="${c}" class="${L.acc===c?'on':''}" aria-label="${c}" style="--c:${c}"></button>`).join('')}<label title="Başka renk" class="${L.acc&&!COLORS.includes(L.acc)?'on':''}"><input type="color" value="${L.acc||'#1e56d6'}" aria-label="Başka renk"></label></div></div>`}
   <div class="f"><span>Yazı tipi</span>${seg('font',L.font,[['std','Yaprak'],['sans','Cihazınki'],['serif','Kitap'],['round','Yuvarlak']])}</div><div class="f"><span>Yazı boyu</span>${seg('size',L.size,[['s','Küçük'],['m','Normal'],['l','Büyük'],['x','Çok büyük']])}</div><div class="f"><span>Köşeler</span>${seg('rad',L.rad,[['s','Keskin'],['m','Normal'],['l','Yuvarlak']])}</div><div class="f"><span>Sıklık</span>${seg('dens',L.dens,[['s','Sıkışık'],['m','Normal'],['l','Ferah']])}</div>`};
-  const el=sheet('Görünüm',body(),{foot:'<button class="btn" data-def>İlk haline döndür</button><button class="btn pri" data-x>Tamam</button>'});const up=(k,v)=>{const p=k==='pair'&&v.split(',');setConf('look',{...look(),...(p?{n1:p[0],n2:p[1]}:{[k]:v})});fade(()=>{A._theme();const t=$('.sb',el),y=t.scrollTop;t.innerHTML=body();t.scrollTop=y;render()})};
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){if(b.dataset.l==='bg'&&BGS[b.dataset.v][3]&&!document.documentElement.classList.contains('dk')){setConf('theme','dark');toast('Siyah zemin için koyu temaya geçildi')}up(b.dataset.l,b.dataset.v)}if(e.target.closest('[data-def]')){setConf('look',{});up('style',DEF.style)}});el.addEventListener('change',e=>{if(e.target.type==='color')up(e.target.name||'acc',e.target.value);else if(e.target.type==='radio')up(e.target.name,e.target.value)})};
+  const el=sheet('Görünüm',body(),{foot:'<button class="btn" data-def>İlk haline döndür</button><button class="btn pri" data-x>Tamam</button>'});const up=(k,v)=>{const p=k==='pair'&&v.split(',');setConf('look',{...look(),...(k==='tone'?{dynamic:'manual'}:{}),...(p?{n1:p[0],n2:p[1]}:{[k]:v})});fade(()=>{A._theme();const t=$('.sb',el),y=t.scrollTop;t.innerHTML=body();t.scrollTop=y;render()})};
+  el.addEventListener('click',e=>{
+    if(e.target.closest('[data-sample]')){
+      const file=document.createElement('input');file.type='file';file.accept='image/*';
+      file.onchange=async()=>{
+        if(!file.files.length)return;
+        try{
+          const tone=await sampleTone(file.files[0]);
+          if(el.isConnected){up('tone',tone);toast('En yakın Pus rengi seçildi')}
+        }catch{toast('Görsel okunamadı')}
+      };
+      file.click();return
+    }
+    const b=e.target.closest('[data-l]');if(b){if(b.dataset.l==='bg'&&BGS[b.dataset.v][3]&&!document.documentElement.classList.contains('dk')){setConf('theme','dark');toast('Siyah zemin için koyu temaya geçildi')}up(b.dataset.l,b.dataset.v)}if(e.target.closest('[data-def]')){setConf('look',{});up('style',DEF.style)}});el.addEventListener('change',e=>{if(e.target.type==='color')up(e.target.name||'acc',e.target.value);else if(e.target.type==='radio')up(e.target.name,e.target.value)})};

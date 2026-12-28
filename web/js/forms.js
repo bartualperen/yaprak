@@ -1,3 +1,4 @@
+import {spaceField,connectionButton} from './spaces.js';
 import {$,$$,esc,ic,logo,color,pd,ds,today,addD,addM,diff,dow,fmt,rel,money,num,t2m,m2t,CUR,norm,GUNK,GUN} from './util.js';
 import {S,A,render,sheet,toast,ask,askText,choose,menu,swatches,seg,val,sw,COLORS,calm} from './ui.js';
 import {db,get,put,patch,all,trash,restore,purge,addFile,conf,setConf,batch} from './store.js';
@@ -86,6 +87,7 @@ export function eventForm(r,s){const e=!!r.id,d=s||r.date,len=diff(r.date,r.end|
   <label class="f"><span>Yer</span><input name="loc" value="${esc(r.loc||'')}" placeholder="Adres veya mekân"></label>
   <label class="f"><span>Bağlantı</span><input name="url" type="url" value="${esc(r.url||'')}" placeholder="https://"></label>
   <label class="f"><span>Açıklama</span><textarea name="desc" rows="3">${esc(r.desc||'')}</textarea></label>${attF()}
+  ${spaceField(r)}${connectionButton(r)}
   ${sw('count',r.count,'Geri sayım','Ana ekranda ve ajandada kalan günü gösterir')}`,
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>`});
   wireStk(el);wireRep(el);wireAtt(el,files);const ad=$('[name=allDay]',el),u=()=>$$('[type=time]',el).forEach(i=>i.hidden=ad.checked);ad.onchange=u;u();
@@ -94,7 +96,7 @@ export function eventForm(r,s){const e=!!r.id,d=s||r.date,len=diff(r.date,r.end|
   const mm=$('[data-mm]',el);if(mm)mm.onclick=()=>menu(mm,[{t:'Çoğalt',icon:'copy',f(){el.close();eventForm({...pick(r),date:d,end:addD(d,len),title:r.title,rep:null})}},{t:'Not ekle',icon:'notebook-pen',f(){el.close();A.newnote({dataset:{kind:'text',title:r.title,date:d}})}},window.Native&&{t:'Samsung Hatırlatıcı’ya gönder',icon:'bell',f(){Native.reminder?.(r.title,[r.title,fmt(d,'g')+(r.allDay?'':' '+r.start),r.notes||r.desc].filter(Boolean).join('\n'))}},{t:'Paylaş (.ics)',icon:'share-2',f(){A._ics([r],r.title)}},r.loc&&{t:'Haritada aç',icon:'map-pin',f(){A._ext('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.loc))}},/^https?:/.test(r.url||'')&&{t:'Bağlantıyı aç',icon:'link',f(){A._ext(r.url)}},{t:'Sil',icon:'trash-2',danger:1,async f(){if(await delRec(r,d))el.close()}}]);
   $('[data-ok]',el).onclick=async()=>{const title=need(el);if(!title)return;let date=val(el,'date')||d,end=val(el,'end')||date;if(end<date)end=date;const allDay=val(el,'allDay');let start=val(el,'start')||'09:00',stop=val(el,'stop')||'10:00';if(date===end&&stop<=start)stop=m2t(t2m(start)+30);
     const rep=readRep(el);if(!e){const a=alignW(date,rep);end=addD(end,diff(date,a));date=a}
-    const n={type:'event',title,date,end,allDay,start,stop,cal:val(el,'cal'),color:val(el,'color')||null,sticker:val(el,'sticker'),rep,alerts:val(el,'alerts').map(Number),style:val(el,'style'),loc:val(el,'loc'),url:val(el,'url'),desc:val(el,'desc'),count:val(el,'count'),files};
+    const n={type:'event',space:val(el,'space'),title,date,end,allDay,start,stop,cal:val(el,'cal'),color:val(el,'color')||null,sticker:val(el,'sticker'),rep,alerts:val(el,'alerts').map(Number),style:val(el,'style'),loc:val(el,'loc'),url:val(el,'url'),desc:val(el,'desc'),count:val(el,'count'),files};
     setConf('lastCal',n.cal);if(!e){put(n);el.close();return toast('Etkinlik kaydedildi')}
     const sc=await scope('değiştir',r,d);if(!sc)return;if(sc==='all'&&!r.rep?.f)put({...r,...n});else applyScope(sc,r,d,n);el.close();toast('Etkinlik güncellendi')}}
 function extView(x){const r=x.r;sheet(r.title||'Etkinlik',`<p class="big">${fmt(r.date,'g')}${r.end&&r.end!==r.date?' – '+fmt(r.end,'g'):''}${r.start?', '+r.start+(r.stop?'–'+r.stop:''):''}</p>${r.loc?`<p>${ic('map-pin')} ${esc(r.loc)}</p>`:''}${r.desc?`<p class="pre">${esc(r.desc)}</p>`:''}<p class="hint">${esc(r.src||'Telefon')} takviminden geliyor. Değiştirmek için o takvimin uygulamasını kullan.</p>`,{foot:`<button class="btn" data-x>Kapat</button><button class="btn pri" data-cp>Yaprak’a kopyala</button>`}).querySelector('[data-cp]').onclick=e=>{e.target.closest('.ov').close();eventForm({type:'event',title:r.title,date:r.date,end:r.end||r.date,allDay:!r.start,start:r.start,stop:r.stop,loc:r.loc,desc:r.desc,cal:conf('lastCal','cal:kisisel'),alerts:[10]})}}
@@ -109,6 +111,7 @@ export function taskForm(r){const e=!!r.id,files=[...(r.files||[])],items=struct
   <label class="f"><span>Kategori</span><select name="list">${all('list').map(c=>`<option value="${c.id}" ${c.id===r.list?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="+">Yeni kategori…</option></select></label>
   <div class="f2">${swatches('color',r.color,'Varsayılan')}</div>
   <label class="f"><span>Bağlantı</span><input name="url" type="url" value="${esc(r.url||'')}" placeholder="https://"></label>${attF()}
+  ${spaceField(r)}${connectionButton(r)}
   ${sw('star',r.star,'Önemli')}${sw('pin',r.pin,'Üste sabitle')}`,
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>`});
   wireRep(el);wireAtt(el,files);
@@ -119,7 +122,7 @@ export function taskForm(r){const e=!!r.id,files=[...(r.files||[])],items=struct
   $('[name=list]',el).onchange=async x=>{if(x.target.value!=='+')return;const n=await askText('Yeni kategori','Ad');const s=x.target;if(n?.trim()){const l=put({type:'list',name:n.trim(),color:COLORS[all('list').length%COLORS.length]});s.insertAdjacentHTML('afterbegin',`<option value="${l.id}">${esc(l.name)}</option>`);s.value=l.id}else s.selectedIndex=0};
   const mm=$('[data-mm]',el);if(mm)mm.onclick=()=>menu(mm,[{t:'Etkinliğe dönüştür',icon:'calendar',f(){el.close();eventForm({type:'event',title:r.title,date:r.date||today(),end:r.date||today(),allDay:!r.time,start:r.time||'09:00',stop:m2t(t2m(r.time||'09:00')+60),desc:r.notes,rep:r.rep,alerts:r.alerts,cal:conf('lastCal','cal:kisisel')})}},window.Native&&{t:'Samsung Hatırlatıcı’ya gönder',icon:'bell',f(){Native.reminder?.(r.title,[r.title,r.date?fmt(r.date,'g')+(r.time?' '+r.time:''):'',r.notes||r.desc].filter(Boolean).join('\n'))}},{t:'Çoğalt',icon:'copy',f(){el.close();taskForm({...pick(r),done:null})}},/^https?:/.test(r.url||'')&&{t:'Bağlantıyı aç',icon:'link',f(){A._ext(r.url)}},{t:'Sil',icon:'trash-2',danger:1,f(){el.close();undoTrash(r.id,r.title)}}]);
   $('[data-ok]',el).onclick=()=>{if(ni.value.trim())add();const title=need(el);if(!title)return;let date=val(el,'date')||null;const time=val(el,'time')||null,rep=readRep(el);if((time||rep)&&!date)date=today();if(date)date=alignW(date,rep);
-    const n={type:'task',title,notes:val(el,'notes'),items:items.filter(i=>i.t.trim()),date,time,rep,alerts:val(el,'alerts').map(Number),style:val(el,'style'),list:val(el,'list'),color:val(el,'color')||null,url:val(el,'url'),star:val(el,'star'),pin:val(el,'pin'),files,snooze:null};
+    const n={type:'task',space:val(el,'space'),title,notes:val(el,'notes'),items:items.filter(i=>i.t.trim()),date,time,rep,alerts:val(el,'alerts').map(Number),style:val(el,'style'),list:val(el,'list'),color:val(el,'color')||null,url:val(el,'url'),star:val(el,'star'),pin:val(el,'pin'),files,snooze:null};
     n.quiet=!n.alerts.length;setConf('lastList',n.list);put({...r,...n});el.close();toast(e?'Hatırlatıcı güncellendi':'Hatırlatıcı eklendi')}}
 export function tick(id){const r=get(id);if(!r)return;const old=structuredClone(r);
   if(r.done){patch(id,{done:null});return}

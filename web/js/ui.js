@@ -53,7 +53,7 @@ let side=false;export const setSide=v=>side=v;export const isSide=()=>side;
 export const hush=()=>{const t=$('#toast');if(t&&/…$/.test(t.textContent))t.className=''};
 export function mount(el,kind,id,close){hush();el._k=kind;el._id=id;el._close=close;const host=side&&pages().at(-1);side=false;document.body.append(el);document.body.classList.add('full');if(host)split(host,el);else unsplit()}
 export function unmount(el){const sp=el.matches('.pa,.pb');if(sp||calm()||document.visibilityState!=='visible')el.remove();else{el.classList.replace('page','pgx');el.inert=true;setTimeout(()=>el.remove(),170)}if(sp)unsplit();if(!$('.page'))document.body.classList.remove('full')}
-export function unsplit(){document.body.classList.remove('split');$('.spl')?.remove();$$('.pa,.pb').forEach(e=>e.classList.remove('pa','pb'))}
+export function unsplit(){document.body.classList.remove('split');$('.spl')?.remove();$$('.pa,.pb').forEach(e=>e.classList.remove('pa','pb','quietDesk'))}
 function split(a,b){unsplit();document.body.classList.add('split');a.classList.add('pa');b.classList.add('pb');const d=document.createElement('div');d.className='spl';d.tabIndex=0;d.setAttribute('role','separator');d.setAttribute('aria-label','Bölme sınırı');d.innerHTML='<i></i>';document.body.append(d);
   const set=v=>{const pct=Math.max(22,Math.min(78,v));document.body.style.setProperty('--sp',pct+'%');try{localStorage.setItem('yaprak:divider',pct)}catch{}},row=()=>getComputedStyle(d).cursor==='row-resize';
   try{const saved=Number(localStorage.getItem("yaprak:divider"));if(saved>=22&&saved<=78)set(saved)}catch{}

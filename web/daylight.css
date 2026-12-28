@@ -1,0 +1,61 @@
+/* Calendar type is one step smaller. Cell height and hit targets stay unchanged. */
+#main .cal .cb h1{font-size:22px}
+#main .cal .dc .nn{font-size:19px}
+[data-style=mist] #main .cal .dc .nn{font-size:15px}
+#main .cal .pl{font-size:11.75px}
+#main .cal .pl i{font-size:11.5px}
+#main .cal .dl .dh h3{font-size:19px}
+#main .cal .dl .rb b{font-size:.94em}
+#main .cal .mg .wd span{font-size:12.5px}
+@media(max-width:1100px){#main .cal .cb h1{font-size:20px}}
+@media(max-width:819px){
+ #main .cal .cb h1{font-size:clamp(15px,4.9vw,19px)}
+ #main .cal .dc .nn{font-size:16px}
+ [data-style=mist] #main .cal .dc .nn{font-size:14px}
+ #main .cal .pl,#main .cal .pl i{font-size:10px}
+ #main .cal .mg .wd span{font-size:11.5px}
+}
+.spaceBar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.spaceBar button,.commandList button,.nextEntry,.relList button,.linkedRow,.activeSpace,.quietToggle{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;min-height:40px}
+.spaceBar button,.commandList button,.nextEntry,.quietToggle{padding:10px 12px;border-radius:14px;background:var(--soft)}
+.spaceBar button{font-size:14px;justify-content:center}
+.spaceBar button[aria-pressed=true]{background:var(--pri);color:var(--priink)}
+.spaceBar .ic,.nextUp .ic,.commandList .ic,.relList .ic,.linkedRow .ic,.quietToggle .ic{width:17px;height:17px;flex:none}
+#main h1 .activeSpace{display:flex;min-height:22px;font-size:12px;font-weight:600;color:var(--acc);gap:3px;padding:0}
+#main h1 .activeSpace .ic{width:13px;height:13px}
+.commandList{display:grid;gap:4px;margin:8px 0 14px}
+.commandList button{font-weight:580;font-size:15px}
+.commandList span,.relList span,.linkedRow span{flex:1;overflow-wrap:anywhere}
+.commandList small,.nextUp small,.nextEntry time,.relList small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.commandList .cursor,.jumpViews .cursor{outline:2px solid var(--acc);outline-offset:-2px}
+.nextUp{margin:14px 0;border-radius:18px;padding:16px;background:var(--bloom,var(--card));box-shadow:var(--csh)}
+.nextUp h3{display:flex;align-items:center;justify-content:space-between;font-size:17px;margin-bottom:12px}
+.nextUp>div{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nextEntry{background:var(--card);align-items:flex-start;gap:7px}
+.nextEntry:last-child:nth-child(odd){grid-column:1/-1}
+.nextEntry .ic,.linkedRow,.relList .ic{color:var(--acc)}
+.nextEntry span{min-width:0;flex:1}
+.nextEntry b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;margin:4px 0}
+.nextEntry time{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.relList>div{display:flex;align-items:center;gap:6px;padding:6px;border-bottom:1px solid var(--line)}
+.relList button:first-child{flex:1}
+.relList{margin-bottom:12px}
+.linkedRow{font-size:14px;margin-left:6px;padding:0 8px;gap:10px}
+@media(hover:hover){:is(.nextEntry,.commandList button,.linkedRow,.relList button,.spaceBar button:not([aria-pressed=true])):hover{background:var(--line)}}
+@media(max-width:445px){
+ .nextUp{padding:12px}
+ .nextEntry{padding:10px}
+ .nextEntry .ic{display:none}
+ .nextEntry b{font-size:14px}
+ .spaceBar button{padding-inline:6px}
+}
+@media screen{
+ body.split .page.quietDesk>:is(.ph1,.tb,.note-modes,.ib2){display:none!important}
+ body.split .page.quietDesk .study-bar{padding-top:max(4px,env(safe-area-inset-top))}
+ .study-bar .quietToggle{font-size:13px;flex:none;padding:6px 10px;color:var(--acc)}
+ body.split .quietDesk .desk-return button:first-child{max-width:none}
+}
+@media screen and (max-width:819px){
+ body.split .quietDesk.pb .study-bar{padding-top:2px}
+ body.split .quietDesk .study-bar>[data-a=studyDesk]{display:none}
+}

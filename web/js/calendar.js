@@ -1,9 +1,10 @@
+import {calendarDays as days,visible,linkedRows} from './spaces.js';
 import {$,$$,esc,ic,logo,color,AY,AYK,GUN,GUNK,hm,pd,ds,today,addD,addM,diff,dow,dim,wkStart,weekNo,fmt,rel,left,money,t2m,m2t} from './util.js';
 import {dayHealth} from './saglik.js';
 import {diaBlock,diaDay} from './gunluk.js';
 import {dayExp} from './harcama.js';
 import {S,A,render,menu,toast,sheet,calm} from './ui.js';
-import {days,evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,medDue,payAmt} from './when.js';
+import {evColor,hol,isRed,moon,moonSvg,hijri,halk,doy,dayRec,medDue,payAmt} from './when.js';
 import {turn,sheet3} from './peel.js';
 import {db,get,patch,put,conf,setConf,all} from './store.js';
 const first=()=>conf('first',1);
@@ -56,7 +57,7 @@ export function row(x,o={}){const r=x.r,p=x.k==='pay',dn=x.done;let sub=[];
   return `<div class="row ${dn?'done':''}">${lead}<button class="rb" ${itemAttr(x)}><b>${stick(x)}${esc(r.title||'Adsız')}</b><small>${(o.date?[rel(x.s)]:[]).concat(sub).join(' · ')}</small></button>${p?`<span class="am">${money(payAmt(r,x.s),r.cur)}</span>`:''}${r.star?ic('star','gold'):''}</div>`}
 /** Önceki yıllarda aynı gün yazılanlar */
 const past=d=>{let h='';for(let i=1;i<=10;i++){const o=addM(d,-12*i);if(o.slice(5)!==d.slice(5))continue;const r=dayRec(o),t=`<small>${i} yıl önce ${d===today()?'bugün':'aynı gün'}</small>`;if(r&&(r.text||r.sticker))h+=`<button class="dn old" data-a="dayrec" data-d="${o}">${t}${r.sticker?esc(r.sticker)+' ':''}${esc(r.text||'')}</button>`;
-  for(const n of all('note'))if(n.date===o&&!n.lock)h+=`<button class="dn old" data-a="note" data-id="${n.id}">${t}${esc(n.title||'Adsız not')}</button>`}return h};
+  for(const n of visible('note'))if(n.date===o&&!n.lock)h+=`<button class="dn old" data-a="note" data-id="${n.id}">${t}${esc(n.title||'Adsız not')}</button>`}return h};
 // İlaçları yalnız takvimde birleştir. Alarm ve stok kayıtları Sağlık ile ortak.
 function dailyItems(d,items=[]){
   const meds=medDue(d).map(({r,t,v})=>({k:'med',r,s:d,t,v,done:!!v}));
@@ -78,11 +79,11 @@ function dailyRow(x){
     <button class="rb" ${med?`data-a="editmed" data-id="${id}"`:itemAttr(x)}><b>${title}</b><small>${sub.filter(Boolean).map(esc).join(' · ')}</small></button>
     ${med&&s>today()&&!done?'<span class="dose">Planlı</span>':`<button class="btn sm ${done?'':'pri'}" ${action} data-id="${id}" aria-pressed="${done}" aria-label="${title} ${esc(t)} ${label}${done?', geri al':''}">${label}</button>`}</div>`
 }
-export function dayList(d,{head=true}={}){const L=dailyItems(d,days(d,d)[d]),health=dayHealth(d),exp=dayExp(d),notes=all('note').filter(n=>n.date===d),h=hol(d),r=dayRec(d),hb=all('habit').filter(x=>!x.wd?.length||x.wd.includes(dow(d)));
+export function dayList(d,{head=true}={}){const L=dailyItems(d,days(d,d)[d]),health=dayHealth(d),exp=dayExp(d),notes=visible('note').filter(n=>n.date===d),h=hol(d),r=dayRec(d),hb=all('habit').filter(x=>!x.wd?.length||x.wd.includes(dow(d)));
   return `<div class="dl" data-date="${d}">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div><button class="ib" data-a="dayrec" data-d="${d}" aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
   ${h.map(x=>`<p class="hol ${x[1]===1?'r':''}">${esc(x[0])}${x[1]===.5?', yarım gün':''}</p>`).join('')}
   ${r?.text?`<button class="dn" data-a="dayrec" data-d="${d}">${esc(r.text)}</button>`:''}
-  ${L.map(dailyRow).join('')}${health}${exp}
+  ${L.map(x=>dailyRow(x)+linkedRows(x.r)).join('')}${health}${exp}
   ${L.length||health||exp||notes.length||r?.text||r?.sticker||h.length||diaDay(d).length||(hb.length&&d<=today())?'':'<p class="empty">Bu gün boş.</p>'}${past(d)}
   ${notes.map(n=>`<div class="row"><span class="ni">${ic('notebook-pen')}</span><button class="rb" data-a="note" data-id="${n.id}"><b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b><small>Not</small></button></div>`).join('')}
   ${hb.length&&d<=today()?`<div class="hbs">${hb.map(x=>`<button class="hb ${x.log?.[d]?'on':''}" style="--c:${color(x.color)}" data-a="habit" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.log?.[d]}">${x.log?.[d]?ic('check'):''}${esc(x.title)}</button>`).join('')}</div>`:''}${diaBlock(d)}</div>`}
