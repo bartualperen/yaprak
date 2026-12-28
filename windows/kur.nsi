@@ -5,7 +5,7 @@ OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\Yaprak"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
-BrandingText "Yaprak 1.8.1"
+BrandingText "Yaprak 1.9.0"
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Yaprak.exe"
@@ -62,7 +62,7 @@ Section
  CreateShortcut "$SMPROGRAMS\Yaprak.lnk" "$INSTDIR\Yaprak.exe"
  CreateShortcut "$DESKTOP\Yaprak.lnk" "$INSTDIR\Yaprak.exe"
  WriteRegStr HKCU "${UK}" "DisplayName" "Yaprak"
- WriteRegStr HKCU "${UK}" "DisplayVersion" "1.8.1"
+ WriteRegStr HKCU "${UK}" "DisplayVersion" "1.9.0"
  WriteRegStr HKCU "${UK}" "DisplayIcon" "$INSTDIR\Yaprak.exe"
  WriteRegStr HKCU "${UK}" "UninstallString" '"$INSTDIR\Kaldir.exe"'
  WriteRegDWORD HKCU "${UK}" "NoModify" 1

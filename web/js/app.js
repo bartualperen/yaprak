@@ -10,7 +10,7 @@ import {tasksView,payView,habitView,trashView,fetchFx} from './lists.js';
 import {notesView,flushNote,text as noteText} from './notes.js';
 import {flushInk} from './ink.js';
 import {importFile} from './docs.js';
-import {And,Desk,Art,place,syncAlerts,pushWidgets,pullActions,askCal,route} from './native.js';
+import {And,Desk,Art,getText,place,syncAlerts,pushWidgets,pullActions,askCal,route} from './native.js';
 import {parse,repText} from './when.js';
 import {row} from './calendar.js';
 import {importIcs} from './ics.js';
@@ -103,7 +103,7 @@ function moreView(m){const L=(i,t,d,a,x='')=>`<button class="li" data-a="${a}" $
    <div class="li">${sw('weekNo',conf('weekNo',false),'Hafta numaraları')}</div><div class="li f"><span>Hafta başlangıcı</span>${seg('first',conf('first',1),[[1,'Pazartesi'],[0,'Pazar'],[6,'Cumartesi']])}</div></section>
   <section><h4>Hatırlatmalar</h4><label class="li ln3"><span>Saatsiz hatırlatmaların saati</span><input type="time" name="dayHour" value="${conf('dayHour','09:00')}"></label><label class="li ln3"><span>Ödeme hatırlatma saati</span><input type="time" name="payHour" value="${conf('payHour','10:00')}"></label>${And||Desk?`<div class="li">${sw('sum',conf('sum',false),'Sabah özeti','O gün ne varsa tek bildirimde')}</div>${conf('sum',false)?`<label class="li ln3"><span>Özetin saati</span><input type="time" name="sumHour" value="${conf('sumHour','08:00')}"></label>`:''}`:''}${And?`<div class="li f"><span>Samsung Takvim bildirimi<br><small>Hatırlatmalar telefonun takvimine “Yaprak” adıyla yazılır, uyarıyı da o verir</small></span>${seg('calOut',conf('calOut','off'),[['off','Kapalı'],['both','İkisi de'],['cal','Yalnız takvim']])}</div>${conf('calOut','off')==='cal'?'<p class="hint">Tamamla ve Ödendi düğmeleri yalnız Yaprak bildiriminde bulunur. Güçlü uyarılar yine Yaprak’tan gelir.</p>':''}`+L('bell','Deneme bildirimi','5 saniye sonra gelir','testn'):Desk?L('bell','Deneme bildirimi','','testn')+`<label class="li ln3"><span>Hızlı ekleme satırı<br><small>Her programın üstünde açılır</small></span><select name="kisa">${[['cay','Ctrl + Alt + Y'],['css','Ctrl + Shift + Boşluk'],['cae','Ctrl + Alt + E'],['yok','Kapalı']].map(([v,t])=>`<option value="${v}" ${conf('kisa','cay')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:Art?'<p class="hint">Bu web sürümü kapalıyken bildirim gönderemez. Bildirimler Windows ve Android uygulamasında çalışır.</p>':window.Notification&&Notification.permission!=='granted'?L('bell','Tarayıcı bildirimlerini aç','Yalnız sayfa açıkken','webn'):''}</section>
   <section><h4>Görünüm</h4>${L('palette','Renk ve biçem','Klasik, Cam veya Neon, zemin, vurgu rengi, yazı tipi','look')}${L('layout-grid','Sekmeler','Menüde hangi bölümler dursun','tabset')}${look().style==='neon'?'<p class="hint li">Neon biçemi her zaman koyudur.</p>':`<div class="li f"><span>Tema</span>${seg('theme',conf('theme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div>`}${And?`<div class="li f"><span>Widget teması</span>${seg('wTheme',conf('wTheme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div><label class="li ln3"><span>Widget arka planı</span><input type="range" name="wAlpha" min="0" max="100" step="5" value="${conf('wAlpha',100)}"></label>${L('layout-grid','Ana ekrana widget ekle','','addwidget')}`:''}${Desk?`<div class="li">${sw('autostart',conf('autostart',true),'Windows açılınca başlat','Bildirimlerin gelmesi için arka planda çalışır')}</div><div class="li">${sw('mini',conf('mini',false),'Masaüstü widget’ı','Ay, bugünün listesi ve yaklaşan ödemeler ayrı küçük pencerede')}</div>`:''}</section>
-  <section>${L('info','Yaprak hakkında','Sürüm 1.8.1 · 23','about')}</section></div>`}
+  <section>${L('info','Yaprak hakkında','Sürüm 1.9 · 24','about')}</section></div>`}
 document.addEventListener('change',e=>{const n=e.target.name;if(!e.target.closest('.set'))return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
   if(n==='theme'){setConf('theme',v);fade(theme)}else if(n==='first'){setConf('first',+v);heavy()}else if(n==='server'){setConf('server',v);Desk.server(v)}else if(n==='calOut'){setConf(n,v);And.calOut(v);render()}else if(n==='kisa'){setConf(n,v);Desk.hotkey(v).then(ok=>ok||toast('Bu kısayolu başka bir program kullanıyor'))}else if(n==='autostart'){setConf('autostart',v);Desk.autostart(v)}else if(n==='mini'){setConf(n,v);Desk.miniShow(v);heavy()}else if(n==='wAlpha'){setConf(n,+v);heavy()}else if(['weekNo','dayHour','payHour','wTheme','sumHour'].includes(n)){setConf(n,v);heavy()}else if(n==='sum'){setConf(n,v);heavy();render()}
   else if(n==='devCal'){setConf('devCal',v);if(v)And.calendar(true);else{const x=db['ext:'+conf('dev')];if(x)put({...x,gone:1,items:[]})}}});
@@ -150,7 +150,7 @@ A.perm=el=>And.reqPerm(el.dataset.p);A.addwidget=async()=>{const v=await choose(
 A.testn=()=>{const L=[{id:'test|x|0',rec:'',k:'test',at:Date.now()+(And?5000:300),title:'Yaprak bildirimi çalışıyor',body:'Hatırlatıcıların böyle görünecek.',style:'normal'}];if(And){And.test(JSON.stringify(L[0]));toast('5 saniye bekle')}else Desk.test(L[0])};
 A.webn=()=>Notification.requestPermission().then(render);
 A.icsout=()=>A._ics(all('event'),'Yaprak');
-A.about=()=>sheet('Yaprak 1.8.1',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><h4>Kullanılan açık kaynaklar</h4><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
+A.about=()=>sheet('Yaprak 1.9',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><button class="btn" data-a="releaseCheck">GitHub’da güncelleme ara</button><p class="hint" role="status" data-release></p><h4>Kullanılan açık kaynaklar</h4><p class="hint">KaTeX, Marked ve Turndown (MIT), jsdiff (BSD-3-Clause).</p><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
 // ---- yedek
 export async function backupBlob(){
   if(!await flushAll())throw Error('Kayıt tamamlanamadı');
@@ -262,3 +262,19 @@ function slideTabs(nav){
   nav.addEventListener('click',e=>{if(blockClick&&e.detail){blockClick=false;e.stopImmediatePropagation()}},true)
 }
 slideTabs($('#nav'));
+
+A.releaseCheck=async b=>{
+ const out=$('[data-release]',b.parentElement);
+ b.disabled=true;out.textContent='Sürümler kontrol ediliyor…';
+ const repo='bartualperen/yaprak';
+ try{
+  const release=JSON.parse(await getText('https://api.github.com/repos/'+repo+'/releases/latest'));
+  const tag=String(release.tag_name||''),m=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(tag);
+  if(!m)throw Error();
+  const current=[1,9,0],delta=current.map((v,i)=>Number(m[i+1]||0)-v).find(d=>d!==0);
+  out.textContent=delta>0?'Yeni sürüm var · '+tag:'Güncelsin. Son yayımlanan sürüm '+tag;
+ }catch{out.textContent='Sürüm bilgisi alınamadı. GitHub sayfasından kontrol edebilirsin.'}
+ finally{b.disabled=false}
+ const link=document.createElement('button');link.className='btn sm';link.textContent='Sürümleri aç';
+ link.onclick=()=>A._ext('https://github.com/'+repo+'/releases');out.append(' ',link)
+};

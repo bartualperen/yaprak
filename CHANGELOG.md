@@ -1,3 +1,11 @@
+# 1.9 · Derleme 24
+
+- Yeni Pus biçemi, açılıp kapanabilen klasör paneli ve içerik önizlemeli klasörler eklendi. Önceden kaydedilmiş tema seçimi korunuyor.
+- Not içinde Ekle veya / menüsünden beyaz tahta ve çevrimdışı LaTeX formülü eklenebiliyor. Düzenlemek için önizlemeye dokun ve Kaydet ile bitir.
+- Not seçeneklerine paragraf odağı, blok sıralama ve Markdown olarak kaydetme eklendi. Notlar ekranındaki Diğer menüsünden Markdown açılabiliyor.
+- Sürüm geçmişinde eski metin ile bugünkü metin karşılaştırılabiliyor. İlk 30.000 karakter kullanılıyor.
+- Hakkında bölümünden GitHub üzerindeki son yayın isteğe bağlı olarak kontrol edilebiliyor. Kurulum kullanıcıya ait.
+
 # 1.8.1 · Derleme 23
 
 - Eşitleme, açık notların kaydını bekler. Cihazda kalıcı depolama yoksa veya eşitleme durumu kaydedilemiyorsa hata bildirir.

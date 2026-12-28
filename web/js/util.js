@@ -44,7 +44,7 @@ export const norm=s=>String(s||'').toLocaleLowerCase('tr').replace(/[ıİ]/g,'i'
 export const size=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
 export const deb=(f,ms)=>{let t;const g=(...a)=>{clearTimeout(t);t=setTimeout(()=>{t=0;f(...a)},ms)};g.flush=()=>{if(t){clearTimeout(t);t=0;f()}};return g};
 export const plain=h=>{const d=new DOMParser().parseFromString(String(h||'').replace(/<(br|\/p|\/div|\/li|\/h\d|\/blockquote|\/tr|\/td|\/th)[^>]*>/gi,'$& \n'),'text/html');return (d.body.textContent||'').replace(/[ \t]+/g,' ').trim()};
-export const clean=h=>DOMPurify.sanitize(h||'',{ADD_ATTR:['contenteditable','data-file','data-done','data-kind','data-page','data-note','data-ox','data-pp','data-tb','data-tc','data-pb','target'],FORBID_TAGS:['style','form','input','button','textarea','select'],ALLOW_DATA_ATTR:false});
+export const clean=h=>DOMPurify.sanitize(h||'',{ADD_ATTR:['data-tex','data-board','contenteditable','data-file','data-done','data-kind','data-page','data-note','data-ox','data-pp','data-tb','data-tc','data-pb','target'],FORBID_TAGS:['style','form','input','button','textarea','select'],ALLOW_DATA_ATTR:false});
 const loaded={};
 export const script=src=>loaded[src]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loaded[src];no(Error('Yüklenemedi: '+src))};document.head.append(s)});
 export const b64=async blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=no;r.readAsDataURL(blob)});

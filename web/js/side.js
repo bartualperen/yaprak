@@ -1,3 +1,5 @@
+import {compareVersions,showMath} from './writing.js';
+import {previewBoard} from './board.js';
 // Yan yana çalışma, not bağlantıları, sürümler, şablonlar, Word'e aktarma
 import {$,$$,esc,ic,today,fmt,ds,hm,norm,plain,rel} from './util.js';
 import {A,S,sheet,menu,toast,choose,askText,render,pages,setSide,hush} from './ui.js';
@@ -30,7 +32,7 @@ export async function versions(id){
   if(await addVer(id,1)===false)return toast('Geçerli sürüm saklanamadı. Depolama alanını kontrol et.');
   const L=(await getVers(id)).reverse();if(!L.length)return toast('Henüz eski sürüm yok');
   const el=sheet('Sürüm geçmişi',`<p class="hint">Eski sürümler yalnız bu cihazda tutulur. Geri yüklersen şimdiki hali de burada kalır.</p><div class="pick vers">${L.map((v,i)=>`<button data-i="${i}">${ic('history')}<span>${fmt(ds(new Date(v.at)),'k')} ${hm(v.at)}${i?'':' (şimdiki)'}<small>${esc(v.pages?`${v.pages.length} sayfa, ${v.pages.reduce((a,p)=>a+(p.o?.length||0),0)} çizim ve yazı`:plain(v.html).slice(0,90)||'Boş')}</small></span></button>`).join('')}</div>`);
-  el.addEventListener('click',async e=>{const b=e.target.closest('[data-i]');if(!b)return;const v=L[b.dataset.i];const s=sheet(v.title||'Adsız',v.pages?'<canvas class="vpv"></canvas>':`<div class="ed vpv"></div>`,{foot:`<button class="btn" data-x>Kapat</button><button class="btn pri" data-ok>Bu sürümü geri yükle</button>`});if(v.pages)paint($('canvas',s),v.pages[0],700);else{const {clean}=await import('./util.js');$('.vpv',s).innerHTML=clean(v.html)}
+  el.addEventListener('click',async e=>{const b=e.target.closest('[data-i]');if(!b)return;const v=L[b.dataset.i];const s=sheet(v.title||'Adsız',v.pages?'<canvas class="vpv"></canvas>':`<div class="ed vpv"></div>`,{foot:`<button class="btn" data-x>Kapat</button><button class="btn pri" data-ok>Bu sürümü geri yükle</button>`});if(v.pages)paint($('canvas',s),v.pages[0],700);else{const {clean}=await import('./util.js');$('.vpv',s).innerHTML=clean(v.html);$$('figure[data-tex]',s).forEach(showMath);$$('figure[data-board]',s).forEach(previewBoard);if(+b.dataset.i)compareVersions(s,v,current)}
     $('[data-ok]',s).onclick=async()=>{
       if(get(id)!==current||current.lock){
         s.close();el.close();return toast('Not değişti. Sürüm geçmişini yeniden aç.')

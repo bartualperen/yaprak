@@ -1,3 +1,12 @@
+# Yaprak 1.9 · Derleme 24 · Deneme paketi
+
+Çalışma dalı `feature/1.9`. Android WebView ve Windows Electron mimarileri korunuyor. Yerel ağ protokolü değişmedi. Formül ve tahta içeren notları düzenlemeden önce iki cihazı da güncelle. Eski sürümler yeni şekillerin veri alanlarını temizleyebilir.
+
+- Markdown içe aktarımı 2 MB'a kadar metin ve temel biçimlendirmeyi destekler. Markdown dışa aktarımı ek dosyaları ve beyaz tahta içeriğini taşımaz. Tam aktarım için Yaprak yedeğini kullan.
+- Tarayıcı testleri `tests/studio.cjs` içinde. Sürüm sorgusu denemesinde örnek GitHub yanıtı kullanılır. Gerçek Windows ve Android donanımında ayrıca doğrulanmalı.
+- Yerel bağımlılıklar `web/lib/editor` içinde. KaTeX 0.16.47, Marked 17.0.6, Turndown 7.2.5 ve jsdiff 8.0.4 kullanıldı. Lisans dosyaları aynı dizinde. Markdown ve fark modülleri esbuild 0.27 ile ESM biçiminde paketlendi.
+- Rust değerlendirmesi için Glassloom'un özel GPUI ve Windows D3D11 gereksinimleri ile Liora'nın kendi GPUI sürümü birlikte sınanmalı. Üretim paketlerine eklenmediler.
+
 # Yaprak 1.8.1 · Derleme 23 · Deneme paketi
 
 Yerel dal `fix/1.8.1`. Chromium'da 14 test grubu geçti. Yeni kontroller arasında iki tarayıcı oturumunda gelir eşitleme, başarısız kayıt, hasarlı yedek ve dosyalı geri yükleme var. Kalem yan düğmesi simülasyonunda silme ve yeniden yazma 360 ve 1366 pikselde doğrulandı. 50 sekme geçişi ile 100 sayfalık örnek PDF üzerinde 1, 31, 61, 100 ve tekrar 1. sayfalara erişim denendi.
