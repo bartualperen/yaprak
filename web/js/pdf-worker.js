@@ -27,6 +27,7 @@ async function open({file,number}){
  page=must(api.FPDF_LoadPage(doc,0));tmp=alloc(64);
  const text=api.FPDFText_LoadPage(page),list=[];
  const dec=new TextDecoder('utf-16le');
+ const fonts=new Map();
  const count=api.FPDFPage_CountObjects(page);
  for(let i=0;i<count;i++){
   const o=api.FPDFPage_GetObject(page,i),type=api.FPDFPageObj_GetType(o);
@@ -42,8 +43,16 @@ async function open({file,number}){
    const m=matrix(o);
    const size=api.FPDFTextObj_GetFontSize(o,tmp)?new Float32Array(mem.HEAPU8.buffer,tmp,1)[0]*Math.hypot(m[2],m[3]):12;
    const rgb=api.FPDFPageObj_GetFillColor(o,tmp,tmp+4,tmp+8,tmp+12)?Array.from(new Uint32Array(mem.HEAPU8.buffer,tmp,3)):[0,0,0];
-   const face=api.FPDFTextObj_GetFont(o),flags=face?api.FPDFFont_GetFlags(face):0;
-   const font=(flags>0&&(flags&2)?'serif':'sans')+(face&&api.FPDFFont_GetWeight(face)>=600?'b':'');
+   const face=api.FPDFTextObj_GetFont(o);
+   if(face&&!fonts.has(face)){
+    // Some standard PDF faces supply a base name but no weight or family flags.
+    const flags=api.FPDFFont_GetFlags(face),len=api.FPDFFont_GetBaseFontName(face,tmp,64);
+    const name=len>1&&len<=64?new TextDecoder().decode(mem.HEAPU8.subarray(tmp,tmp+len-1)):'';
+    const serif=(flags>0&&(flags&2))||/Times|Georgia|Garamond|Cambria|Serif/i.test(name);
+    const bold=api.FPDFFont_GetWeight(face)>=600||/Bold|Black|Heavy|Demi/i.test(name);
+    fonts.set(face,(serif?'serif':'sans')+(bold?'b':''))
+   }
+   const font=fonts.get(face)||'sans';
    list.push({i,type:'text',box,value,font,size:+size.toFixed(2),color:'#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('')})
   }
   if(list.length>3000)throw Error('Bu sayfa çok fazla nesne içeriyor. Hızlı düzeltmeyi kullanabilirsin.')

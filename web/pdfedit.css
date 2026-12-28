@@ -31,7 +31,7 @@
 .pdfBar :is(select,input:not([type=file])){width:auto;padding:4px 8px;background:var(--soft);border:1px solid var(--line)}
 .pdfBar input[name=size]{width:70px;cursor:text}
 .pdfBar input[name=color]{width:40px;padding:4px}
-.pdfBar input[name=ratio]{width:132px;padding:0;border:none;accent-color:var(--acc)}
+.pdfBar input[name=ratio]{margin:0;width:132px;padding:0;border:none;accent-color:var(--acc)}
 .pdfBar output{min-width:48px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
 .pdfBar :is([data-crop],.pdfPick,[data-done]){padding-inline:12px}
 .pdfBar :is([data-crop],.pdfPick){background:var(--soft)}
