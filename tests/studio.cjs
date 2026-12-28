@@ -65,7 +65,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.waitForSelector('.changes del');
  assert.match(await p.innerText('.changes ins'),/Sonra/);
  await p.keyboard.press('Escape');await p.keyboard.press('Escape');
- await p.route('https://api.github.com/repos/bartualperen/yaprak/releases/latest',r=>r.fulfill({json:{tag_name:'v1.10.1'}}));
+ await p.route('https://api.github.com/repos/bartualperen/yaprak/releases/latest',r=>r.fulfill({json:{tag_name:'v1.11.1'}}));
  await p.evaluate(()=>ui.A.about());
  await p.click('[data-a=releaseCheck]');
  await p.waitForFunction(()=>document.querySelector('[data-release]').innerText.includes('Yeni sürüm var'));

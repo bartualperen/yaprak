@@ -60,7 +60,7 @@ export async function pushWidgets(){Desk?.mini?.(miniData());if(And)And.widgets(
 export function runActions(list){for(const a of list||[]){const r=get(a.id);
   if(a.op==='done'&&r?.type==='task'){if(!r.done&&(!a.s||r.date===a.s||!r.date))A.tick({dataset:{id:a.id}})}
   else if(a.op==='paid'&&r?.type==='pay'){if(!r.paid?.[a.s])A.paid({dataset:{id:a.id,s:a.s}})}
-  else if(a.op==='med'&&r?.type==='med'){if(!(r.log?.[a.s]>0))import('./saglik.js').then(m=>m.takeMed(a.id,a.s,a.v||Date.now()))}
+  else if(a.op==='med'&&r?.type==='med'){if(!r.log?.[a.s])import('./dose.js').then(m=>{if(!get(a.id)?.log?.[a.s])m.takeMed(a.id,a.s,a.v||Date.now())})}
   else if(a.op==='water'){const T=today(),h=get('hd:'+T)||{};put({...h,id:'hd:'+T,type:'hday',date:T,water:(h.water||0)+1})}
   else if(a.op==='habit'&&r?.type==='habit'){if(!r.log?.[a.s])A.habit({dataset:{id:a.id,d:a.s}})}}}
 export const pullActions=()=>{if(And)try{runActions(JSON.parse(And.pending()||'[]'))}catch(e){console.warn(e)}};

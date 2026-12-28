@@ -1,3 +1,11 @@
+# 1.11 · Derleme 27
+
+- Sağlık → İlaçlar ekranında aynı saatteki dozlar bir arada görünür. Haftalık kutu ile sabah ve öğleden sonra için planlananları ayrı görebilirsin. İlaç görünümü için altı temsili şekil ve iki renkli kapsül seçeneği var.
+- Aldım ile kayıt oluşturabilir, ilaca dokunup Atladım seçebilir veya kaydı geri alabilirsin. Tümünü aldım yalnızca o saatteki bekleyen dozları listeler ve onay ister. Stok, kaydı geri aldığında düşülen miktar kadar artar. Gelecekteki günler yalnızca görüntülenir.
+- PDF açıp araç çubuğundan veya sayfa menüsünden PDF düzenle’yi seç. Bağımsız metinlerde yazıyı, yazı tipini, puntoyu, hizayı ve rengi değiştirebilirsin. Görselleri sürükleyebilir, boyutlandırabilir, kırpabilir, değiştirebilir veya silebilirsin.
+- Önizle → Uygula ile değişikliği kaydet. Özgün sayfaya dön seçeneği o sayfanın PDF düzenlemelerini kaldırır. Kalem çizimleri ve ek notlar korunur. Taranmış sayfalarda Metni tara (OCR) ile yazıyı kontrol edip ayrı bir nota aktarabilirsin.
+- Parolalı dosyalar ve iç içe gruplardaki nesneler düzenlenemez. Metin değişiklikleri paragrafı yeniden akıtmaz. Silme işlemi gizli bilgileri güvenli biçimde karartmaz.
+
 # 1.10 · Derleme 26
 
 - Bugün ekranında Sıradaki kartı, yedi gün içindeki ilk ders, bekleyen ilaç dozu, ödeme ve görevi gösterir. Kartın yerini veya görünürlüğünü Bugün ayarlarından değiştirebilirsin.

@@ -56,7 +56,7 @@ export function purge(id){const r=db[id];if(!r)return;for(const f of filesOf(r))
 export const gcFile=f=>{if(f&&db[f]&&!Object.values(db).some(o=>!o.gone&&filesOf(o).includes(f)))dropFile(f)};
 export function filesOf(r){const s=new Set(r.files||[]);if(r.file)s.add(r.file);if(r.docx)s.add(r.docx);
   for(const m of String(r.html||'').matchAll(/data-file="([^"]+)"/g))s.add(m[1]);
-  (r.pages||[]).forEach(p=>{p.pdf&&s.add(p.pdf.file);p.img&&s.add(p.img);(p.o||[]).forEach(o=>o.file&&s.add(o.file))});(r.keep||[]).forEach(f=>s.add(f));return [...s]}
+  (r.pages||[]).forEach(p=>{p.pdf&&s.add(p.pdf.file);p.pdfBase&&s.add(p.pdfBase.file);p.img&&s.add(p.img);(p.o||[]).forEach(o=>o.file&&s.add(o.file))});(r.keep||[]).forEach(f=>s.add(f));return [...s]}
 // ---- dosyalar
 export async function addFile(blob,name){const id='f'+uid();await putBlob(id,blob);put({id,type:'file',name:name||blob.name||'dosya',mime:blob.type||'',size:blob.size});return id}
 export async function putBlob(id,blob){

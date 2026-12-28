@@ -21,7 +21,7 @@ export function upNext(){
   const late=!current&&t&&s===start&&t<now;
   const when=(current?'Şu anda':late?'Saati geçti':rel(s))+(t?' · '+t:'');
   const cost=k==='pay'?' · '+money(payAmt(r,s),r.cur):'';
-  return `<button class="nextEntry" data-a="nextEntry" data-k="${k}" data-id="${esc(r.id)}" data-s="${s}">
+  return `<button class="nextEntry" data-a="nextEntry" data-k="${k}" data-id="${esc(r.id)}" data-s="${s}" data-d="${s}" data-t="${esc(t)}">
     ${ic(labels[k][0])}<span><small>${labels[k][1]}</small><b>${esc(r.title)}</b><time>${esc(when+cost)}</time></span></button>`
  };
  return chosen.size?`<section class="nextUp"><h3>Sıradaki <small>7 gün</small></h3><div>${[...chosen.values()].map(row).join('')}</div></section>`:''
@@ -29,6 +29,6 @@ export function upNext(){
 A.nextEntry=b=>{
  const k=b.dataset.k;
  if(k==='lesson')return A.lessonRead(b);
- if(k==='med')return A.editmed(b);
+ if(k==='med')return A.doseInfo(b);
  return A.open(b)
 };

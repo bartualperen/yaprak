@@ -28,7 +28,7 @@ app.on('before-quit',e=>{
     quitting=true;app.quit()
   })
 });app.on('window-all-closed',()=>{});
-const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
+const MIME={wasm:'application/wasm',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
 const CSP="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data: https://open.er-api.com https://world.openfoodfacts.org; object-src 'none'; base-uri 'none'; frame-src 'self' blob:; form-action 'none'";
 function serveFile(req){const u=new URL(req.url);if(u.host!=='yaprak')return new Response('',{status:404});let p=decodeURIComponent(u.pathname);if(p==='/')p='/index.html';const pp=/^\/_(popup|mini|quick|timer)\.(html|js)$/.test(p),root=pp?__dirname:WEB,f=path.join(root,pp?p.replace('/_',''):p);if(!f.startsWith(root+path.sep))return new Response('',{status:403});
   try{return new Response(fs.readFileSync(f),{headers:{'content-type':MIME[path.extname(f).slice(1)]||'application/octet-stream','content-security-policy':CSP,'x-content-type-options':'nosniff'}})}catch{return new Response('',{status:404})}}

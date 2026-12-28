@@ -1,0 +1,98 @@
+.medLayout{display:grid;gap:24px;max-width:1090px;align-items:start}
+.medLayout>div,.doseCell,.doseFace,.doseStock .mch span{min-width:0}
+.medLayout h2{font-size:clamp(23px,4vw,33px);letter-spacing:-.04em;margin:4px 0}
+.doseIntro,.doseTools,.packTop,.tipPick{display:flex;align-items:center;gap:8px}
+.doseIntro,.packTop,.tipPick{justify-content:space-between}
+.doseIntro small,.doseCell small,.trayKey,.doseTray button>span:first-child,.doseInfo small{color:var(--mute);font-size:13px}
+.doseIntro [aria-pressed=true]{color:var(--acc);background:var(--soft)}
+.doseTools{margin:14px 0 8px;font-size:14px;font-weight:600;gap:3px}
+.doseTools button{min-height:40px}
+.doseTools .btn{margin-left:auto}
+.doseTray{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0 16px}
+.doseTray button{display:flex;align-items:center;flex-direction:column;justify-content:start;gap:5px;padding:9px 0;border-radius:18px;font-size:18px;min-width:0;transition:background .18s}
+.doseTray button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.doseTray [aria-pressed=true]>span:first-child{color:inherit}
+.doseDots{display:flex;gap:3px;min-height:6px}
+.doseDots i{height:6px;width:6px;border-radius:100%;box-shadow:inset 0 0 0 1px currentColor;opacity:.45}
+.doseDots .fill{background:var(--dot);box-shadow:0 0 0 1px #fff9;opacity:1}
+.doseDots .miss{height:2px;margin-top:2px}
+.doseTray.expanded{padding:4px;border-radius:22px;background:var(--wash,var(--soft));box-shadow:var(--csh);margin-bottom:6px}
+.expanded button{padding-bottom:3px}
+.bin{height:48px;width:calc(100% - 4px);position:relative;background:linear-gradient(#7ca6c34a,#9dc7e080);border-radius:10px;box-shadow:inset 1px 4px 7px #082e5640,0 1px #fff8;display:flex;align-items:center;justify-content:center;perspective:450px}
+.bin>i:last-child{position:absolute;inset:0;background:linear-gradient(145deg,#fff9,#bcdffe36 35%,#5386ba33 70%,#fff7);border-radius:inherit;border:1px solid #ecfcff85;box-shadow:0 2px 3px #25435d30;transform-origin:top}
+.doseTray [aria-pressed=true] .bin.filled>i:last-child{transform:rotateX(80deg) scaleX(.88);background:#ffab52}
+.medLayout:not(.still) [aria-pressed=true] .bin.filled>i:last-child{animation:lid .36s ease-out}
+@keyframes lid{from{transform:rotateX(0deg) scaleX(1)}}
+.trayKey{text-align:center;margin:8px 0 15px}
+.doseStock{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--csh)}
+.doseStock .mc{max-width:none}
+.doseStock .mc:last-child{border-bottom:0}
+.doseStock .mch>i{flex:none}
+.doseStock .mch span{overflow-wrap:anywhere}
+.dosePack{--metal:light-dark(#eff1f5,#343c47);--grain:light-dark(#7285a010,#c8d6e708);padding:17px;border-radius:24px;background:repeating-linear-gradient(45deg,var(--grain) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,var(--grain) 0 1px,transparent 1px 5px),linear-gradient(145deg,var(--card),var(--metal) 48%,var(--card));box-shadow:inset 0 1px 1px #fff6,0 0 0 1px var(--line),0 5px 12px #102a4312;margin:0 0 16px;container-type:inline-size}
+.packTop{min-height:36px;margin-bottom:14px}
+.packTop>b{font-size:24px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.packTop small{color:var(--mute);font-weight:600}
+.doseCells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 0}
+.doseCell{display:flex;flex-direction:column;text-align:center;align-items:center;padding-inline:10px;gap:9px}
+.doseCell:nth-child(even){border-left:1.5px dashed color-mix(in srgb,var(--mute) 50%,transparent)}
+.doseCell:only-child,.fullPack .doseCell{grid-column:1/-1;flex-direction:row;border:none;padding:0;text-align:left}
+.doseFace{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.doseFace:is(:hover,:focus-visible) b{color:var(--acc)}
+.doseFace b,.doseFace small{max-width:100%;overflow-wrap:anywhere;line-height:1.32}
+.doseCell:only-child .doseFace,.fullPack .doseFace{display:grid;text-align:left;grid-template-columns:auto minmax(0,1fr);gap:2px 12px}
+.doseCell:only-child .shell,.fullPack .shell{grid-row:1/3;width:86px;height:64px;margin:0;font-size:13px}
+.fullPack .shell{width:50px!important;height:38px!important}
+.fullPack .packTop{margin-bottom:5px}
+.fullPack .doseCells{gap:8px}
+.doseCell .btn{min-height:36px;white-space:normal}
+.doseCell.taken .btn{color:light-dark(#136e50,#7ce7be)}
+.doseCell.taken .btn,.doseCell.skipped .btn{background:none;padding-inline:2px}
+.shell{display:grid;place-items:center;position:relative;background:linear-gradient(165deg,#0e254c24,#afc0d227 55%,#bcc9d943);width:min(100%,170px);height:95px;border-radius:60px;margin-bottom:8px;box-shadow:inset 0 4px 10px #0d20323d,0 1px 1px #fff9,inset 0 -3px 3px #fff3;font-size:20px}
+.shell:after{content:"";position:absolute;inset:7%;border-radius:60px;background:linear-gradient(150deg,#fff9 5%,transparent 28%,transparent 77%,#fff5 94%);pointer-events:none}
+.taken .shell{box-shadow:none;background:transparent}
+.taken .shell:after{inset:10%;background:radial-gradient(ellipse at top,#171f29 5%,#4b5563 74%,#929cac);clip-path:polygon(0 30%,10% 14%,26% 7%,45% 12%,63% 3%,86% 9%,100% 41%,92% 76%,72% 85%,58% 100%,32% 91%,20% 96%,4% 73%)}
+.taken .pillArt{opacity:0}
+.burst .pillArt{animation:dosePop .48s ease-out;z-index:2}
+@keyframes dosePop{0%{opacity:1}40%{opacity:1;transform:translateY(-13px) rotate(-12deg) scale(1.12)}100%{opacity:0;transform:translateY(-25px) rotate(12deg) scale(.55)}}
+.pillArt{position:relative;display:inline-block;flex:none;width:4em;height:1.82em;transform:rotate(-29deg);border-radius:2em;box-shadow:-.17em .52em .53em #14233347,inset .03em -.16em .26em #3019233d,inset .02em .1em .14em #fff6;background:linear-gradient(180deg,#fff3,#fff0 50%,#130d211e 79%,#fff2),linear-gradient(90deg,var(--drug) 49%,#0003 50%,var(--tip) 51%)}
+.pillArt:before{content:"";position:absolute;inset:7% 12% 67%;border-radius:50%;background:linear-gradient(90deg,#fff9,#fff1);filter:blur(.055em)}
+.pillArt.round,.pillArt.oval{background:linear-gradient(90deg,transparent 47%,#371f313f 49%,#fffb 51%,transparent 53%),linear-gradient(150deg,#fff5,transparent 72%),var(--drug);height:2.2em;width:3.6em;transform:rotate(25deg)}
+.pillArt.round{height:2.84em;width:2.84em;border-radius:50%}
+.pillArt.gel{width:3.6em;height:2.12em;border-radius:60%;background:radial-gradient(ellipse at 30% 26%,#fff6,transparent 30%),var(--drug);border:.09em solid #fff4}
+.pillArt.gel:before{right:50%;top:12%;background:white}
+.pillArt.drop,.pillArt.bottle{width:1.8em;height:2.24em;border-radius:.55em .55em .35em .35em;transform:translateY(.36em) rotate(12deg);background:linear-gradient(90deg,#fff7 10%,transparent 40%,#0002 86%,#fff4),linear-gradient(to top,var(--drug) var(--fill),#b7c6d880 var(--fill));outline:1px solid #8499b874}
+.pillArt.drop{width:1.4em}
+.pillArt.bottle:after,.pillArt.drop:after{content:"";position:absolute;top:-.65em;left:19%;width:62%;height:.7em;border-radius:.16em;background:repeating-linear-gradient(90deg,#ddd 0 2px,#fff 2px 3px)}
+.pillArt.drop:after{height:1em;top:-.95em;border-radius:55% 55% 15% 15%}
+.bin .pillArt{position:absolute;font-size:6px;transform:rotate(-32deg)}
+.bin .pillArt:nth-child(2){transform:translate(3px,9px) rotate(11deg)}
+.bin .pillArt:nth-child(3){transform:translate(-3px,-10px) rotate(24deg)}
+.mch>i .pillArt{font-size:8px}
+.pillChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pillChoice label{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;position:relative;padding:16px 3px 9px;background:var(--soft);border-radius:14px;cursor:pointer}
+.pillChoice label:has(:checked){box-shadow:inset 0 0 0 2px var(--acc)}
+.pillChoice label:focus-within{outline:2px solid var(--acc)}
+.pillChoice label span{font-size:12px;text-align:center;line-height:1.2}
+.pillChoice input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.pillChoice .pillArt{font-size:12px}
+.tipPick input{max-width:74px}
+.doseInfo{text-align:center;margin-bottom:15px}
+.doseInfo .pillArt{font-size:27px;margin:38px auto;display:block}
+.dailyMeds .dosePack{padding:11px;border-radius:16px}
+.dailyMeds .shell{font-size:14px;height:60px}
+.dailyMeds .packTop>b{font-size:19px}
+.still .pillArt{animation:none}
+@media(min-width:960px){.medLayout{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+@container(max-width:335px){
+ .doseCell{padding-inline:5px}
+ .doseCell:only-child .shell{width:48px;height:42px;font-size:9px}
+ .doseCell:only-child .doseFace,.fullPack .doseFace{gap:2px 7px}
+ .doseCell .btn{font-size:13px;padding-inline:9px}
+ .doseCell b{font-size:14px}
+ .shell{font-size:15px;height:78px}
+ .doseCell .btn .ic{display:none}
+}
+@media(max-width:370px){.doseDots{gap:2px}.doseDots i{width:5px;height:5px}.doseTools .btn{font-size:13px;padding-inline:8px}.doseTools .ic{width:16px}.doseTray button>span:first-child{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.doseCell .pillArt{animation:none}}
+.pillChoice input{z-index:1;height:100%;width:100%;margin:0}

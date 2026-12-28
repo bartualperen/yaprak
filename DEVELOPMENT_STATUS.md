@@ -1,3 +1,13 @@
+# Yaprak 1.11 · Derleme 27 · Deneme paketi
+
+Çalışma dalı `feature/1.11`. Eşitleme protokolü değişmedi. Sağlık, takvim ve bildirimler mevcut doz kayıtlarını kullanır. `stockUsed` her alımda gerçekten düşülen miktarı tutar.
+
+- `tests/dose.cjs` 320, 390 ve 1366 pikselde doz onayını, atlamayı, geri almayı, stok değişimini, gelecekteki günleri ve haftalık görünümü denetler.
+- `web/lib/pdfium` dizininde `@embedpdf/pdfium@2.15.1` tarayıcı paketi, WebAssembly dosyası ve lisansları bulunur. PDF düzenleyicisi açıldığında bir web worker içinde yerel olarak yüklenir. Android ve Windows sunucuları .wasm dosyasını application/wasm ile sunar.
+- Her düzenleme tek sayfalık bir PDF oluşturur. `pdfBase` özgün dosyaya işaret eder ve yedeğe dahil edilir. Not araması, içe aktarılan metinde düzenlenen sayfanın yerine yeni metni kullanır. Çok büyük PDF’lerde ilk içe aktarmadaki metin sınırı geçerlidir.
+- `tests/pdfedit.cjs` 360 ve 1366 pikselde Türkçe yazı, arama, görsel değiştirme, taşıma, kırpma, boyutlandırma, silme, geri alma, yineleme, özgün sayfaya dönme ve iki sayfalık PDF çıktısını sınar.
+- Gerçek Android cihazında WebView bellek kullanımı, bildirimden doz kaydı ve dokunsal geri bildirim, Windows üzerinde güncelleme kurulumu ve gerçek cihazlar arası dosya eşitlemesi ayrıca sınanmalı.
+
 # Yaprak 1.10 · Derleme 26 · Deneme paketi
 
 Çalışma dalı `feature/1.10`. Android WebView ve Windows Electron yapısı değişmedi. Ağ protokolünde değişiklik yok. Alan atamaları ve not bağlantıları kayıtlarla birlikte taşınır. Seçili alan ve renk tercihleri cihazda tutulur.

@@ -16,7 +16,21 @@ import {importFile,kindOf,openDoc,imgPage} from './docs.js';
 import {dictate,canDictate,canTranscribe,trFile,paras} from './yazi.js';
 import {info,versions} from './side.js';
 const NC=['','#fde7e4','#fdf0cf','#e0f2dc','#dceefb','#ebe4fa','#f3e4d6'];
-export const text=n=>n.lock?'':n.kind==='text'||!n.kind?plain(n.html):[n.text,...(n.pages||[]).flatMap(p=>(p.o||[]).map(o=>o.txt).filter(Boolean))].filter(Boolean).join(' ');
+export function text(n){
+  if(n.lock)return '';
+  if(n.kind==='text'||!n.kind)return plain(n.html);
+  // Older imports store a single search string for the whole document.
+  let original=n.text||'';
+  const additions=[];
+  for(const p of n.pages||[]){
+    if(p.pdfBase){
+      if(p.pdfBaseText)original=original.replace(p.pdfBaseText,' ');
+      additions.push(p.pdfSearch)
+    }
+    for(const o of p.o||[])if(o.txt)additions.push(o.txt)
+  }
+  return [original,...additions].filter(Boolean).join(' ')
+}
 const isDoc=n=>n.kind==='doc'||n.paper||n.pages?.some(p=>p.pdf);
 const searchText=new WeakMap();
 function indexedNote(n){
