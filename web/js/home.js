@@ -1,4 +1,5 @@
-import {$,esc,ic,today,fmt,plain} from './util.js';
+import {days} from './when.js';
+import {$,esc,ic,today,fmt,plain,hm} from './util.js';
 import {get,all,conf,setConf} from './store.js';
 import {A,S,sheet,render,sw,toast} from './ui.js';
 
@@ -18,6 +19,7 @@ function link(n){
 export function arrangeHome(root){
  const box=$('.daily',root),header=$('.hb1',box);
  header.insertAdjacentHTML('beforeend',`<button class="ib" aria-label="Bugün ekranını düzenle" data-a="homeSettings">${ic('settings-2')}</button>`);
+ box.classList.toggle('splitDay',order().join()===Object.keys(cards).join());
  const blocks={progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
  const note=recent()[0];
  if(note){
@@ -48,15 +50,19 @@ A.homeSettings=()=>{
 export function desktop(){
  const app=$('#app');
  app.classList.toggle('compactNav',conf('compactNav',false));
- const show=conf('deskPanel',false)&&matchMedia('(min-width:1180px)').matches&&S.view==='cal';
+ const mist=document.documentElement.dataset.style==='mist';
+ const show=conf('deskPanel',false)&&matchMedia('(min-width:1180px)').matches&&(mist||S.view==='cal');
  app.classList.toggle('withPanel',show);
  $('#deskPanel')?.remove();
  if(show){
   const exams=all('exam').filter(r=>r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
-  const d=today();
+  const d=today(),now=hm(new Date());
+  const upcoming=(days(d,d)[d]||[]).filter(x=>!x.done&&x.t>=now&&x.k!=='exam')
+    .sort((a,b)=>a.t.localeCompare(b.t)).slice(0,3);
   app.insertAdjacentHTML('beforeend',`<aside id="deskPanel"><div class="hb1"><h3>${fmt(d,'g')}</h3><button class="ib" aria-label="Paneli kapat" data-a="deskPanel">${ic('x')}</button></div>
    <button class="btn pri" data-a="showToday">Bugünün programı</button>
-   ${exams.length?'<h4>Yaklaşan sınavlar</h4>'+exams.map(r=>`<button class="homeLink" data-a="go" data-v="focus"><span>${esc(r.title)}<small>${fmt(r.date,'g')}</small></span></button>`).join(''):''}
+   ${upcoming.length?'<h4>Günün devamı</h4>'+upcoming.map(x=>`<button class="homeLink" data-a="showToday"><time>${esc(x.t)}</time><span>${esc(x.r.title)}</span></button>`).join(''):''}
+   ${exams.length?'<h4>Yaklaşan sınavlar</h4>'+exams.map(r=>`<button class="homeLink" data-a="open" data-k="exam" data-id="${esc(r.id)}" data-s="${r.date}"><span>${esc(r.title)}<small>${fmt(r.date,'g')}</small></span></button>`).join(''):''}
    <h4>Son notlar</h4>${recent().slice(0,4).map(link).join('')||'<p class="hint">Henüz not yok.</p>'}</aside>`)
  }
 }
@@ -68,3 +74,5 @@ A.compareNotes=()=>{
  const el=sheet('Eşitleme kopyaları',`<p class="hint">Her iki sürüm de korunuyor. İncelemek için birini aç.</p>`+copies.map(n=>`<section class="comparePair">${[get(n.dup),n].map((x,i)=>`<button data-copy="${esc(x.id)}"><small>${i?'Diğer kopya':'Ana kayıt'}</small><b>${esc(x.title||'Adsız not')}</b><p>${esc(x.pages?x.pages.length+' sayfa':plain(x.html||'').slice(0,420))}</p></button>`).join('')}</section>`).join(''));
  el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b){el.close();A.note({dataset:{id:b.dataset.copy}})}})
 };
+
+matchMedia('(min-width:1180px)').addEventListener('change',desktop);

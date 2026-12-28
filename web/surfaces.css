@@ -1,0 +1,265 @@
+/* Pus uses one pair of pigments across the application, including overlaid tools. */
+[data-style=mist],:where(.tones button){--cool:#6b9bc8;--warm:#78b49b;--forest:light-dark(#32617d,#a9d3ee)}
+[data-tone=sage]{--cool:#5ba593;--warm:#bbbc71;--forest:light-dark(#276658,#a0decc)}
+[data-tone=lilac]{--cool:#9981cf;--warm:#cf8faf;--forest:light-dark(#675092,#d2bffa)}
+[data-tone=sand]{--cool:#d39b6b;--warm:#bc7a72;--forest:light-dark(#885139,#f6c4a5)}
+:root[data-style=mist]{
+ --acc:var(--forest);--pri:var(--forest);--priink:light-dark(#fff,#101d26);
+ --paper:light-dark(#fff,#202328);--fog:light-dark(#f8f9fa,#14161b);
+ --card:color-mix(in srgb,var(--cool) 2%,var(--paper));
+ --bg:color-mix(in srgb,var(--cool) 4%,var(--fog));
+ --line:light-dark(#25394e1c,#eef4ff1c);
+ --soft:color-mix(in srgb,var(--cool) 9%,var(--card));
+ --pane:color-mix(in srgb,var(--cool) 13%,var(--paper));
+ --wash:linear-gradient(158deg,color-mix(in srgb,var(--cool) 25%,var(--paper)),var(--pane) 46%,color-mix(in srgb,var(--warm) 19%,var(--paper)));
+ --bloom:linear-gradient(128deg,color-mix(in srgb,var(--cool) 20%,var(--card)),color-mix(in srgb,var(--warm) 12%,var(--card)));
+ --csh:0 0 0 1px var(--line),0 3px 10px light-dark(#182c4410,#0002);
+ --surface:0 1px 2px light-dark(#172c4110,#0002),0 4px 20px light-dark(#172c4105,#0001);
+ --desk:var(--pane);--mix:var(--card);
+}
+.tones{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:6px}
+.tones button{border-radius:12px;text-align:center;font-size:13px;padding:5px 2px;overflow-wrap:anywhere}
+.tones i{display:block;margin:0 auto 5px;width:32px;height:32px;border:2px solid var(--card);border-radius:50%;background:linear-gradient(130deg,var(--cool) 47%,var(--warm) 54%);box-shadow:0 0 0 1px var(--line)}
+.tones [aria-pressed=true]{background:var(--soft);box-shadow:0 0 0 2px var(--pri)}
+.mistOnly,.healthMark,.brand span{display:none}
+.set .findSetting{width:100%;max-width:580px;margin:0 0 18px;display:flex}
+.findSetting input{min-width:0;flex:1}
+.jumpViews{display:flex;gap:7px;flex-wrap:wrap;margin-block:14px}
+.jumpViews button{display:inline-flex;align-items:center;gap:7px;background:var(--soft);padding:9px 11px;border-radius:12px;font-size:14px}
+.jumpViews .ic{width:17px;height:17px;color:var(--acc,var(--ink))}
+#deskPanel time{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--acc,var(--mute))}
+
+/* Shared materials and controls */
+[data-style=mist]:not(.hasbg) #main{
+ background:linear-gradient(165deg,color-mix(in srgb,var(--cool) 8%,var(--bg)),transparent 390px),var(--bg)
+}
+[data-style=mist] .mistOnly{display:block}
+[data-style=mist] #main .hb1{gap:8px;min-height:44px;margin-bottom:18px}
+[data-style=mist] :is(.hb1,.cb) h1{letter-spacing:-.035em}
+[data-style=mist] #main :is(.hb1,.cb)>.ib{color:var(--mute)}
+[data-style=mist] .btn{border-radius:var(--r2,12px)}
+[data-style=mist] .btn.pri{box-shadow:0 2px 4px #161d3014,inset 0 1px 1px #ffffff25}
+[data-style=mist] #fab{box-shadow:0 5px 16px #11223822,inset 0 1px 2px #ffffff55;border-radius:19px}
+[data-style=mist] #main :is(.seg,.srch){background:color-mix(in srgb,var(--cool) 10%,var(--bg));box-shadow:inset 0 0 0 1px var(--line);border-radius:13px}
+[data-style=mist] #main .seg :is(.on,input:checked+span){color:var(--acc);background:var(--card);border-radius:10px;box-shadow:0 1px 4px #12243419}
+[data-style=mist] #main .hseg{padding:5px;gap:4px}
+[data-style=mist] .hseg button{font-weight:550}
+[data-style=mist] .sheet{background:var(--card);border-radius:22px}
+[data-style=mist] .sheet>header{border-bottom:1px solid var(--line)}
+[data-style=mist] .sheet>footer{border-top:1px solid var(--line)}
+[data-style=mist] :is(.sheet,.menu) .ib{border-radius:12px}
+[data-style=mist] .menu{border-radius:16px}
+[data-style=mist] .row .rb b{font-weight:590}
+[data-style=mist] :is(.tn,.ink) .ph1{background:var(--card)}
+[data-style=mist] :is(.study-bar,.note-modes,.tb){background:var(--bg)}
+[data-style=mist] .tn:not(.wd) .es2{background:var(--nc,var(--card))}
+[data-style=mist] #main :is(.homeAgenda,.homeResume,.dailyProgress,.weekPanel,.moneyReport,.hc1,.study-box,.fcm,.exg>section,.cashTotal,.planHint,.dcard,.set section:not(.tls,.warn),.fcs){
+ background:var(--card);border-radius:var(--r2,19px);border:1px solid var(--line);box-shadow:var(--surface)
+}
+[data-style=mist] #main :is(.homeResume,.dailyProgress,.homeAgenda,.moneyReport,.weekPanel,.planHint,.exg>section){
+ padding:clamp(14px,1.6vw,24px)
+}
+[data-style=mist] #main :is(.dailyProgress,.fcm,.exg>section:first-child){background:var(--bloom)}
+[data-style=mist] .homeResume small,[data-style=mist] details summary{font-weight:600}
+[data-style=mist] .homeLink>.ic:first-child,[data-style=mist] .healthMark,[data-style=mist] .tls .ic{
+ display:inline-grid;place-items:center;background:color-mix(in srgb,var(--pigment,var(--cool)) 20%,var(--card));
+ color:var(--acc);width:34px;height:34px;border-radius:11px;flex:none
+}
+[data-style=mist] .homeLink>.ic:first-child,[data-style=mist] .tls .ic{padding:7px}
+[data-style=mist] #deskPanel{background:var(--card);padding:20px 16px 90px}
+[data-style=mist] #deskPanel .homeLink{gap:8px;font-size:14px}
+[data-style=mist] #deskPanel .btn{width:100%}
+[data-style=mist] .homeAgenda .row:last-child{border-bottom:none}
+[data-style=mist] .homeAgenda{margin-block:14px}
+[data-style=mist] .dailyLinks{margin-block:14px}
+[data-style=mist] #main .dailyLinks button{min-height:40px;background:var(--card);border:1px solid var(--line)}
+[data-style=mist] .daily .planHint{width:100%}
+[data-style=mist] .daily :is(.moneyReport,.weekPanel) summary{cursor:pointer}
+[data-style=mist] :is(.dailyProgress,.study-box) progress{accent-color:var(--acc)}
+[data-style=mist] .daily .homeLink span{white-space:nowrap}
+
+/* Calendar and payments share the same paper surface. Keep the tear-off day leaf. */
+[data-style=mist] .cal .desk{background:var(--wash);border-right:1px solid var(--line);padding-inline:16px}
+[data-style=mist] .desk .pad{width:min(84%,29vh);max-height:33vh}
+[data-style=mist] .desk .dsk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--surface)}
+[data-style=mist] .v-month .cv::before,[data-style=mist] .pcal>.rings,[data-style=mist] .pcal::before{display:none}
+[data-style=mist] .v-month .cv{padding-top:2px}
+[data-style=mist] .mg,[data-style=mist] .pcard{border-radius:18px}
+[data-style=mist] .dc .nn{font-stretch:100%;font-size:16px;font-weight:580}
+[data-style=mist] .dc.td .nn{background:var(--pri);color:var(--priink)!important;border-radius:99px}
+[data-style=mist] .dc.sel{box-shadow:inset 0 0 0 1.5px var(--acc);background:var(--soft);border-radius:10px}
+[data-style=mist] .cb .nv>.btn,[data-style=mist] .cb [data-a=calvmenu]{background:var(--card);border:1px solid var(--line)}
+[data-style=mist] .mday{background:var(--card);border-radius:19px 19px 0 0}
+[data-style=mist] .pr1{background:var(--card);border-radius:15px;border:1px solid var(--line);padding:4px 12px;margin:8px 0}
+[data-style=mist] .pr1 time b{font-stretch:92%;font-size:21px}
+[data-style=mist] .payTitle{font-size:23px;text-align:center;margin-bottom:12px}
+[data-style=mist] .payv .sum,[data-style=mist] .exs1{font-weight:660;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-style=mist] .pcal{margin-top:22px}
+[data-style=mist] .payv .hero{background:var(--wash);border-right:1px solid var(--line);scrollbar-width:thin}
+[data-style=mist] .hero .bars{flex:none}
+[data-style=mist] .bars .on i{background:var(--acc)}
+[data-style=mist] .cashEntry{display:flex;justify-content:flex-start}
+[data-style=mist] .cashEntry button{border:1px solid var(--line);background:var(--card)}
+[data-style=mist] .exg{gap:18px}
+[data-style=mist] .exg section>h4:first-child{margin-top:0}
+[data-style=mist] .exg .mtr{margin-block:14px}
+
+/* Focus timer, lessons and health */
+[data-style=mist] .fcg{gap:18px}
+[data-style=mist] .fcg .fcm{padding:clamp(15px,2vw,30px);position:relative}
+[data-style=mist] .fcg #foc{border-radius:50%;background:color-mix(in srgb,var(--card) 67%,transparent);box-shadow:var(--surface);max-width:100%}
+[data-style=mist] #foc circle{stroke:var(--line);stroke-width:2.75}
+[data-style=mist] #foc .v{stroke:var(--acc)}
+[data-style=mist] .fcm.br #foc .v{stroke:light-dark(#34876e,#89d6af)}
+[data-style=mist] .fcm #foc b{font-weight:600;font-stretch:94%;letter-spacing:-.05em}
+[data-style=mist] #foct{background:var(--card);border:1px solid var(--line);border-radius:13px}
+[data-style=mist] #main .fcs{gap:6px;padding:16px 10px;text-align:center}
+[data-style=mist] .fcs>div+div{border-left:1px solid var(--line)}
+[data-style=mist] .fcs b{font-size:clamp(18px,2vw,24px);color:var(--acc);font-weight:650}
+[data-style=mist] .fcs small{font-size:12px}
+[data-style=mist] .study-actions button{border-radius:10px}
+[data-style=mist] .courseProgress{background:var(--bg);margin-block:10px}
+[data-style=mist] .hc1 h3{display:flex;align-items:center;gap:10px;font-size:17px}
+[data-style=mist] .hc1 .btn{background:var(--soft)}
+[data-style=mist] .healthMark .ic{width:18px;height:18px}
+[data-style=mist] .hc1:has([data-a=newmeal]){--pigment:#eaa441}
+[data-style=mist] .hc1:has(.wtr){--pigment:#4ea5ed}
+[data-style=mist] .hc1:has([data-a=newwork]){--pigment:#4cb893}
+[data-style=mist] .hc1.big1{--pigment:#b69be7}
+[data-style=mist] .hc1 .wtr button{border-radius:10px}
+[data-style=mist] .hc1 .wtr .on{background:color-mix(in srgb,var(--pigment) 13%,transparent)}
+[data-style=mist] .mtr>i{height:6px;background:var(--line)}
+[data-style=mist] .mtr>i>i{background:var(--acc)}
+
+/* Organizers, lists and settings */
+[data-style=mist] #main .set section:not(.tls){padding:16px 20px;margin-bottom:14px}
+[data-style=mist] .set section>h4{margin:0 0 8px;font-size:15px;color:var(--ink)}
+[data-style=mist] .set .li:last-child{border:0}
+[data-style=mist] .set .li{padding-inline:0}
+[data-style=mist] .set .li>.ic:first-child{color:var(--acc)}
+[data-style=mist] .set .tls{gap:9px}
+[data-style=mist] .tls button{background:var(--card);border:1px solid var(--line);box-shadow:var(--surface);overflow-wrap:anywhere}
+[data-style=mist] .tls button:nth-child(4n+2){--pigment:var(--warm)}
+[data-style=mist] .tls button:nth-child(4n+3){--pigment:#c7a7eb}
+[data-style=mist] .tls button:nth-child(4n){--pigment:#edb676}
+[data-style=mist] .qa{background:var(--card);border-radius:14px;padding:4px;border:1px solid var(--line);margin-bottom:18px;box-shadow:var(--surface)}
+[data-style=mist] .qa #taskadd{background:none}
+[data-style=mist] .qa button{background:var(--pri);color:var(--priink)}
+[data-style=mist] :is(.hbt,.dcard){padding:15px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+[data-style=mist] body:is([data-view=tasks],[data-view=files],[data-view=docs],[data-view=rules],[data-view=trash],[data-view=codes]) #main .col>.row{
+ border:1px solid var(--line);background:var(--card);border-radius:15px;padding:12px;margin:8px 0
+}
+[data-style=mist] #main .blank:not([hidden]){background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(24px,5vw,54px) 16px}
+[data-style=mist] #main .blank>.ic{color:var(--acc)}
+@media (hover:hover){
+ [data-style=mist] #main :is(.tls button,.homeLink,.li[data-a],.nc:not(.cl)):hover,.jumpViews button:hover{background:var(--soft)}
+ [data-style=mist] #app #nav button:not(.on):hover{background:color-mix(in srgb,var(--card) 55%,transparent)}
+}
+@media(min-width:820px){
+ [data-style=mist] #app #nav{padding-block:18px;overflow-y:auto;scrollbar-width:thin;gap:4px}
+ [data-style=mist] #app #nav button{flex-shrink:0}
+ [data-style=mist] #app #nav .on{box-shadow:var(--surface);background:color-mix(in srgb,var(--card) 85%,transparent)}
+ [data-style=mist] #app .brand{width:38px;height:40px;border-radius:11px;background:var(--card);box-shadow:inset 0 7px var(--pri),0 3px 8px #18344c14;flex:none}
+ [data-style=mist] #app .brand b{font-size:21px;line-height:32px;color:var(--acc)}
+ [data-style=mist] .hero{overflow-y:auto;padding:24px clamp(18px,2vw,32px)}
+ [data-style=mist] .payv .hero>*{flex-shrink:0}
+ [data-style=mist] .payv .col>.hb1{flex-wrap:wrap}
+ [data-style=mist] .payv .col>.hb1>.seg{overflow:visible}
+ [data-style=mist] .payv .col>.hb1>.btn{margin-left:auto}
+ [data-style=mist] #main .col.wide:not(.set)>*{max-width:1240px;margin-inline:auto}
+ [data-style=mist] #main .col.set>*{max-width:1140px;margin-inline:auto}
+ [data-style=mist] .tls{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+ [data-style=mist] .tls button{display:flex;align-items:center;text-align:left;padding:10px;gap:10px}
+ [data-style=mist] .set .findSetting{min-height:44px}
+ [data-style=mist] .col:not(.wide,.daily)>.hb1+form.qa{min-height:46px}
+ [data-style=mist] .cal .cb{padding-block:18px}
+ [data-style=mist] .cal .cg{font-weight:550}
+ [data-style=mist] .fcg .study-box{padding:18px}
+ [data-style=mist] .daily.splitDay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-content:start;align-items:start;gap:14px 18px;max-width:1200px}
+ [data-style=mist] #main .daily.splitDay>*{margin:0;grid-column:1;max-width:none}
+ [data-style=mist] #main .daily.splitDay .hb1{grid-column:1/-1}
+ [data-style=mist] #main .daily.splitDay .homeAgenda{grid-column:2;grid-row:2/span 7}
+ [data-style=mist] #main .daily.splitDay:not(:has(>:not(.homeAgenda,.hb1))) .homeAgenda{grid-column:1/-1}
+}
+@media(min-width:1180px){
+ [data-style=mist] #app #nav .deskToggle{display:flex}
+ [data-style=mist] #app .deskToggle[aria-pressed=true]{background:var(--card);color:var(--acc)}
+ [data-style=mist] .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;align-content:start;column-gap:16px}
+ [data-style=mist] #main .col.set>*{width:100%;max-width:none}
+ [data-style=mist] .set :is(.hb1,.findSetting,.tls,.empty,.warn){grid-column:1/-1}
+}
+@media(min-width:1340px){
+ [data-style=mist] #app:not(.compactNav,.withPanel){grid-template-columns:168px minmax(0,1fr)}
+ [data-style=mist] #app:not(.compactNav,.withPanel) #nav{padding:22px 12px;gap:5px}
+ [data-style=mist] #app:not(.compactNav,.withPanel) #nav button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:12px;font-weight:560;font-size:14px;min-height:44px}
+ [data-style=mist] #app:not(.compactNav,.withPanel) #nav .brand{align-self:flex-start;position:relative;margin:0 10px 20px}
+ [data-style=mist] #app:not(.compactNav,.withPanel) .brand span{display:block;position:absolute;left:50px;top:8px;font-size:18px;font-weight:680;letter-spacing:-.03em}
+}
+@media(max-width:819px){
+ [data-style=mist] #main .hb1{margin-bottom:12px;gap:6px}
+ [data-style=mist] #main .hb1 h1{font-size:24px}
+ [data-style=mist] .set .tls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ [data-style=mist] .tls button{padding:12px 3px;font-size:13px;line-height:1.25}
+ [data-style=mist] #main .set section:not(.tls){padding:14px}
+ [data-style=mist] .set .li{gap:10px}
+ [data-style=mist] .set .li.f{row-gap:8px}
+ [data-style=mist] .set .seg label span{font-size:13px;padding-inline:7px}
+ [data-style=mist] #main .dailyLinks button{font-size:13px;padding-inline:8px}
+ [data-style=mist] .daily .homeAgenda{padding:12px}
+ [data-style=mist] .payv .hero{border:none;border-radius:0 0 24px 24px;padding-top:16px;margin-bottom:12px}
+ [data-style=mist] .hero>.payTitle{font-size:18px;margin-bottom:6px}
+ [data-style=mist] .payv .sum{font-size:36px}
+ [data-style=mist] .pr1{padding-inline:6px;gap:5px}
+ [data-style=mist] .pcard{padding-top:10px}
+ [data-style=mist] .payv .hero>.pcal{margin-top:14px}
+ [data-style=mist] .exg section:last-child{margin-top:12px}
+ [data-style=mist] #main .hc1{padding:14px}
+ [data-style=mist] .hc1 h3{font-size:16px;gap:7px}
+ [data-style=mist] .fcg .fcm{gap:10px;padding:14px}
+ [data-style=mist] .fcm #foc{width:min(192px,50vw)}
+ [data-style=mist] #main .fcg{gap:14px}
+ [data-style=mist] .dc .nn{font-size:15px}
+ [data-style=mist] #main .cal .cb{gap:3px}
+ [data-style=mist] .v-month .cv{margin-bottom:12px}
+ [data-style=mist] .sheet:not(.center){border-radius:22px 22px 0 0}
+}
+
+[data-style=mist] .tk1,[data-style=mist] .dsg>button,[data-style=mist] .dso .ent,[data-style=mist] .dsv .wkm{
+ background:var(--card);box-shadow:var(--surface);border:1px solid var(--line);border-radius:16px
+}
+[data-style=mist] .tk1{padding:2px 13px;margin-block:8px}
+[data-style=mist] .tk1>.row{border-bottom:none}
+[data-style=mist] .dso .ent{padding:16px 40px 16px 14px;margin-bottom:10px}
+[data-style=mist] .dso .ent>.ib{right:0}
+[data-style=mist] .dsv .wkm{padding:16px}
+[data-style=mist] .dsv .exc{background:var(--card);box-shadow:var(--surface)}
+[data-style=mist] .dkq{margin-top:14px}
+@media(prefers-color-scheme:dark){
+ [data-style=mist]:not([data-theme=light]) #main .seg :is(.on,input:checked+span){background:var(--pane);box-shadow:inset 0 0 0 1px var(--line)}
+}
+[data-style=mist][data-theme=dark] #main .seg :is(.on,input:checked+span){background:var(--pane);box-shadow:inset 0 0 0 1px var(--line)}
+@media(max-width:819px){
+ [data-style=mist] .cal .mday{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+ [data-style=mist] .tk1{padding:0 8px}
+ [data-style=mist] .hbt{padding:6px}
+ [data-style=mist] .hr1{grid-template-columns:minmax(80px,1.6fr) repeat(var(--n),minmax(26px,1fr));gap:2px}
+}
+@media(max-width:360px){
+ [data-style=mist] #main .hc1{padding:10px}
+ [data-style=mist] .hc1 h3{font-size:15px;gap:5px}
+ [data-style=mist] .healthMark{width:27px;height:27px}
+ [data-style=mist] .set .seg label span{padding-inline:5px;font-size:12px}
+ [data-style=mist] #main .daily .homeAgenda{padding-inline:9px}
+ [data-style=mist] .pr1 .row{gap:6px}
+}
+@media(min-width:820px){
+ [data-style=mist] #main .col.wide>.hseg{margin-inline:0}
+ [data-style=mist] .hv .hdn{justify-content:flex-start}
+}
+
+/* Keep the date on the logo, and show amounts only when the cell has space. */
+[data-style=mist] .pdg button em{left:auto;right:max(0px,calc(50% - 24px))}
+[data-style=mist] .pl.pay{container-type:inline-size}
+@container (max-width:110px){
+ [data-style=mist] .pl.pay i{display:none}
+}

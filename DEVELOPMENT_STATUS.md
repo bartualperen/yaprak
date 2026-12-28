@@ -1,3 +1,10 @@
+# Yaprak 1.9.1 · Derleme 25 · Deneme paketi
+
+Çalışma dalı `feature/1.9.1`. Yerel ağ eşitlemesi ve kayıt biçimleri korunuyor. Bu sürüm Pus temasını uygulama geneline yayıyor.
+
+- `tests/surfaces.cjs` ile 320, 390, 1180 ve 1366 piksel genişliklerinde ayar araması, bölüm geçişi, tema kalıcılığı ve taşmalar denetlenir.
+- `tests/windows-theme.cjs` yardımcı pencerelerde ton değişikliğini Chromium içinde örnek Electron verileriyle sınar. Gerçek Windows kurulumu ve Android donanımında son kontrol gerekir.
+
 # Yaprak 1.9 · Derleme 24 · Deneme paketi
 
 Çalışma dalı `feature/1.9`. Android WebView ve Windows Electron mimarileri korunuyor. Yerel ağ protokolü değişmedi. Formül ve tahta içeren notları düzenlemeden önce iki cihazı da güncelle. Eski sürümler yeni şekillerin veri alanlarını temizleyebilir.

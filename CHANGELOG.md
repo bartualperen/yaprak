@@ -1,3 +1,10 @@
+# 1.9.1 · Derleme 25
+
+- Pus biçeminde takvim, Bugün, Odaklan, hatırlatıcılar, finans, sağlık, dosyalar ve ayarlar ortak kart ve menü düzenini kullanıyor. Gökyüzü, Adaçayı, Leylak ve Kum tonları Diğer → Renk ve biçem içinde seçilebilir. Mevcut biçem seçimi korunur.
+- Diğer içinde bölümler ve ayarlar aranabilir. Genel aramada bölüm adları da yer alır. Tek bölüm eşleşirse Enter ile açılır.
+- Geniş ekranlarda isteğe bağlı sağ panel Pus ile diğer bölümlerde de açık kalabilir. Windows’ta sayaç, hızlı ekleme, mini takvim ve bildirim kartları Pus renklerini izler.
+- Dar takvim hücrelerinde ödemelerin tarih etiketleri ve tutarları için ayrılan alan düzeltildi. Tutar sığmıyorsa gün listesinden görülebilir.
+
 # 1.9 · Derleme 24
 
 - Yeni Pus biçemi, açılıp kapanabilen klasör paneli ve içerik önizlemeli klasörler eklendi. Önceden kaydedilmiş tema seçimi korunuyor.

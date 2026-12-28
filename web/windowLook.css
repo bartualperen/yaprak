@@ -1,0 +1,8 @@
+[data-style=mist] body{color:var(--ink,light-dark(#202735,#e8ecf2))}
+[data-style=mist] form,[data-style=mist] #w .c,[data-style=mist] #l .c:not(.s){background:var(--wash);border-color:var(--acc)}
+[data-style=mist] form [aria-pressed=true],[data-style=mist] #l .c:not(.s) button.p,[data-style=mist] #w .g .t{background:var(--pri)!important;color:var(--priink)}
+[data-style=mist] #l .c:not(.s) .d{border-color:var(--acc);color:var(--acc);background:var(--card)}
+[data-style=mist] .timerWindow{background:var(--wash)}
+[data-style=mist] .timerWindow b{color:var(--acc)}
+[data-style=mist] .timerWindow button{background:var(--card)}
+[data-style=mist] .timerWindow button:hover{background:var(--soft)}
