@@ -3,7 +3,7 @@ import {previewBoard} from './board.js';
 // Yan yana çalışma, not bağlantıları, sürümler, şablonlar, Word'e aktarma
 import {$,$$,esc,ic,today,fmt,ds,hm,norm,plain,rel} from './util.js';
 import {A,S,sheet,menu,toast,choose,askText,render,pages,setSide,hush} from './ui.js';
-import {db,get,put,patch,all,getBlob,getVers,addVer,conf} from './store.js';
+import {db,get,put,patch,all,addFile,getBlob,getVers,addVer,conf} from './store.js';
 import {crop,paint} from './ink.js';
 import {textPane} from './notes.js';
 import {writeDocx} from './docx.js';
@@ -18,8 +18,16 @@ A._sideMenu=async(el,id)=>{const other=pages().find(p=>p!==el&&p.matches('.pa,.p
   const go=async()=>{const v=await A._pickNote('Yanında aç',{not:id,kinds,fresh:[['text','type','Yeni yazı notu'],...(k==='ink'?[]:[['ink','pen-line','Yeni kalem notu']]),['word','file-type','Yeni Word belgesi']]});if(v)openSide(v,el)};
   if(!other)return go();menu($('[data-e=side],[data-i=side]',el)||el,[{t:'Diğer tarafı değiştir',icon:'columns-2',f:go},{t:'Diğer tarafı kapat',icon:'x',f:()=>other._close()},{t:'Yer değiştir',icon:'repeat',f(){el.classList.toggle('pa');el.classList.toggle('pb');other.classList.toggle('pa');other.classList.toggle('pb')}}])};
 /** Seçilen metni yandaki nota, kaynağına bağlantıyla ekler */
-A._quote=async(txt,src,pg)=>{txt=txt.trim();if(!txt)return;const n=get(src),h=`<blockquote>${esc(txt).replace(/\n+/g,'<br>')}</blockquote><p><a href="#note:${src}${pg?'/'+pg:''}">${esc(n?.title||'Not')}${pg?`, s. ${pg}`:''}</a></p><p><br></p>`;let t=textPane(src);
+A._quote=async(txt,src,pg,image)=>{
+  txt=txt.trim();if(!txt&&!image)return;
+  const n=get(src);
+  let t=textPane(src);
   if(!t){const v=await A._pickNote('Hangi nota eklensin?',{not:src,kinds:['text'],fresh:[['text','type','Yeni yazı notu'],['word','file-type','Yeni Word belgesi']]});if(!v)return;await openSide(v);t=textPane(src);if(!t)return}
+  const content=image?
+   `<figure contenteditable="false" data-kind="image" data-file="${await addFile(image,'Kesit - s. '+pg+'.png')}"></figure>`:
+   `<blockquote>${esc(txt).replace(/\n+/g,'<br>')}</blockquote>`;
+  const h=`${content}<p><a href="#note:${esc(src)}${pg?'/'+pg:''}">${esc(n?.title||'Not')}${pg?', s. '+pg:''}</a></p><p><br></p>`;
+  if(!t.el.isConnected)return toast('Not kapatıldığı için eklenemedi.');
   t.append(h);if(!$('.et',t.el).value&&n?.title){$('.et',t.el).value=n.title+' notları';t.save()}toast('Nota eklendi')};
 // ---- ayrıntılar: içindekiler, sayılar, bağlantılar
 export function info(n,c){const t=plain(n.html),w=(t.match(/[\p{L}\d]+(?:['’][\p{L}]+)?/gu)||[]).length,H=c?$$('h1,h2,h3',c.ed).filter(h=>h.textContent.trim()):[],L=all('note').filter(x=>x.id!==n.id&&!x.lock&&(x.html||'').includes('#note:'+n.id)),R=all('task').filter(x=>x.note===n.id);

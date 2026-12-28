@@ -3,7 +3,6 @@
 @font-face{font-family:pdfSerif;src:url(fonts/serif.ttf)}
 @font-face{font-family:pdfSerifB;src:url(fonts/serifb.ttf)}
 .ink{container:reader / inline-size}
-.ink .it1[role=toolbar]>.objectTool{font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;width:auto;flex:none;font-size:14px;background:var(--soft);color:var(--acc)}
 .ink .it1 .opt:empty{display:none}
 .ink .ph1 .et{min-width:0;text-overflow:ellipsis}
 .pdfNav,.ink .zz{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));height:40px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:0 2px 12px #0002;display:flex;align-items:center;z-index:4}
@@ -26,7 +25,6 @@
 .pdfFields{overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}
 .pdfFields>*{flex:none}
 .pdfActions{margin-left:auto;flex:none}
-.pdfStatus{font-size:14px;color:var(--mute);padding-left:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.pdfBar,.pdfActions) :is(button,.pdfPick,select,input:not([type=file])){display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;min-height:0;min-width:38px;border-radius:9px;font-size:14px;font-weight:550;cursor:pointer}
 .pdfBar :is(select,input:not([type=file])){width:auto;padding:4px 8px;background:var(--soft);border:1px solid var(--line)}
 .pdfBar input[name=size]{width:70px;cursor:text}
@@ -42,7 +40,7 @@
 .pdfBar[aria-busy=true],.pdfBusy .pdfActions{opacity:.66;cursor:progress}
 .pdfBusy .is{cursor:progress}
 .pdfMarks{position:absolute;inset:0;overflow:clip;z-index:2;pointer-events:none;--edit:#126bd3}
-.pdfMarks .pdfTarget{position:absolute;min-width:0;min-height:0;pointer-events:auto;border-radius:1px;padding:0;outline:1px dashed #1976ce73;transition:none}
+.pdfMarks .pdfTarget{position:absolute;min-width:0;min-height:0;pointer-events:none;border-radius:1px;padding:0;transition:none}
 .pdfMarks .pdfTarget.text{z-index:1;cursor:text}
 .pdfMarks .pdfTarget.chosen{background:white;outline:0;pointer-events:none}
 .pdfMarks .pdfTarget.image.chosen{background:transparent}
@@ -59,14 +57,8 @@
 .pdfSelection [data-corner$=e]{right:-14px}
 @media(hover:hover){
  :is(.pdfBar,.pdfActions) button:not([data-submit],[data-done]):hover,.pdfNav button:hover{background:var(--soft)}
- .pdfMarks .pdfTarget:not(.chosen):hover,.pdfMarks .pdfTarget:focus-visible{outline:2px solid var(--edit);background:#1c7bd319}
 }
 @container reader (max-width:819px){
- .ink:has(.pdfNav) .it1[role=toolbar]{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px 6px}
- .ink:has(.pdfNav) .it1[role=toolbar]>button{width:100%;height:38px}
- .ink .it1[role=toolbar]>.objectTool{grid-column:span 2;padding-inline:0;gap:4px;font-size:13px}
- .ink:has(.pdfNav) .it1[role=toolbar]>i{display:none}
- .ink:has(.pdfNav) .it1 .opt{grid-column:1/-1;overflow-x:auto;padding:3px 4px;scrollbar-width:none}
  .ink .ph1{gap:0;padding-inline:4px}
  .ink .ph1 .ib{width:36px}
  .ink .ph1 .es,.ink .ph1 .wide{display:none}
@@ -74,7 +66,6 @@
  .ink .zz{right:8px}
  .pdfNav{left:8px}
  .pdfBar{padding:5px 7px;gap:4px}
- .pdfStatus{font-size:13px}
  .pdfActions{gap:2px}
  .pdfFields{gap:4px;scrollbar-width:none}
  .pdfBar :is(select,input:not([type=file])){padding-inline:4px;font-size:13px}
@@ -94,9 +85,81 @@
 @container reader (max-width:359px){
  .ink .ph1 .et{font-size:14px}
  .ink .ph1 .ib{width:32px}
- .ink .it1[role=toolbar]>.objectTool svg{display:none}
  .pdfNav [data-i=fit]{min-width:30px}
  .ink .zz .ib{width:30px}
  .pdfNav [data-i=jump]{max-width:86px}
 }
 @media print{.pdfBar,.pdfMarks,.pdfNav{display:none!important}}
+/* One reader surface. The hand tool responds to a tap and never starts an ink stroke. */
+.ink.reader .it1[role=toolbar]{display:flex;flex-wrap:nowrap;flex:none;gap:3px;align-items:center;padding:5px 12px;min-height:52px;scrollbar-width:none}
+.ink.reader .it1[role=toolbar]>button{flex:none;height:40px;width:40px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ink.reader .it1[role=toolbar]>[data-t=ha]{font-size:13px;font-weight:600;width:auto;padding:0 12px}
+.ink.reader .it1[role=toolbar]>.on{color:var(--priink);background:var(--pri)}
+.ink.reader .it1[role=toolbar] .ic{height:19px;width:19px}
+.ink.reader .it1[role=toolbar]:has(.opt:empty)>i{display:none}
+.ink.reader .it1[role=toolbar] .opt{flex:none;overflow:visible;mask:none;padding:0}
+.reader.readHand .ip{cursor:default}
+.reader.readHand .ip:active{cursor:grabbing}
+.reader .readProgress{height:2px;flex:none;background:var(--acc,var(--blue));transform-origin:left;pointer-events:none;opacity:.72;z-index:1}
+.reader.pdfLoading .ip{cursor:progress}
+.reader.pdfLoading .readProgress{opacity:1;animation:readerLoad 1s ease-in-out infinite alternate}
+@keyframes readerLoad{to{opacity:.18}}
+@media(prefers-reduced-motion:reduce){.reader.pdfLoading .readProgress{animation:none}}
+.pdfFloat .pdfBar{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100% - 12px);width:max-content;box-shadow:0 4px 22px #0003;border-radius:14px;z-index:6}
+.pdfFloat :is(.pdfNav,.zz){visibility:hidden}
+.pdfNav .hasMemo{color:var(--acc);background:var(--soft)}
+.pdfMemos{display:grid;gap:6px}
+.pdfMemos button{display:flex;align-items:center;gap:10px;min-height:48px;padding:9px 12px;background:var(--soft);border-radius:12px;font-size:14px}
+.pdfMemos b{color:var(--acc);min-width:28px;text-align:center}
+.pdfMemos span{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.pdfReturn{margin-bottom:10px}
+textarea.pageMemo{padding:14px;line-height:1.55;resize:vertical;min-height:140px}
+@container reader (max-width:819px){
+ .ink.reader .it1[role=toolbar]{padding-inline:7px;gap:2px}
+ .ink.reader .it1[role=toolbar]>button{width:39px}
+ .ink.reader .it1[role=toolbar]>[data-t=ha]{padding-inline:10px}
+ .ink.reader .it1[role=toolbar] .opt{padding-right:12px}
+ .ink.reader .pdfNav{max-width:calc(100% - 142px)}
+ .ink.reader .pdfNav [data-i=jump]{min-width:0;white-space:nowrap;font-size:12px;overflow:hidden;text-overflow:ellipsis;display:block}
+}
+@container reader (max-width:499px){
+ .reader .ph1 [data-i=side]{display:none}
+ .ink.reader .pdfNav button{min-width:34px}
+}
+@container reader (max-width:359px){
+ .ink.reader .pdfNav button{min-width:31px}
+ .ink.reader .pdfNav [data-i=jump]{font-size:11px}
+ .ink.reader .pdfNav{max-width:calc(100% - 132px)}
+}
+@media print{.readProgress,.pdfActions{display:none!important}}
+.ink.reader .it1[role=toolbar]>[data-i=extra]{display:none}
+.ink.reader .it1[role=toolbar] .opt{flex:1;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain}
+@container reader (max-width:1040px){
+ .ink.reader .it1[role=toolbar]{flex-wrap:wrap}
+ .ink.reader .it1[role=toolbar]>i{display:none}
+ .ink.reader .it1[role=toolbar] .opt{flex:1 0 100%;padding:5px 4px}
+}
+@container reader (max-width:539px){
+ .ink.reader .it1[role=toolbar]{justify-content:space-evenly;padding-inline:4px}
+ .ink.reader .it1[role=toolbar]>[data-i=extra]{display:flex}
+ .ink.reader .it1[role=toolbar]>:is([data-t=sh],[data-t=ts],[data-t=fo],[data-i=img],[data-i=sign]){display:none}
+}
+@container reader (max-width:359px){
+ .ink.reader .it1[role=toolbar]>button{width:38px}
+ .ink.reader .it1[role=toolbar]>[data-t=ha]{padding-inline:6px}
+}
+.snip .sheet{width:min(810px,100%);max-width:100%}
+.snip .sb{background:var(--soft);text-align:center}
+.snip .snipStage{position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:crosshair;width:min(100%,calc(var(--ratio) * 57dvh));margin:12px auto 10px;box-shadow:0 2px 9px #0002}
+.snipStage canvas{display:block;width:100%}
+.snipRect{position:absolute;cursor:move;border:2px solid #2683ec;box-shadow:0 0 0 100vmax #0b132b77}
+.snipRect i{position:absolute;width:30px;height:30px;display:grid;place-items:center}
+.snipRect i:after{content:"";background:white;width:11px;height:11px;border:2px solid #2683ec;border-radius:50%}
+.snipRect [data-corner^=t]{top:-14px}
+.snipRect [data-corner^=b]{bottom:-14px}
+.snipRect [data-corner$=l]{left:-14px}
+.snipRect [data-corner$=r]{right:-14px}
+.snipRect :is([data-corner=tl],[data-corner=br]){cursor:nwse-resize}
+.snipRect :is([data-corner=bl],[data-corner=tr]){cursor:nesw-resize}
+.snipDim{display:flex;align-items:center;justify-content:space-between;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.snip footer .btn{padding-inline:12px}

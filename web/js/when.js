@@ -50,16 +50,16 @@ export const doy=d=>diff(d.slice(0,4)+'-01-01',d)+1;
 let ik='',idx={};
 export const calOf=r=>db[r.cal]||{};
 export const evColor=r=>r.color||calOf(r).color||'#1e56d6';
-export function days(from,to){
-  const key=[from,to,version,conf('holidays',true),conf('dersCal',true),conf('dersHol',true),conf('ders',null),today()].join();if(key===ik)return idx;
+export function days(from,to,includeHidden=false){
+  const key=[from,to,includeHidden,version,conf('holidays',true),conf('dersCal',true),conf('dersHol',true),conf('ders',null),today()].join();if(key===ik)return idx;
   const o={},p=(d,x)=>{if(d>=from&&d<=to)(o[d]||=[]).push(x)};
-  for(const r of all('event')){if(calOf(r).hidden)continue;const len=Math.max(0,diff(r.date,r.end||r.date));
+  for(const r of all('event')){if(!includeHidden&&calOf(r).hidden)continue;const len=Math.max(0,diff(r.date,r.end||r.date));
     for(const s of occ(r.date,r.rep,addD(from,-len),to,r.ex))for(let i=0;i<=len;i++)p(addD(s,i),{k:'event',r,s,i,len,t:r.allDay?'':i?'':r.start})}
-  for(const r of all('ext'))if(!r.hidden)for(const e of r.items||[]){const len=Math.max(0,Math.min(400,diff(e.d,e.e||e.d)));for(let i=0;i<=len;i++)p(addD(e.d,i),{k:'ext',r:{id:r.id,title:e.t,date:e.d,end:e.e,start:e.s,stop:e.f,allDay:!e.s,color:e.c,loc:e.l,desc:e.n,src:e.k},s:e.d,i,len,t:i?'':e.s||''})}
+  for(const r of all('ext'))if(includeHidden||!r.hidden)for(const e of r.items||[]){const len=Math.max(0,Math.min(400,diff(e.d,e.e||e.d)));for(let i=0;i<=len;i++)p(addD(e.d,i),{k:'ext',r:{id:r.id,title:e.t,date:e.d,end:e.e,start:e.s,stop:e.f,allDay:!e.s,color:e.c,loc:e.l,desc:e.n,src:e.k},s:e.d,i,len,t:i?'':e.s||''})}
   for(const r of all('task')){if(!r.date)continue;if(r.done)p(r.date,{k:'task',r,s:r.date,done:1,t:r.time||''});
     else for(const s of occ(r.date,r.rep,from,to))p(s,{k:'task',r,s,t:r.time||'',later:s!==r.date})}
   for(const r of all('pay'))for(const s of occ(r.date,r.rep,from,to,r.ex))if(!r.stop||s<r.stop)p(s,{k:'pay',r,s,t:'',done:!!r.paid?.[s]});
-  if(conf('dersCal',true)&&all('lesson').length)for(let d=from;d<=to;d=addD(d,1))for(const x of lessonsOn(d))p(d,x);
+  if((includeHidden||conf('dersCal',true))&&all('lesson').length)for(let d=from;d<=to;d=addD(d,1))for(const x of lessonsOn(d))p(d,x);
   for(const r of all('exam'))p(r.date,{k:'exam',r:{...r,color:r.color||'#c91f2b',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||''});
   for(const r of all('study'))p(r.date,{k:'study',r:{...r,color:r.color||'#6741d9',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||'',done:r.done?1:0});
   for(const r of all('doc'))p(r.date,{k:'doc',r:{...r,color:'#c76a00',allDay:true,start:''},s:r.date,t:''});

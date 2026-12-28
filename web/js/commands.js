@@ -7,7 +7,9 @@ const actions=[
  ['etkinlik','calendar','Yeni etkinlik',text=>A._quick({kind:'event',text})],
  ['ödeme','credit-card','Yeni ödeme',title=>payForm({title,kind:'bill'})],
  ['görev','bell','Yeni hatırlatıcı',text=>A._quick({kind:'task',text})],
- ['alan','layout-grid','Çalışma alanları',()=>A.spaces()]
+ ['alan','layout-grid','Çalışma alanları',()=>A.spaces()],
+ ['boş','calendar-clock','Boş zaman bul',()=>A.freeTime()],
+ ['kart','copy','Tekrar kartları',()=>A.review()]
 ];
 export function commands(text){
  if($('.page'))return '';
@@ -16,7 +18,7 @@ export function commands(text){
   const title=query.startsWith(norm(key)+' ')?text.slice(text.indexOf(' ')+1).trim():'';
   return `<button data-command="${key}" data-title="${esc(title)}">${ic(icon)}<span>${label}${title?' · '+esc(title):''}</span><small>/${key}</small></button>`
  }).join('');
- return out?'<div class="commandList">'+out+'</div>':exact?'<p class="hint">/not, /etkinlik, /ödeme, /görev veya /alan yaz.</p>':''
+ return out?'<div class="commandList">'+out+'</div>':exact?'<p class="hint">/not, /etkinlik, /ödeme, /görev, /alan, /boş veya /kart yaz.</p>':''
 }
 export function bindCommands(el){
  const input=$('#gq',el);

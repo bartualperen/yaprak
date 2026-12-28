@@ -1,6 +1,6 @@
 // Each commit replaces only the current page reference. The imported file and ink stay intact.
-import {$,$$,esc,ic} from './util.js';
-import {A,ask,sheet,toast,openDialogs} from './ui.js';
+import {$,esc,ic} from './util.js';
+import {A,sheet,toast,openDialogs} from './ui.js';
 import {addFile,getBlob} from './store.js';
 import {readImage,pastedImages} from './clipboard.js';
 import {view} from './pdfx.js';
@@ -70,93 +70,71 @@ async function readPage(canvas){
 const button=(key,icon,label,caption='')=>`<button type="button" data-${key} title="${label}" aria-label="${label}">${ic(icon)}${caption}</button>`;
 const measure=document.createElement('canvas').getContext('2d');
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
-export function editPdfPage(editor,first,commit,exit,currentPage){
- const root=editor.el,sc=$('.is',root),pages=$('.iw',root);
+export async function ocrPage(page){
+ try{
+  const source=await view(page),canvas=document.createElement('canvas');
+  if(!source)throw Error();
+  await renderPreview(canvas,source.pg,source.v);
+  readPage(canvas)
+ }catch{toast('Sayfa okunamadı.')}
+}
+
+// No persistent edit mode. Resolve one tap, attach one selection and release its worker at exit.
+export function editPdfAt(editor,index,point,commit,exit){
+ const page=editor.pages[index],root=editor.el,sc=$('.is',root),frame=$('.iw',root).children[index];
  const events=new AbortController(),{signal}=events;
- const bar=document.createElement('div');
- bar.className='pdfBar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','PDF düzenle');
- bar.innerHTML=`<div class="pdfFields"></div><span class="pdfStatus" role="status"></span>
-  <div class="pdfActions">${button('ocr','scan-line','Metni tara (OCR)')}${button('base','rotate-ccw','Özgün sayfaya dön')}
-  ${button('drop','trash-2','Nesneyi sil')}${button('cancel','x','Seçimi iptal et')}${button('submit','check','Değişikliği kaydet')}
-  <button data-done>Bitti</button></div>`;
- sc.before(bar);root.classList.add('editingPdf');
- const actions=$('.pdfActions',bar),header=$('.ph1',root);
- const q=s=>$(s,bar)||$(s,actions),fields=q('.pdfFields'),status=q('.pdfStatus');
- let scrollTimer,pendingPoint;
- let page,index,frame,marks,worker,src,original,list=[],revision=0,busy=false,selection,drag,raf,loaded=false;
+ const bar=document.createElement('div'),actions=document.createElement('div');
+ bar.className='pdfBar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Seçili öğe');
+ bar.innerHTML='<div class="pdfFields"></div>';
+ actions.className='pdfActions';
+ actions.innerHTML=button('drop','trash-2','Nesneyi sil')+button('cancel','x','Değişikliği iptal et')+button('submit','check','Değişikliği kaydet');
+ const q=s=>$(s,bar)||$(s,actions),fields=q('.pdfFields');
+ let worker,src,marks,original,busy=false,selection,drag,raf;
  const observe=new ResizeObserver(()=>{if(selection)positionSelection()});
- function controls(){
-  const active=!!selection,host=active?header:bar;
-  if(actions.parentNode!==host)host.append(actions);
-  root.classList.toggle('pdfActive',active);
-  for(const k of ['drop','cancel','submit'])q('[data-'+k+']').hidden=!active;
-  q('[data-base]').hidden=active||!page?.pdfBase;
-  q('[data-ocr]').hidden=active||!src;
-  q('[data-done]').hidden=active;
-  fields.hidden=!active;status.hidden=active;
-  status.textContent=loaded?(list.length?'Metin veya görsel seç':'Düzenlenebilir nesne yok'):'Sayfa açılıyor…'
- }
+ const loading=setTimeout(()=>{if(!signal.aborted&&!selection)root.classList.add('pdfLoading')},180);
+ function valid(){return !signal.aborted&&editor.pages[index]===page&&frame.isConnected}
  function lock(flag){
   busy=flag;bar.inert=flag;actions.inert=flag;bar.setAttribute('aria-busy',String(flag));
-  root.classList.toggle('pdfBusy',flag);
+  if(!signal.aborted)root.classList.toggle('pdfBusy',flag);
   if(marks)marks.inert=flag
  }
- function clear(){
-  cancelAnimationFrame(raf);drag=null;
-  if(selection){
-   if(selection.url)URL.revokeObjectURL(selection.url);
-   selection.mark.classList.remove('chosen','moved');selection.box.remove();selection=null
-  }
-  fields.replaceChildren();controls()
- }
- function release(){
-  revision++;worker?.close();worker=null;observe.disconnect();clear();marks?.remove();marks=null;list=[];src=null;loaded=false
- }
  function close(){
-  events.abort();clearTimeout(scrollTimer);release();bar.remove();root.classList.remove('editingPdf','pdfBusy','pdfActive')
+  events.abort();clearTimeout(loading);cancelAnimationFrame(raf);
+  worker?.close();observe.disconnect();
+  if(selection?.url)URL.revokeObjectURL(selection.url);
+  marks?.remove();bar.remove();actions.remove();
+  root.classList.remove('editingPdf','pdfActive','pdfBusy','pdfLoading','pdfFloat')
  }
- function valid(){return !signal.aborted&&editor.pages[index]===page&&frame.isConnected}
- function hitAt(x,y){
-  let image=-1;
+ // Prefer a text run over a picture underneath. Give small glyphs a few pixels of hit slop.
+ function hitAt(list){
+  const [x,y]=point,slop=4*1000/Math.max(1,frame.clientWidth);
+  let image=null,text=null,distance=Infinity;
   for(let j=list.length-1;j>=0;j--){
-   const {rect:r,type}=list[j];
-   if(x<r.x||x>r.x+r.w||y<r.y||y>r.y+r.h)continue;
-   if(type==='text')return j;
-   if(image===-1)image=j
+   const o=list[j],r=o.rect=position(o,src.v);
+   const d=Math.hypot(Math.max(r.x-x,0,x-r.x-r.w),Math.max(r.y-y,0,y-r.y-r.h));
+   if(o.type==='text'&&d<=slop&&d<distance){
+    if(!d)return o;
+    text=o;distance=d
+   }else if(!image&&o.type==='image'&&!d)image=o
   }
-  return image
+  return text||image
  }
- function draw(){
-  marks=document.createElement('div');marks.className='pdfMarks';
-  marks.innerHTML=list.map((o,j)=>{
-   const r=o.rect=position(o,src.v);
-   const label=o.type==='text'?esc(o.value.slice(0,72)):'Görsel '+(j+1);
-   return `<button class="pdfTarget ${o.type}" data-hit="${j}" aria-label="${label}" style="left:${r.x/10}%;top:${100*r.y/src.v.height}%;width:${r.w/10}%;height:${100*r.h/src.v.height}%"></button>`
-  }).join('');
-  frame.append(marks);observe.observe(frame);loaded=true;controls()
- }
- async function load(i,point){
-  release();const token=revision;
-  pendingPoint=point;index=i;page=editor.pages[i];frame=pages.children[i];controls();
-  if(!page?.pdf){status.textContent='Bir PDF sayfası seç';return}
+ async function start(){
   try{
    const [source,blob]=await Promise.all([view(page),getBlob(page.pdf.file)]);
-   if(token!==revision||!valid())return;
+   if(!valid())return;
    if(!source||!blob)throw Error('PDF sayfasına erişilemiyor.');
-   src=source;controls();
-   worker=workerFor(blob,page.pdf.n);
-   const [objects,text]=await Promise.all([worker.list(),page.pdfBase?page.pdfBaseText:
-    src.pg.getTextContent().then(t=>t.items.map(x=>x.str).join(' ').slice(0,60000)).catch(()=>'')]);
-   if(token!==revision||!valid())return;
-   list=objects;original=text||'';draw();
-   if(pendingPoint){
-    const [x,y]=pendingPoint;pendingPoint=null;
-    const hit=hitAt(x,y);
-    if(hit>=0)select(hit)
-   }
+   src=source;worker=workerFor(blob,page.pdf.n);
+   const objects=await worker.list();
+   if(!valid())return;
+   const obj=hitAt(objects);
+   if(!obj){exit();return}
+   original=page.pdfBase?Promise.resolve(page.pdfBaseText||''):
+    src.pg.getTextContent().then(t=>t.items.map(x=>x.str).join(' ').slice(0,60000)).catch(()=>'');
+   select(obj)
   }catch(e){
-   if(token!==revision)return;
-   worker?.close();status.textContent=e.message||'PDF açılamadı.'
+   if(signal.aborted)return;
+   toast(e.message||'Bu öğe açılamadı.');exit()
   }
  }
  function textChange(){
@@ -187,11 +165,17 @@ export function editPdfPage(editor,first,commit,exit,currentPage){
   selection.mark.classList.add('moved');selection.snapshot?.remove();selection.file=file;selection.url=URL.createObjectURL(file);
   selection.box.style.backgroundImage='url("'+selection.url+'")';selection.dirty=true
  }
- function select(j){
-  if(!valid()||!list[j])return;
-  clear();
-  const o=list[j],text=o.type==='text',mark=marks.children[j],box=document.createElement(text?'input':'div');
-  selection={o,mark,box,dx:0,dy:0,ratio:1};mark.classList.add('chosen');
+ function select(o){
+  const text=o.type==='text',r=o.rect,mark=document.createElement('i'),box=document.createElement(text?'input':'div');
+  clearTimeout(loading);root.classList.remove('pdfLoading');
+  root.classList.toggle('pdfFloat',$('.it1',root).hidden);
+  root.classList.add('editingPdf','pdfActive');
+  sc.before(bar);$('.ph1',root).append(actions);
+  marks=document.createElement('div');marks.className='pdfMarks';
+  mark.className='pdfTarget chosen '+o.type;
+  Object.assign(mark.style,{left:r.x/10+'%',top:100*r.y/src.v.height+'%',width:r.w/10+'%',height:100*r.h/src.v.height+'%'});
+  marks.append(mark);frame.append(marks);observe.observe(frame);
+  selection={o,mark,box,dx:0,dy:0,ratio:1};
   box.className='pdfSelection '+o.type;
   marks.append(box);
   if(text){
@@ -214,7 +198,7 @@ export function editPdfPage(editor,first,commit,exit,currentPage){
    box.onpointerdown=beginDrag;box.onpointermove=move;
    box.onpointerup=box.onpointercancel=()=>{drag=null}
   }
-  controls();positionSelection();box.focus({preventScroll:true});
+  positionSelection();box.focus({preventScroll:true});
   if(text){box.select();document.fonts.load(measure.font).then(()=>{if(selection?.box===box)positionSelection()}).catch(()=>{})}
  }
  fields.oninput=e=>{
@@ -265,7 +249,7 @@ export function editPdfPage(editor,first,commit,exit,currentPage){
  }
  async function apply(remove=false){
   if(busy||!valid())return false;
-  if(!selection||(!remove&&!selection.dirty)){clear();return true}
+  if(!selection||(!remove&&!selection.dirty)){exit();return true}
   const s=selection,change={...s.o,remove};
   if(!remove&&s.o.type==='text'){
    Object.assign(change,textChange());
@@ -291,8 +275,8 @@ export function editPdfPage(editor,first,commit,exit,currentPage){
    if(!valid())return false;
    const file=await addFile(result,'Sayfa-'+(index+1)+'.pdf');
    if(!valid())return false;
-   const ok=await commit(index,page,{...page,pdf:{file,n:1},pdfSearch:text,pdfBaseText:original,pdfBase:page.pdfBase||page.pdf});
-   if(!signal.aborted)await load(index);
+   const ok=await commit(index,page,{...page,pdf:{file,n:1},pdfSearch:text,pdfBaseText:await original,pdfBase:page.pdfBase||page.pdf});
+   if(!signal.aborted)exit();
    return ok
   }catch(e){
    if(!signal.aborted){
@@ -302,63 +286,21 @@ export function editPdfPage(editor,first,commit,exit,currentPage){
     try{
      const blob=await getBlob(page.pdf.file);if(!valid())return false;
      worker=workerFor(blob,page.pdf.n);await worker.list()
-    }catch{if(valid())await load(index)}
+    }catch{if(valid())exit()}
    }
    return false
   }finally{lock(false)}
  }
- function finish(){
-  if(!busy&&!signal.aborted)exit()
- }
- function back(){
-  if(busy)return;
-  if(selection)clear();else exit()
- }
- q('[data-done]').onclick=finish;q('[data-cancel]').onclick=clear;
- q('[data-submit]').onclick=()=>apply();q('[data-drop]').title='Sil · Gizli bilgileri kalıcı olarak karartmaz';
+ function back(){if(!busy)exit()}
+ q('[data-cancel]').onclick=back;
+ q('[data-submit]').onclick=()=>apply();
+ q('[data-drop]').title='Sil · Gizli bilgileri kalıcı olarak karartmaz';
  q('[data-drop]').onclick=()=>apply(true);
- q('[data-base]').onclick=async()=>{
-  if(!page.pdfBase||busy||!await ask('Özgün sayfa','Bu sayfadaki PDF düzenlemeleri geri alınır. Kalem ve ek notların korunur.','Geri dön')||!valid())return;
-  lock(true);
-  try{
-   await commit(index,page,{...page,pdf:page.pdfBase,pdfBase:null,pdfBaseText:null,pdfSearch:null});
-   if(!signal.aborted)await load(index)
-  }finally{lock(false)}
- };
- q('[data-ocr]').onclick=async()=>{
-  if(!src||busy)return;
-  lock(true);
-  try{
-   const c=document.createElement('canvas');await renderPreview(c,src.pg,src.v);
-   if(valid()){exit();readPage(c)}
-  }catch{toast('Sayfa okunamadı.')}finally{lock(false)}
- };
- // Switch only after scrolling stops. Do not displace a pending selection.
- sc.addEventListener('scroll',()=>{
-  clearTimeout(scrollTimer);
-  scrollTimer=setTimeout(()=>{
-   if(signal.aborted||selection||busy||editor.g||!valid())return;
-   const a=frame.getBoundingClientRect(),b=sc.getBoundingClientRect();
-   if(a.bottom<=b.top+10||a.top>=b.bottom-10)load(currentPage())
-  },220)
- },{signal,passive:true});
- sc.addEventListener('click',async e=>{
-  const pg=e.target.closest('.ip');
-  if(!pg||busy||e.target.closest('.pdfSelection'))return;
-  const i=Number(pg.dataset.p),target=e.target.closest('[data-hit]');
-  if(i===index&&!selection?.dirty&&target)return select(+target.dataset.hit);
-  if(i===index&&selection&&!target){await apply();return}
-  const rect=pg.getBoundingClientRect();
-  const point=[(e.clientX-rect.left)*1000/rect.width,(e.clientY-rect.top)*1000/rect.width];
-  if(!loaded&&i===index){pendingPoint=point;return}
-  if(selection&&!await apply())return;
-  if(signal.aborted)return;
-  if(i!==index)return load(i,point);
-  if(target&&loaded){
-   const j=hitAt(...point);
-   if(j>=0)select(j)
-  }
+ sc.addEventListener('click',e=>{
+  if(!selection||busy||e.target.closest('.pdfSelection'))return;
+  if(e.target.closest('.ip,.iw'))apply()
  },{signal});
+ sc.addEventListener('scroll',()=>{if(!selection&&!signal.aborted)exit()},{signal,passive:true});
  // Keep the text caret above the on-screen keyboard when the viewport shrinks.
  const viewport=new ResizeObserver(()=>{
   if(selection?.o.type!=='text'||document.activeElement!==selection.box)return;
@@ -387,6 +329,6 @@ export function editPdfPage(editor,first,commit,exit,currentPage){
   if(busy||selection?.o.type!=='image')return;
   const [file]=pastedImages(e.clipboardData);if(file){e.preventDefault();replace(file)}
  },{signal});
- load(first);
- return {close,back,get busy(){return busy},get selected(){return !!selection},reload(){load(Math.min(index,editor.pages.length-1))}}
+ start();
+ return {close,back,get busy(){return busy},get selected(){return !!selection}}
 }

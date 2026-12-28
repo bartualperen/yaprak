@@ -22,8 +22,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await ui.A.note({dataset:{id:n.id}});
   ctx.fillStyle='#164bdf';ctx.fillRect(0,0,120,80);return c.toDataURL().split(',')[1]
  });
- const wait=()=>p.waitForSelector('.pdfMarks',{state:'attached'});
- const choose=async type=>{await wait();await p.locator('.pdfTarget.'+type).first().click()};
+ const wait=()=>p.waitForSelector('.pdfSelection',{state:'detached'});
+ const choose=async type=>{
+  const r=await p.locator('.ip').first().boundingBox();
+  const [x,y]=type==='text'?[65,535]:[144,350];
+  await p.mouse.click(r.x+r.width*x/450,r.y+r.height*(1-y/600));
+  await p.waitForSelector('.pdfSelection.'+type)
+ };
  const save=async()=>{
   await p.click('.pdfActions [data-submit]');
   await p.waitForSelector('.pdfSelection',{state:'detached'});await wait()
@@ -31,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const shot=async name=>{if(process.env.SHOTS)await p.screenshot({path:'/workspace/scratch/p28'+width+name+'.png'})};
  await p.waitForSelector('.ip');await p.waitForFunction(()=>document.querySelector('.ip .c0')?.width>10);
  await shot('read');
- await p.click('[data-i=objects]');await wait();
+ assert.equal(await p.locator('[data-i=objects],.pdfBar,.pdfMarks').count(),0);
  const pageTop=()=>p.locator('.is').first().evaluate(el=>el.getBoundingClientRect().top);
  const top=await pageTop();
  await choose('text');assert.equal(await pageTop(),top);
@@ -41,7 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.fill('[name=value]','Türev ve eğim');await p.selectOption('[name=font]','serifb');
  await p.fill('[name=color]','#165589');
  await shot('text');
- await p.press('.pdfSelection','Enter');await p.waitForSelector('.pdfSelection',{state:'detached'});await wait();
+ await p.press('.pdfSelection','Enter');await wait();
  assert.match(await text(),/Türev ve eğim/);assert.doesNotMatch(await text(),/Calculus I/);
  const index=()=>p.evaluate(async()=>(await import('./js/notes.js')).text(st.get(n.id)));
  const indexed=await index();
@@ -88,13 +93,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   return texts
  });
  assert.equal(result.length,2);assert.match(result[0],/Türev ve eğim/);assert.match(result[0],/Limits/);assert.doesNotMatch(result[0],/Calculus/);assert.match(result[1],/Chapter 2/);
- await choose('image');await p.click('[data-drop]');await p.waitForSelector('.pdfSelection',{state:'detached'});await wait();
+ await choose('image');await p.click('[data-drop]');await wait();
  assert.equal(await p.locator('.pdfTarget.image').count(),0);
- await p.click('[data-base]');await p.click('.ov.small [data-ok]');await p.waitForSelector('.pdfTarget.image');
+ await p.waitForFunction(()=>document.querySelector('.ip .c0').width>20);
+ const remaining=await p.evaluate(async()=>{
+  const pg=await (await docs.pdfDoc(pages()[0].pdf.file)).getPage(1);
+  const js=await import('./lib/pdf.min.mjs');
+  return (await pg.getOperatorList()).fnArray.filter(code=>code===js.OPS.paintImageXObject).length
+ });
+ assert.equal(remaining,0);
+ await p.click('.ip[data-p="0"] [data-pm]');await p.getByRole('menuitem',{name:'Özgün sayfaya dön'}).click();
+ await p.click('.ov.small [data-ok]');await p.waitForFunction(()=>pages()[0].pdf.file===base);
  assert.equal(await p.evaluate(()=>pages()[0].pdf.file===base),true);assert.match(await text(),/Calculus I/);
  assert.match(await index(),/Calculus I/);assert.doesNotMatch(await index(),/Türev ve eğim/);
  await choose('text');await p.fill('.pdfSelection','unsaved');await p.press('.pdfSelection','Escape');
- assert.match(await text(),/Calculus I/);await p.click('.pdfBar [data-done]');
+ assert.match(await text(),/Calculus I/);
  await p.waitForSelector('.pdfBar',{state:'detached'});
  await p.click('[data-i=star]');await p.click('[data-i=jump]');await p.fill('.ov input','2');await p.click('[data-jump]');
  await p.waitForFunction(()=>document.querySelector('[data-i=jump]').textContent==='2 / 2');

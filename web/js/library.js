@@ -1,7 +1,7 @@
 import {visible} from './spaces.js';
 import {$,$$,ic,esc,color,plain} from './util.js';
 import {all,conf,setConf,get,fileUrl} from './store.js';
-import {A,render} from './ui.js';
+import {A,render,menu} from './ui.js';
 import {thumb} from './ink.js';
 
 export function library(root,f,list){
@@ -9,6 +9,7 @@ export function library(root,f,list){
  wrap.classList.add('library');
  wrap.classList.toggle('folded',conf('foldLibrary',false));
  $('.hb1',main).insertAdjacentHTML('afterbegin',`<button class="ib foldLibrary" data-a="foldLibrary" aria-label="Klasör paneli" aria-expanded="${!conf('foldLibrary',false)}">${ic('columns-2')}</button>`);
+ if(f==='all'||f==='doc')readingShelf(main,list);
  if(f!=='all')return;
  const groups=new Map(visible('folder').map(r=>[r.id,{r,count:0}]));
  for(const n of list){
@@ -51,3 +52,37 @@ export function library(root,f,list){
  $$('[data-cover],[data-cover-img]',shelf).forEach(el=>observer.observe(el))
 }
 A.foldLibrary=()=>{setConf('foldLibrary',!conf('foldLibrary',false));render()};
+
+
+// Keep reading history device-local. Recheck the current library and locks on every render.
+function readingShelf(main,list){
+ const allowed=new Set(list.map(n=>n.id));
+ const recent=conf('readRecent',[]).map(id=>get(id)).filter(n=>
+  n&&allowed.has(n.id)&&!n.lock&&!n.in&&n.pages?.some(p=>p.pdf));
+ if(!recent.length)return;
+ const shelf=document.createElement('section');
+ shelf.className='recentReading';
+ shelf.setAttribute('aria-label','Son okunan belgeler');
+ $('.ng',main).before(shelf);
+ function show(){
+  const n=recent[0],count=n.pages.length;
+  const page=Math.min(count,Math.max(1,Number(conf('readPage:'+n.id))||1));
+  const memo=n.pages[page-1]?.memo;
+  shelf.innerHTML=`<button data-a="note" data-id="${esc(n.id)}" data-page="${page}">
+    <i>${ic('file-text')}</i>
+    <span><small>Kaldığın yerden devam et</small>
+     <b>${esc(n.title||'PDF belgesi')}</b>
+     <span class="readingLine"><progress value="${page}" max="${count}" aria-label="Okuma konumu"></progress>${page} / ${count}${memo?ic('notebook-pen'):''}</span>
+    </span>
+   </button><button class="ib" aria-haspopup="menu" aria-label="Son okunanlar">${ic('ellipsis-vertical','across')}</button>`;
+  $('.ib',shelf).onclick=b=>menu(b.currentTarget,[
+   ...recent.map(doc=>({icon:'file-text',t:doc.title||'PDF belgesi',f:()=>A.note({dataset:{id:doc.id}})})),
+   '-',
+   {icon:'x',t:'Geçmişten kaldır',f(){
+    setConf('readRecent',conf('readRecent',[]).filter(id=>id!==n.id));render()
+   }},
+   {icon:'history',t:'Okuma geçmişini temizle',f(){setConf('readRecent',[]);render()}}
+  ])
+ }
+ show()
+}

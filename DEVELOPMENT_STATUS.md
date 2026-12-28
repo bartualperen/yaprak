@@ -1,3 +1,14 @@
+# Yaprak 2.0.0 · Derleme 29 · Deneme paketi
+
+Çalışma dalı `feature/2.0`. Android sürüm kodu 29, Windows dosya sürümü 2.0.0.29. Yerel eşitleme protokolü değişmedi.
+
+- `tests/calendar-appearance.cjs` dört temada 320–1366 piksel arasında sekiz ölçüyü, altı haftalık ayı, gün işaretlerini ve yeniden açılışta yazı boyutunu denetler. `tests/availability.cjs` gizli takvimler, geceye taşan etkinlikler, üst üste gelen saatler, ders, sınav, doz, görev, etkinlik ve çalışma oluşturmayı sınar.
+- `tests/focus-clock.cjs` hazır süreleri, duraklatmayı, süre eklemeyi, yeniden yüklemeyi, tekil oturum kaydını ve bugünün ilk planını denetler. `tests/navigation-2.cjs` klasör seçimi, etiketler, komutlar ve kilitli belgelerin okuma geçmişinde gizlenmesini sınar.
+- `tests/pdfedit.cjs` ve `tests/pdf-reader.cjs` doğrudan nesne seçimi, yazı, görsel, özgün sayfa, araçları gizleme, çift dokunma, sığdırma ve yeniden açmayı denetler. `tests/pdf-study.cjs` sayfa notu, kart, arama, PDF eki ve kaynak bağlantılı kesiti sınar.
+- `tests/pdf-batch.cjs` aynı anda altı adet 120 sayfalık dosya yükler. Dört belgeli önbellek, kullanımda olan dosyaları serbest bırakmaz. İçe aktarma dört sayfalık gruplar halinde ilerler. Arama için nota kaydedilen metin 60.000 karakterle sınırlıdır.
+- Yeni veriler sayfada `memo`, notta `pdfSource`, yerel ayarlarda `readRecent`, `readPage:…`, `calendarSize`, `calendarItems`, `slotMin` ve `slotPeriod` alanlarında tutulur. Kesit ve tekrar kartı bağlantıları sayfa numarası kullanır. Sonradan sayfalar yeniden sıralanırsa hedef değişebilir.
+- Tarayıcı testleri yerel HTTP sunucusunda Chromium ile çalıştırılır. Gerçek S Pen, Android klavyesi, Windows kurulum ve güncellemesi, cihazlar arası Wi-Fi bağlantısı ve yazıcı doğrulamaları ayrı cihaz testi gerektirir.
+
 # Yaprak 1.11.1 · Derleme 28 · Deneme paketi
 
 Çalışma dalı `feature/1.11.1`. PDFium işlemleri sayfa başına bir worker içinde çalışır. Düzenleme sırasında okuyucunun tuvali kullanılır. Tamamlanan değişiklik yalnızca o sayfayı yeniden çizer. Çizim kuyruğu görünür ve yakın sayfaları izler. Sayfa sayacı ile yakınlaştırma odağı sıralı sayfa konumlarında ikili arama kullanır.

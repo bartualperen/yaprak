@@ -80,7 +80,7 @@ function dailyRow(x){
     ${med&&s>today()&&!done?'<span class="dose">Planlı</span>':`<button class="btn sm ${done?'':'pri'}" ${action} data-id="${id}" aria-pressed="${done}" aria-label="${title} ${esc(t)} ${label}${done?', geri al':''}">${label}</button>`}</div>`
 }
 export function dayList(d,{head=true}={}){const L=dailyItems(d,days(d,d)[d]),health=dayHealth(d),exp=dayExp(d),notes=visible('note').filter(n=>n.date===d),h=hol(d),r=dayRec(d),hb=all('habit').filter(x=>!x.wd?.length||x.wd.includes(dow(d)));
-  return `<div class="dl" data-date="${d}">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div><button class="ib" data-a="dayrec" data-d="${d}" aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
+  return `<div class="dl" data-date="${d}">${head?`<div class="dh"><div><h3>${rel(d)}</h3><small>${fmt(d,'g')}</small></div>${d>=today()?`<button class="ib" data-a="freeTime" data-d="${d}" aria-label="Boş zaman bul" title="Boş zaman bul">${ic('calendar-clock')}</button>`:''}<button class="ib" data-a="dayrec" data-d="${d}"  aria-label="Günün notu ve çıkartması" title="Günün notu ve çıkartması">${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:ic('smile')}</button><button class="ib" data-a="newat" data-d="${d}" aria-label="Bu güne ekle">${ic('plus')}</button></div>`:''}
   ${h.map(x=>`<p class="hol ${x[1]===1?'r':''}">${esc(x[0])}${x[1]===.5?', yarım gün':''}</p>`).join('')}
   ${r?.text?`<button class="dn" data-a="dayrec" data-d="${d}">${esc(r.text)}</button>`:''}
   ${L.map(x=>dailyRow(x)+linkedRows(x.r)).join('')}${health}${exp}
@@ -89,20 +89,34 @@ export function dayList(d,{head=true}={}){const L=dailyItems(d,days(d,d)[d]),hea
   ${hb.length&&d<=today()?`<div class="hbs">${hb.map(x=>`<button class="hb ${x.log?.[d]?'on':''}" style="--c:${color(x.color)}" data-a="habit" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.log?.[d]}">${x.log?.[d]?ic('check'):''}${esc(x.title)}</button>`).join('')}</div>`:''}${diaBlock(d)}</div>`}
 // ---- ay
 function monthRange(c){const f=c.slice(0,8)+'01',s=wkStart(f,first());return [s,addD(s,41)]}
-export function monthGrid(c){const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7),wn=conf('weekNo',false);let rows=6;if(addD(s,35).slice(0,7)!==M)rows=5;if(addD(s,28).slice(0,7)!==M)rows=4;
-  let h=`<div class="mg ${wn?'wn':''}" style="--r:${rows}"><div class="wd">${wn?'<span></span>':''}${[0,1,2,3,4,5,6].map(i=>{const w=(first()+i)%7;return `<span class="${w===0?'r':w===6?'s':''}">${innerWidth<1160?GUNK[w]:GUN[w]}</span>`}).join('')}</div>`;
+// A narrow month uses a single row of dots. The day list always contains the full entries.
+function dayMarks(d,items,holidays){
+ const meds=medDue(d),dots=items.map(x=>[col(x),x.done]);
+ if(meds.length)dots.push(['#149987',meds.every(x=>x.v)]);
+ if(holidays.some(h=>h[1]>0))dots.push(['var(--red)',false]);
+ if(!dots.length)return '';
+ return `<span class="dayMarks" aria-hidden="true">${dots.slice(0,3).map(([c,done])=>`<i style="--marker:${c}" class="${done?'complete':''}"></i>`).join('')}${dots.length>3?'<b>+</b>':''}</span>`
+}
+function useDots(){
+ const mode=document.documentElement.dataset.calendarItems;
+ return mode==='dots'||mode!=='titles'&&small()
+}
+export function monthGrid(c){const dots=useDots();const [s,e]=monthRange(c),D=days(s,e),M=c.slice(0,7),wn=conf('weekNo',false);let rows=6;if(addD(s,35).slice(0,7)!==M)rows=5;if(addD(s,28).slice(0,7)!==M)rows=4;
+  let h=`<div class="mg ${dots?'withDots':''} ${wn?'wn':''}" style="--r:${rows}"><div class="wd">${wn?'<span></span>':''}${[0,1,2,3,4,5,6].map(i=>{const w=(first()+i)%7;return `<span class="${w===0?'r':w===6?'s':''}">${innerWidth<1160?GUNK[w]:GUN[w]}</span>`}).join('')}</div>`;
   for(let w=0;w<rows;w++){const ws=addD(s,w*7);
     // çok günlü öğeler için şerit hesabı
-    const lanes=[],place={};for(let i=0;i<7;i++){const d=addD(ws,i);for(const x of D[d]||[]){if(!x.len)continue;const key=x.r.id+x.s;if(place[key]!=null)continue;const n=Math.min(7-i,x.len-x.i+1);let l=0;while(lanes[l]&&lanes[l].slice(i,i+n).some(Boolean))l++;(lanes[l]||=Array(7).fill(0));for(let j=i;j<i+n;j++)lanes[l][j]={x,first:j===i,n,cont:x.i>0};place[key]=l}}
+    const lanes=[],place={};for(let i=0;!dots&&i<7;i++){const d=addD(ws,i);for(const x of D[d]||[]){if(!x.len)continue;const key=x.r.id+x.s;if(place[key]!=null)continue;const n=Math.min(7-i,x.len-x.i+1);let l=0;while(lanes[l]&&lanes[l].slice(i,i+n).some(Boolean))l++;(lanes[l]||=Array(7).fill(0));for(let j=i;j<i+n;j++)lanes[l][j]={x,first:j===i,n,cont:x.i>0};place[key]=l}}
     h+=`<div class="wk">${wn?`<span class="wnn">${weekNo(ws)}</span>`:''}`;
-    for(let i=0;i<7;i++){const d=addD(ws,i),L=(D[d]||[]).filter(x=>!x.len&&x.k!=='lesson'),hd=hol(d),r=dayRec(d),out=d.slice(0,7)!==M;const it=[];
+    for(let i=0;i<7;i++){const d=addD(ws,i),L=(D[d]||[]).filter(x=>!x.len),hd=hol(d),r=dayRec(d),out=d.slice(0,7)!==M;const it=[];
+      if(!dots){
       let ml=0;lanes.forEach((l,j)=>{if(l[i])ml=j+1});
       for(let j=0;j<ml;j++){const q=lanes[j][i];it.push(!q?'<span class="pl gap"></span>':q.first?`<button class="pl span ${q.cont?'cont':''}" ${itemAttr(q.x)} draggable="${q.x.k==='event'}" style="--c:${col(q.x)};--n:${q.n}">${stick(q.x)}${esc(q.x.r.title)}</button>`:'<span class="pl gap"></span>')}
       hd.filter(x=>x[1]>0).forEach(x=>it.push(`<span class="pl hd ${x[1]===1?'r':''}">${esc(x[0])}</span>`));
       L.forEach(x=>it.push(x.k==='pay'?`<button class="pl pay ${x.done?'done':''}" ${itemAttr(x)}>${logo(x.r.logo,x.r.title,x.r.color)}<span>${esc(x.r.title)}</span><i>${money(payAmt(x.r,x.s),x.r.cur)}</i></button>`:
         x.k==='task'?`<button class="pl tk ${x.done?'done':''}" ${itemAttr(x)} draggable="true" style="--c:${col(x)}"><i class="rd"></i><span>${esc(x.r.title)}</span></button>`:
         `<button class="pl ${x.r.allDay?'full':'tm'}" ${itemAttr(x)} draggable="${x.k==='event'}" style="--c:${col(x)}">${stick(x)}${x.t&&!small()?`<i>${x.t}</i>`:''}<span>${esc(x.r.title)}</span></button>`));
-      h+=`<div class="dc ${out?'out':''} ${d===today()?'td':''} ${d===S.sel?'sel':''} ${isRed(d)?'r':dow(d)===6?'s':''}" data-d="${d}" data-a="day" tabindex="${d===S.sel?0:-1}" role="button" aria-label="${fmt(d,'g')}${L.length?`, ${L.length} kayıt`:''}"><div class="dt"><span class="nn">${pd(d).getDate()}</span>${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:''}${r?.text?'<i class="dot"></i>':''}${diaDay(d).length?'<i class="dot dia" title="Günlük"></i>':''}</div><div class="its">${it.join('')}</div></div>`}
+      }
+      h+=`<div class="dc ${out?'out':''} ${d===today()?'td':''} ${d===S.sel?'sel':''} ${isRed(d)?'r':dow(d)===6?'s':''}" data-d="${d}" data-a="day" tabindex="${d===S.sel?0:-1}" role="button" aria-label="${fmt(d,'g')}${L.length?`, ${L.length} kayıt`:''}"><div class="dt"><span class="nn">${pd(d).getDate()}</span>${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:''}${r?.text?'<i class="dot"></i>':''}${diaDay(d).length?'<i class="dot dia" title="Günlük"></i>':''}</div>${dots?dayMarks(d,D[d]||[],hd):`<div class="its">${it.join('')}</div>`}</div>`}
     h+='</div>'}
   return h+'</div>'}
 // taşanları "+3" olarak göster
@@ -111,17 +125,27 @@ const fs=new WeakMap(),dimOf=e=>e.offsetWidth+'x'+e.offsetHeight;
 const ro=new ResizeObserver(e=>{for(const {target:t} of e){if(!t.isConnected){ro.unobserve(t);continue}const d=dimOf(t);if(fs.get(t)===d)continue;fs.set(t,d);keepFit(t,d);fit0(t)}});
 // Aynı ekranda hücre ölçüleri değişmez: bir kez ölçülür, sonraki aylar ölçüm beklemeden sığdırılır. Tahmin tutmazsa gözlemci düzeltir
 let vh=innerHeight;addEventListener('resize',()=>vh=innerHeight);
-const fc=new Map(),fk=g=>{const h=document.documentElement.dataset;return[vw,vh,g.style.getPropertyValue('--r'),h.style,h.dens,h.size,h.rad,S.side].join()};
-function keepFit(g,d){const b=$$('.dc .its',g).find(x=>x.children.length);if(b&&b.clientHeight)fc.set(fk(g),{d,H:b.clientHeight,h:b.children[0].offsetHeight+2||20})}
+const fc=new Map(),fk=g=>{const h=document.documentElement.dataset;return[vw,vh,g.style.getPropertyValue('--r'),h.style,h.dens,h.size,h.rad,h.calendarSize,h.calendarItems,S.side].join()};
+function keepFit(g,d){const b=$$('.dc .its',g).find(x=>x.children.length);if(fc.size>64)fc.clear();if(b&&b.clientHeight)fc.set(fk(g),{d,H:b.clientHeight,h:b.children[0].offsetHeight+2||20})}
 export function fit(root){const g=$('.mg',root)||root;if(!g?.matches?.('.mg'))return fit0(root);const c=fc.get(fk(g));if(c){fs.set(g,c.d);fit0(root,c)}else{const d=dimOf(g);fs.set(g,d);keepFit(g,d);fit0(root)}ro.observe(g)}
 // önce hepsini ölç, sonra yaz: her gün için ayrı yerleşim hesabı yapılmaz
 function fit0(root,c){const L=$$('.dc .its',root),K=[];L.forEach(b=>{for(const e of [...b.children])if(e.className==='more')e.remove();else if(e.hidden)e.hidden=false});
   for(const b of L)if(b.children.length)K.push(c?[b,c.H,c.h]:[b,b.clientHeight,b.children[0].offsetHeight+2||20]);
-  for(const [b,H,h] of K){if(!H)continue;const k=[...b.children],max=Math.max(1,Math.floor((H+2)/h));if(k.length<=max)continue;const show=Math.max(0,max-1);let n=0;k.slice(show).forEach(e=>{e.hidden=true;if(!e.classList.contains('gap'))n++});if(n)b.insertAdjacentHTML('beforeend',`<span class="more">+${n}</span>`)}}
+  for(const [b,H,h] of K){
+    if(!H)continue;
+    const k=[...b.children],max=Math.max(1,Math.floor((H+2)/h));
+    if(k.length<=max)continue;
+    // The compact count only needs 10px. Keep the first title when both fit.
+    const compact=H>=max*h+10,show=compact?max:max-1;
+    let n=0;
+    k.slice(show).forEach(e=>{e.hidden=true;if(!e.classList.contains('gap'))n++});
+    if(n)b.insertAdjacentHTML('beforeend',`<span class="more"${compact?' data-compact':''}>+${n}</span>`)
+  }
+}
 // ---- hafta / gün
 const HH=52;
 function timeGrid(ds0){const D=days(ds0[0],ds0.at(-1));
-  const cols=ds0.map(d=>{const L=dailyItems(d,D[d]).filter(x=>x.t&&x.k!=='pay').map(x=>{const a=t2m(x.t);const b=x.k==='med'?a+40:x.r.stop&&!x.len?Math.max(a+20,t2m(x.r.stop)):x.len?1440:a+(x.k==='task'?30:60);return{x,a,b:Math.min(1440,b)}}).sort((p,q)=>p.a-q.a||q.b-p.b);
+  const cols=ds0.map(d=>{const L=dailyItems(d,D[d]).filter(x=>x.t&&x.k!=='pay').map(x=>{const a=t2m(x.t);const b=x.k==='med'?a+40:x.r.stop&&!x.len?Math.max(a+20,t2m(x.r.stop)):x.len?1440:a+(x.k==='task'?30:x.k==='study'?Number(x.r.min)||45:60);return{x,a,b:Math.min(1440,b)}}).sort((p,q)=>p.a-q.a||q.b-p.b);
     let grp=[],end=0;const done=g=>g.forEach(o=>o.n=Math.max(...g.map(q=>q.c))+1);
     for(const o of L){if(o.a>=end&&grp.length){done(grp);grp=[]}let c=0;while(grp.some(q=>q.c===c&&q.b>o.a))c++;o.c=c;grp.push(o);end=Math.max(grp.length>1?end:0,o.b)}done(grp);
     return `<div class="tc ${d===today()?'td':''}" data-d="${d}">${L.map(o=>`<button class="ev ${o.b-o.a<45?'sh':''} ${o.x.k==='task'?'tk':''} ${o.x.done?'done':''}" ${o.x.k==='med'?`data-a="editmed" data-id="${esc(o.x.r.id)}" aria-label="İlaç ${esc(o.x.t)} ${esc(o.x.r.title)}"`:itemAttr(o.x)} style="--c:${col(o.x)};top:${o.a/60*HH}px;height:${(o.b-o.a)/60*HH-2}px;left:${o.c/o.n*100}%;width:calc(${100/o.n}% - 3px)"><b>${stick(o.x)}${esc(o.x.r.title)}</b><small>${o.x.t}${o.x.k!=='med'&&o.x.r.stop?'–'+o.x.r.stop:''}</small></button>`).join('')}${d===today()?`<i class="now" style="top:${(new Date().getHours()*60+new Date().getMinutes())/60*HH}px"></i>`:''}</div>`});
@@ -138,7 +162,7 @@ const ttl=()=>esc(title())+ic('chevron-down');let shown;
 export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=S.calv,nd=shown&&shown!==S.sel?'nw':'';shown=S.sel;swp=null;
   root.innerHTML=`<div class="cal ${side?'side':''} v-${v}">${side?`<aside class="desk">${leafBox(S.sel)}<div class="dsk">${dayList(S.sel)}</div></aside>`:''}
   <div class="cm"><div class="cb">${sm?'':`<button class="ib" data-a="side" aria-pressed="${S.side}" title="Yaprağı göster / gizle" aria-label="Yaprağı göster veya gizle">${ic(S.side?'maximize-2':'panel-left')}</button>`}<h1><button data-a="jump">${ttl()}</button></h1><div class="nv"><button class="ib" data-a="step" data-n="-1" aria-label="Önceki">${ic('chevron-left')}</button><button class="btn sm" data-a="today">Bugün</button><button class="ib" data-a="step" data-n="1" aria-label="Sonraki">${ic('chevron-right')}</button></div>
-  ${sm||side&&innerWidth<1160||document.getElementById('app').classList.contains('withPanel')&&innerWidth<1480?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button>`}</div>
+  ${sm||side&&innerWidth<1250||document.getElementById('app').classList.contains('withPanel')&&innerWidth<1560?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button><button class="ib" data-a="calDisplay" title="Yazı boyutu ve görünüm" aria-label="Yazı boyutu ve görünüm">${ic('settings-2')}</button>`}</div>
   <div class="cv">${body()}</div>${sm&&v==='month'?`<div class="mday ${nd}">${dayList(S.sel)}</div>`:''}</div></div>`;
   $$('.pad',root).forEach(p=>wireLeaf(p,d=>{
     S.sel=S.cur=d;

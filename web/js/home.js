@@ -11,7 +11,8 @@ function recent(){
  const folder=get(conf('studyFolder')),last=folder&&get(conf('reading:'+folder.id));
  const valid=n=>n&&!n.lock&&!n.trash&&!n.in;
  const notes=visible('note').filter(valid).sort((a,b)=>b.updated-a.updated);
- return [...new Set([valid(last)&&within(last)?last:null,...notes])].filter(Boolean)
+ const read=conf('readRecent',[]).map(id=>get(id)).filter(n=>valid(n)&&n.type==='note'&&within(n));
+ return [...new Set([...read,valid(last)&&within(last)?last:null,...notes])].filter(Boolean)
 }
 function link(n){
  const page=n.pages?Math.min(n.pages.length,conf('readPage:'+n.id,1)):0;

@@ -23,6 +23,7 @@ export function text(n){
   let original=n.text||'';
   const additions=[];
   for(const p of n.pages||[]){
+    if(p.memo)additions.push(p.memo);
     if(p.pdfBase){
       if(p.pdfBaseText)original=original.replace(p.pdfBaseText,' ');
       additions.push(p.pdfSearch)
@@ -33,7 +34,7 @@ export function text(n){
 }
 const isDoc=n=>n.kind==='doc'||n.paper||n.pages?.some(p=>p.pdf);
 const searchText=new WeakMap();
-function indexedNote(n){
+export function indexedNote(n){
   let item=searchText.get(n);
   if(!item||item.rev!==n.rev||item.updated!==n.updated){
     item={rev:n.rev,updated:n.updated,value:norm([n.title,text(n),(n.tags||[]).join(' ')].join(' '))};
@@ -43,11 +44,13 @@ function indexedNote(n){
 }
 export function notesView(root){const f=S.nf||='all',so=conf('nsort','upd'),gr=conf('ngrid',true);
   const previous=$('.ng',root),restore=previous?.dataset.folder===f?previous.childElementCount:0;
-  const tags=[...new Set(visible('note').flatMap(n=>n.tags||[]))].sort();
-  let L=visible('note').filter(n=>!n.in).filter(n=>f==='all'||f==='fav'&&n.fav||f==='doc'&&isDoc(n)||f===n.folder||f==='#'+(n.tags||[]).find(t=>'#'+t===f));
+  const items=visible('note').filter(n=>!n.in),counts=new Map();
+  for(const n of items)if(n.folder)counts.set(n.folder,1+(counts.get(n.folder)||0));
+  const tags=[...new Set(items.flatMap(n=>n.tags||[]))].sort();
+  let L=items.filter(n=>f==='all'||f==='fav'&&n.fav||f==='doc'&&isDoc(n)||f===n.folder||f==='#'+(n.tags||[]).find(t=>'#'+t===f));
   L.sort((a,b)=>(b.pin||0)-(a.pin||0)||(so==='upd'?b.updated-a.updated:so==='new'?b.created-a.created:(a.title||'').localeCompare(b.title||'','tr')));
   const N=(k,i,t)=>`<button data-a="nf" data-f="${esc(k)}" class="${k===f?'on':''}">${ic(i)}<span>${esc(t)}</span></button>`;
-  root.innerHTML=`<div class="two"><aside class="nav2">${N('all','notebook-pen','Tüm notlar')}${N('fav','star','Favoriler')}${N('doc','file-text','Belgeler')}<button data-a="privateNotes">${ic("lock")}<span>Özel klasörler</span></button><h4>Klasörler</h4>${visible('folder').sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(x=>`<button data-a="nf" data-f="${x.id}" class="${x.id===f?'on':''}"><i class="dotc" style="background:${color(x.color)}"></i><span>${esc(x.name)}</span><b>${visible('note').filter(n=>n.folder===x.id).length||''}</b></button>`).join('')}<button data-a="newfolder">${ic('plus')}<span>Yeni klasör</span></button>${tags.length?`<h4>Etiketler</h4>${tags.map(t=>N('#'+t,'tag',t)).join('')}`:''}</aside>
+  root.innerHTML=`<div class="two"><aside class="nav2">${N('all','notebook-pen','Tüm notlar')}${N('fav','star','Favoriler')}${N('doc','file-text','Belgeler')}<button class="libraryPick ${['all','fav','doc'].includes(f)?'':'on'}" data-a="libraryPick" aria-label="Klasörler, etiketler ve özel notlar">${ic('folder')}<span>Klasörler</span></button><button data-a="privateNotes">${ic("lock")}<span>Özel klasörler</span></button><h4>Klasörler</h4>${visible('folder').sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(x=>`<button data-a="nf" data-f="${x.id}" class="${x.id===f?'on':''}"><i class="dotc" style="background:${color(x.color)}"></i><span>${esc(x.name)}</span><b>${counts.get(x.id)||''}</b></button>`).join('')}<button data-a="newfolder">${ic('plus')}<span>Yeni klasör</span></button>${tags.length?`<h4>Etiketler</h4>${tags.map(t=>N('#'+t,'tag',t)).join('')}`:''}</aside>
   <main class="col wide"><div class="hb1"><h1>${esc({all:'Notlar',fav:'Favoriler',doc:'Belgeler'}[f]||get(f)?.name||f)}</h1>${get(f)?`<button class="ib" data-a="foldermenu" data-id="${f}" aria-label="Klasör seçenekleri">${ic('ellipsis-vertical')}</button>`:''}<label class="srch">${ic('search')}<input id="nq" type="search" value="${esc(S.nq||'')}" placeholder="Notlarda ara" aria-label="Notlarda ara"></label>${conf('pair',null)?`<button class="ib" id="syncb" data-a="syncnow" aria-label="Şimdi eşitle">${ic('refresh-cw')}</button>`:''}<button class="ib" data-a="nsort" aria-label="Sıralama ve görünüm">${ic(gr?'layout-grid':'rows-3')}</button></div>
   <div class="mk note-actions"><button data-a="newnote">${ic('notebook-pen')}Yeni not</button><button data-a="scan">${ic("camera")}Tara</button><button data-a="importdoc">${ic('file-plus-2')}İçe aktar</button><button data-a="noteExtras">${ic('ellipsis-vertical')}Diğer</button></div>
   ${get(f)?.type==='folder'?`<button class="study-here btn" data-a="studyHere" data-id="${f}">${ic('timer')}Bu klasörle çalış</button>`:''}
@@ -62,7 +65,8 @@ export function notesView(root){const f=S.nf||='all',so=conf('nsort','upd'),gr=c
   function append(){
     observer.unobserve(more);
     const items=results.slice(shown,run===1&&!shown?Math.max(48,restore):shown+48),fragment=document.createElement('template');
-    fragment.innerHTML=items.map(card).join('');
+    const query=norm(input.value);
+    fragment.innerHTML=items.map(n=>card(n,query)).join('');
     const canvases=$$('[data-th]',fragment.content),images=$$('[data-im]',fragment.content);
     grid.append(fragment.content);shown+=items.length;
     more.hidden=shown>=results.length;
@@ -83,7 +87,7 @@ export function notesView(root){const f=S.nf||='all',so=conf('nsort','upd'),gr=c
   // Büyük aramalarda ana iş parçacığını serbest bırak. Yeni sorgu eskisini iptal eder.
   function search(){
     const id=++run,query=norm(input.value);
-    const shelf=$('.shelf',root);if(shelf)shelf.hidden=!!query;
+    for(const shelf of $$('.shelf,.recentReading',root))shelf.hidden=!!query;
     if(!query)return show(L);
     grid.setAttribute('aria-busy','true');
     const matches=[];let index=0;
@@ -102,14 +106,26 @@ export function notesView(root){const f=S.nf||='all',so=conf('nsort','upd'),gr=c
   input.oninput=()=>{S.nq=input.value;grid.parentElement.scrollTop=0;search()};
   search()
 }
-function card(n){const t=n.kind==='ink'?'':text(n),im=(n.html||'').match(/data-kind="image" data-file="([^"]+)"|data-file="([^"]+)" data-kind="image"/),D=n.kind==='doc'&&kindOf(db[n.file]||{});
-  return `<article class="nc ${n.color?'cl':''}" ${n.color?`style="--nc:${color(n.color)}"`:''}><button data-a="note" data-id="${n.id}">${n.lock?`<span class="lk1">${ic('lock')}</span>`:n.kind==='ink'?`<canvas data-th="${n.id}" width="300" height="200"></canvas>`:n.paper?`<span class="di d-word">${ic('file-type')}<b>WORD</b></span>`:D?`<span class="di d-${D}">${ic(D==='sheet'?'file-spreadsheet':D==='slides'?'presentation':'file-text')}<b>${esc((db[n.file]?.name||'').split('.').pop().toUpperCase())}</b></span>`:im?`<img alt="" data-im="${im[1]||im[2]}">`:''}<b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b>${t&&n.kind!=='ink'?`<p>${esc(t.slice(0,220))}</p>`:''}<small>${n.pin?ic('pin','xs'):''}${n.fav?ic('star','xs gold'):''}${fmt(ds(new Date(n.updated)),'k')}${(n.tags||[]).map(t=>' #'+esc(t)).join('')}</small></button><button class="ib" data-a="notemenu" data-id="${n.id}" aria-label="Not seçenekleri">${ic('ellipsis-vertical')}</button></article>`}
+export function memoPage(n,query){
+  return query&&!n.lock&&n.pages?n.pages.findIndex(p=>p.memo&&norm(p.memo).includes(query))+1:0
+}
+function card(n,query){
+  const page=memoPage(n,query);
+  const t=n.kind==='ink'?'':text(n),im=(n.html||'').match(/data-kind="image" data-file="([^"]+)"|data-file="([^"]+)" data-kind="image"/),D=n.kind==='doc'&&kindOf(db[n.file]||{});
+  return `<article class="nc ${n.color?'cl':''}" ${n.color?`style="--nc:${color(n.color)}"`:''}><button data-a="note" data-id="${n.id}"${page?` data-page="${page}"`:''}>${n.lock?`<span class="lk1">${ic('lock')}</span>`:n.kind==='ink'?`<canvas data-th="${n.id}" width="300" height="200"></canvas>`:n.paper?`<span class="di d-word">${ic('file-type')}<b>WORD</b></span>`:D?`<span class="di d-${D}">${ic(D==='sheet'?'file-spreadsheet':D==='slides'?'presentation':'file-text')}<b>${esc((db[n.file]?.name||'').split('.').pop().toUpperCase())}</b></span>`:im?`<img alt="" data-im="${im[1]||im[2]}">`:''}<b>${esc(n.lock?'Kilitli not':n.title||'Adsız not')}</b>${page?`<span class="memoResult">${ic('notebook-pen')} Sayfa ${page}</span>`:''}${t&&n.kind!=='ink'?`<p>${esc(t.slice(0,220))}</p>`:''}<small>${n.pin?ic('pin','xs'):''}${n.fav?ic('star','xs gold'):''}${fmt(ds(new Date(n.updated)),'k')}${(n.tags||[]).map(t=>' #'+esc(t)).join('')}</small></button><button class="ib" data-a="notemenu" data-id="${n.id}" aria-label="Not seçenekleri">${ic('ellipsis-vertical')}</button></article>`}
 A.noteExtras=b=>menu(b,[
   {t:'Markdown aç (.md)',icon:'file-text',f:importMarkdown},
   {t:"Özel klasörler",icon:"lock",f:A.privateNotes},
   {t:'Word belgesi',icon:'file-type',f:()=>A.newnote({dataset:{kind:'word'}})},
   ...[['tmpl','layout-template','Şablon'],['scan','scan-line','Belge tara'],['voice','mic','Ses kaydı'],['scancode','scan-barcode','Kod oku']].map(([k,icon,t])=>({t,icon,f:()=>A[k](b)}))
 ]);
+A.libraryPick=b=>{
+  const links=[...b.parentElement.children].slice(4);
+  const el=sheet('Klasörler ve etiketler','<div class="folderPicker"></div>',{cls:'small'});
+  const wrap=$('.folderPicker',el);
+  for(const link of links)wrap.append(link.cloneNode(true));
+  wrap.onclick=e=>{if(e.target.closest('button'))el.close()}
+};
 A.nf=el=>{S.nq='';S.nf=el.dataset.f;render()};
 A.newfolder=async()=>{const n=await askText('Yeni klasör','Ad');if(n?.trim()){S.nf=put({type:'folder',name:n.trim(),color:COLORS[all('folder').length%COLORS.length]}).id;render()}};
 A.foldermenu=el=>{const r=get(el.dataset.id);menu(el,[{t:'Çalışma alanı',icon:'layout-grid',f:()=>A.assignSpace(el)},{t:'Yeniden adlandır',icon:'pencil',async f(){const n=await askText('Klasör','Ad',r.name);if(n?.trim())patch(r.id,{name:n.trim()})}},{t:'Rengi değiştir',icon:'palette',f(){patch(r.id,{color:COLORS[(COLORS.indexOf(r.color)+1)%COLORS.length]})}},{t:'Klasörü sil',icon:'trash-2',danger:1,async f(){if(await ask('Klasörü sil','Notlar silinmez, klasörsüz kalır.','Sil',true)){batch(()=>{all('note').filter(n=>n.folder===r.id).forEach(n=>patch(n.id,{folder:null}));trash(r.id)});S.nf='all';render()}}}])};

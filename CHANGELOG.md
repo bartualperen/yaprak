@@ -1,3 +1,25 @@
+# 2.0.0 · Derleme 29 · Deneme sürümü
+
+## PDF ve Notlar
+
+- PDF açıldığında **Seç** aracı hazırdır. Okumak için sürükle, düzenlemek için metne veya görsele dokun. Onay işareti değişikliği kaydeder. Çarpı iptal eder. Yalnızca okumak için üstteki kalem düğmesiyle araçları gizle.
+- Sağ üstteki üç noktadan **Sayfadan kesit al** ile bir grafik, tablo veya formül seç. PNG olarak kaydet ya da yeni veya açık bir nota ekle. Notta kaynak sayfaya giden bağlantı da bulunur.
+- Sol alttaki defter simgesiyle sayfa notu ekle. İstersen buradan tekrar kartı oluştur. Sayfa numarasına dokunarak yıldızları, notları ve önceki konumu aç. Sayfa notları PDF çıktısına eklenmez.
+- Notlar’da son okuduğun PDF kaldığın sayfadan açılır. Yanındaki üç noktadan diğer belgeleri açabilir veya okuma geçmişini temizleyebilirsin. Okuma sırası ve konumu cihaza özeldir. PDF ekini tekrar açınca değişiklikler korunur.
+- Genel arama ve Notlar araması, eşleşen sayfa notuna gider. Telefonda Klasörler düğmesi özel klasörlere ve etiketlere de erişim sağlar.
+
+## Takvim ve Odaklan
+
+- Takvim yazıları varsayılan olarak küçüldü. Diğer → Takvim yazı boyutu üzerinden üç boyut ve üç kayıt görünümü seçilebilir. Otomatik görünüm dar ekranlarda noktalar, geniş ekranlarda başlıklar gösterir. Ayrıntılar seçilen günün listesindedir.
+- **Boş zaman bul** seçili günün 08.00–22.00 aralığını kontrol eder. Sabah, öğleden sonra veya akşam seçebilirsin. Başlangıcı değiştirip bir etkinlik ya da çalışma oturumu oluşturabilirsin. Sonraki uygun gün için 14 gün taranır. Öneriler sen kaydetmeden takvime eklenmez.
+- Odaklan’da 15, 25, 45 ve 60 dakika seçenekleri, bitiş saati ve yalnızca geçerli oturum için **+5 dk** var. Günün bekleyen ilk çalışması zamanlayıcıdan başlatılabilir.
+- Arama kutusuna `/boş` veya `/kart` yaz. Windows’ta Ctrl+K aramayı, PDF açıkken Ctrl+G sayfaya git penceresini açar.
+
+## Sınırlar
+
+- PDF düzenlemesi desteklenen metin ve görsel nesneleriyle sınırlıdır. Metni görüntüye dönüşmüş taramalar için OCR kullan. Karmaşık yazı tiplerinde görünüm değişebilir. Silme güvenli karartma sağlamaz.
+- Özgün sayfaya dönmek, o sayfadaki PDF düzenlemelerini geri alır. Sayfa notları ve kalem çizimleri korunur. Yerel Wi-Fi eşitleme yöntemi değişmedi.
+
 # 1.11.1 · Derleme 28
 
 - PDF araç çubuğunda Düzenle’ye dokun ve metni doğrudan sayfada değiştir. Kalem çubuğu kapalıysa sayfa menüsündeki PDF düzenle seçeneğini kullan. Seçimi onay işareti veya Enter ile kaydet. Çarpı veya Esc seçili değişikliği iptal eder. Sayfada başka bir alana dokunduğunda yaptığın değişiklik uygulanır.

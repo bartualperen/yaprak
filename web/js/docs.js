@@ -3,15 +3,90 @@ import {preview} from './print.js';
 import {$,$$,esc,ic,script,clean,size,plain} from './util.js';
 import {A,toast,menu,render,askText,ask,mount,unmount} from './ui.js';
 import {readDocx} from './docx.js';
-import {db,get,put,patch,addFile,getBlob,fileUrl,trash} from './store.js';
+import {db,get,put,patch,all,addFile,getBlob,fileUrl,trash} from './store.js';
 const ext=n=>(n||'').split('.').pop().toLowerCase();
 export function kindOf(f){const e=ext(f.name),m=f.mime||f.type||'';if(e==='pdf'||m==='application/pdf')return 'pdf';if(e==='docx')return 'word';if(/^(xlsx?|xlsm|xlsb|ods|csv|tsv)$/.test(e))return 'sheet';if(e==='pptx')return 'slides';if(/^image\//.test(m))return 'image';if(/^audio\//.test(m))return 'audio';if(/^video\//.test(m))return 'video';if(/^(odt|ott|rtf|epub|fodt)$/.test(e)||/^x?html?$/.test(e))return 'rich';if(e==='zip')return 'zip';if(/^(txt|md|json|log|xml|js|mjs|ts|tsx|jsx|py|java|kt|c|h|cpp|hpp|cs|go|rs|php|rb|swift|sql|sh|bat|ps1|css|scss|ini|cfg|conf|toml|env|yml|yaml|srt|vtt|tex|svg|gcode|properties|gitignore)$/.test(e)||/^text\//.test(m))return 'text';return 'other'}
-let pdfjs;const pd=new Map();
-export async function pdfDoc(file){if(pd.has(file))return pd.get(file);const p=(async()=>{const b=await getBlob(file);if(!b)return null;pdfjs||=await import('../lib/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('../lib/pdf.worker.min.mjs',import.meta.url).href;
-    const o={data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false};const t=pdfjs.getDocument(o);t.onPassword=async(cb,why)=>{const v=await askText('Parolalı PDF',why===2?'Parola yanlış, yeniden dene':'Parola','',{type:'password',yes:'Aç'});if(v==null)t.destroy();else cb(v)};return t.promise})();pd.set(file,p);const forget=()=>{if(pd.get(file)===p)pd.delete(file)};p.then(d=>{if(!d)forget()},forget);if(pd.size>4){const k=pd.keys().next().value;pd.get(k)?.then?.(d=>d?.destroy(),()=>{});pd.delete(k)}return p}
-export async function pdfPages(file){try{const d=await pdfDoc(file);if(!d)return null;const pages=[];let text='';for(let i=1;i<=d.numPages;i++){const g=await d.getPage(i),v=g.getViewport({scale:1});pages.push({bg:'blank',h:Math.round(1000*v.height/v.width),pdf:{file,n:i},o:[]});if(text.length<60000)try{text+=(await g.getTextContent()).items.map(x=>x.str).join(' ')+' '}catch{}}return{pages,text}}catch(e){console.warn(e);return null}}
+let pdfjs;
+const cache=new Map();
+async function loadPdf(file){
+ const blob=await getBlob(file);
+ if(!blob)return null;
+ pdfjs||=await import('../lib/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc=new URL('../lib/pdf.worker.min.mjs',import.meta.url).href;
+ const task=pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false});
+ task.onPassword=async(cb,why)=>{
+  const v=await askText('Parolalı PDF',why===2?'Parola yanlış, yeniden dene':'Parola','',{type:'password',yes:'Aç'});
+  if(v==null)task.destroy();else cb(v)
+ };
+ return task.promise
+}
+// Never evict a file while its pages are being imported, painted or searched.
+function trimCache(except){
+ for(const [key,entry] of cache){
+  if(cache.size<=4)break;
+  if(entry===except||entry.uses||!entry.ready)continue;
+  cache.delete(key);
+  entry.doc.then(d=>d?.destroy()).catch(()=>{})
+ }
+}
+function documentEntry(file){
+ let entry=cache.get(file);
+ if(entry)cache.delete(file);
+ else{
+  entry={doc:loadPdf(file),uses:0,ready:false};
+  const forget=()=>{if(cache.get(file)===entry)cache.delete(file)};
+  entry.doc.then(d=>{
+   if(!d)return forget();
+   entry.ready=true;trimCache(entry)
+  },forget)
+ }
+ cache.set(file,entry);
+ return entry
+}
+export const pdfDoc=file=>documentEntry(file).doc;
+export async function withPdf(file,read){
+ const entry=documentEntry(file);entry.uses++;
+ try{return await read(await entry.doc)}
+ finally{entry.uses--;trimCache()}
+}
+export async function pdfPages(file){
+ try{
+  return await withPdf(file,async d=>{
+   if(!d)return null;
+   const pages=[];let text='';
+   // Keep source order and mixed page sizes. Only a few pages are decoded at once.
+   for(let first=1;first<=d.numPages;first+=4){
+    const batch=Array.from({length:Math.min(4,d.numPages-first+1)},(_,i)=>first+i);
+    const data=await Promise.all(batch.map(async n=>{
+     const pg=await d.getPage(n),v=pg.getViewport({scale:1});
+     let excerpt='';
+     if(text.length<60000)try{
+      excerpt=(await pg.getTextContent()).items.map(x=>x.str).join(' ')+' '
+     }catch{}
+     return {n,h:Math.round(1000*v.height/v.width),excerpt}
+    }));
+    for(const {n,h,excerpt} of data){
+     pages.push({bg:'blank',h,pdf:{file,n},o:[]});
+     if(text.length<60000)text+=excerpt.slice(0,60000-text.length)
+    }
+    if(first%32===29)await new Promise(resolve=>setTimeout(resolve,0))
+   }
+   return {pages,text}
+  })
+ }catch(e){console.warn(e);return null}
+}
+// Fast opens should not leave a loading message on top of the finished page.
+async function openPages(id){
+ const timer=setTimeout(()=>toast('PDF açılıyor…'),450);
+ try{return await pdfPages(id)}
+ finally{
+  clearTimeout(timer);
+  const notice=$('#toast');
+  if(notice?.textContent==='PDF açılıyor…')notice.classList.remove('on')
+ }
+}
 export async function importFile(f,folder){const k=kindOf(f),fo=get(folder)?.type==='folder'?folder:null,title=f.name.replace(/\.[^.]+$/,'');const id=await addFile(f,f.name);
-  if(k==='pdf'){toast('PDF açılıyor…');const r=await pdfPages(id);if(r)return put({type:'note',kind:'ink',title,folder:fo,pages:r.pages,text:r.text});toast('PDF okunamadı, dosya olarak eklendi')}
+  if(k==='pdf'){const r=await openPages(id);if(r)return put({type:'note',kind:'ink',title,folder:fo,pdfSource:id,pages:r.pages,text:r.text});toast('PDF okunamadı, dosya olarak eklendi')}
   if(k==='word'){try{return put({type:'note',folder:fo,...await word(id,title)})}catch(e){console.warn(e)}}
   if(k==='image'){const g=await imgPage(id);if(g)return put({type:'note',kind:'ink',title,folder:fo,pages:[g]})}
   if(k==='image'||k==='audio'||k==='video')return put({type:'note',kind:'text',title,folder:fo,html:`<figure contenteditable="false" data-kind="${k}" data-file="${id}"></figure><p><br></p>`});
@@ -32,7 +107,18 @@ export const openDoc=async n=>{if(kindOf(db[n.file]||{name:''})==='word')try{pat
 A.file=el=>view(el.dataset.id);
 export async function view(id,note){const m=db[id];if(!m||m.gone)return toast('Dosya bulunamadı');const k=kindOf(m);
   const blob=await getBlob(id);if(!blob)return toast('Bu dosya henüz bu cihaza gelmedi. Eşitlemeyi çalıştır.');
-  if(k==='pdf'&&!note){const v=put({type:'note',kind:'ink',title:m.name.replace(/\.pdf$/i,''),pages:(await pdfPages(id))?.pages||[]});if(v.pages.length)return A.note({dataset:{id:v.id}});trash(v.id)}
+  if(k==='pdf'){
+    // Reopening an attachment must return to its saved pages, notes and drawings.
+    const linked=()=>all('note').find(n=>n.pdfSource===id&&!n.lock&&!n.in&&n.pages?.length);
+    const existing=!note&&linked();
+    if(existing)return A.note({dataset:{id:existing.id}});
+    const data=await openPages(id);
+    if(data?.pages.length){
+      const fields={kind:'ink',pdfSource:id,pages:data.pages,text:data.text};
+      const n=note?patch(note.id,fields):linked()||put({type:'note',title:m.name.replace(/\.pdf$/i,''),...fields});
+      if(n)return A.note({dataset:{id:n.id}})
+    }
+  }
   if(cur){cur.guard=null;closeDoc()}const el=document.createElement('div');el.className='page doc';el.innerHTML=`<header class="ph1"><button class="ib" data-a="closedoc" aria-label="Geri">${ic('chevron-left')}</button><h1>${esc(note?.title||m.name)}</h1><span class="es">${size(m.size)}</span><span class="dt1"></span>${note?`<button class="ib" data-i="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button>`:''}<button class="ib" data-dm aria-label="Seçenekler">${ic('ellipsis-vertical')}</button></header><div class="dbd"><p class="empty">Açılıyor…</p></div>`;
   cur={el};mount(el,'doc',note?.id||id,closeDoc);if(note)$('[data-i=side]',el).onclick=()=>A._sideMenu(el,note.id);const bd=$('.dbd',el),tl=$('.dt1',el);
   $('[data-dm]',el).onclick=e=>menu(e.target.closest('button'),[el.printPreview&&{t:'Yazdır / Önizle',icon:'printer',f:el.printPreview},{t:'Başka uygulamada aç',icon:'external-link',f:()=>A._openWith(id)},{t:'Dosyayı kaydet',icon:'download',f:()=>A._save(blob,m.name)},note&&{t:'Yeniden adlandır',icon:'pencil',async f(){const v=await askText('Ad','Ad',note.title);if(v){patch(note.id,{title:v});$('h1',el).textContent=v}}},note&&{t:'Sil',icon:'trash-2',danger:1,f(){cur.guard=null;closeDoc();A._trash(note.id)}}]);

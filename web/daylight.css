@@ -1,20 +1,3 @@
-/* Calendar type is one step smaller. Cell height and hit targets stay unchanged. */
-#main .cal .cb h1{font-size:22px}
-#main .cal .dc .nn{font-size:19px}
-[data-style=mist] #main .cal .dc .nn{font-size:15px}
-#main .cal .pl{font-size:11.75px}
-#main .cal .pl i{font-size:11.5px}
-#main .cal .dl .dh h3{font-size:19px}
-#main .cal .dl .rb b{font-size:.94em}
-#main .cal .mg .wd span{font-size:12.5px}
-@media(max-width:1100px){#main .cal .cb h1{font-size:20px}}
-@media(max-width:819px){
- #main .cal .cb h1{font-size:clamp(15px,4.9vw,19px)}
- #main .cal .dc .nn{font-size:16px}
- [data-style=mist] #main .cal .dc .nn{font-size:14px}
- #main .cal .pl,#main .cal .pl i{font-size:10px}
- #main .cal .mg .wd span{font-size:11.5px}
-}
 .spaceBar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .spaceBar button,.commandList button,.nextEntry,.relList button,.linkedRow,.activeSpace,.quietToggle{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;min-height:40px}
 .spaceBar button,.commandList button,.nextEntry,.quietToggle{padding:10px 12px;border-radius:14px;background:var(--soft)}
