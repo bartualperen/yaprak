@@ -1,0 +1,136 @@
+*{box-sizing:border-box}
+:root{--ink:#142e33;--muted:#536968;--rule:#19392e1a;--paper:#fffef8;--accent:#146053;color:var(--ink);font:15px Arial,sans-serif;background:#f2f1e9}
+body,h1,h2,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{border:0;padding:0;cursor:pointer;background:none;touch-action:manipulation}
+button:disabled{opacity:.25}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #24a28c;outline-offset:2px}
+b,.primary,.tabs button,.tools button,.brand{font-family:Archivo,Arial,sans-serif;font-weight:400}
+#app{max-width:1170px;padding:0 36px;margin:auto}
+header,.brand,.year,.primary,.tools,.tools button,.tabs,.detail,.trip,.calendar label{display:flex;align-items:center}
+header,.tools{justify-content:space-between}
+.top{border-bottom:1px solid var(--rule);height:60px}
+.brand{font-size:21px;gap:9px;letter-spacing:-.6px}
+.brand i{position:relative;width:22px;height:23px;background:var(--accent);border-radius:90% 0 85% 5%;transform:rotate(6deg)}
+.brand i:after{content:'';position:absolute;width:17px;height:7px;border-radius:80% 0;left:-3px;bottom:2px;transform:rotate(-38deg);border-top:2px solid #f2f1e9}
+.brand span,.brand small,.sample,small,footer,.tools button,p,.calendar label{color:var(--muted)}
+.brand span{font:18px Arial;opacity:.45;margin:0 4px}
+.brand small{font:15px Archivo;letter-spacing:0}
+.sample{font-size:13px}
+.heading{margin:26px 0;gap:16px}
+h1,h2{font-family:Tinos,Georgia,serif;font-weight:400;letter-spacing:-.04em}
+h1{font-size:clamp(34px,4vw,49px);flex:1}
+h2{font-size:29px}
+.year,.tabs{background:#fffefa;border:1px solid var(--rule);box-shadow:0 2px 4px #12351708;border-radius:30px;gap:3px}
+.year b{font-size:17px}
+.year button{font:26px/1 Arial;width:42px;height:42px;border-radius:50%;padding-bottom:3px}
+.primary{background:var(--accent);color:white;border-radius:25px;padding:0 19px;min-height:45px;justify-content:center;gap:7px;box-shadow:0 3px 5px #152f2b11,inset 0 2px 2px #fff2}
+.primary span{font:21px Arial}
+.tabs{display:none}
+main{display:grid;grid-template-columns:41% minmax(0,1fr);align-items:start;gap:26px}
+.passport{position:relative;min-width:0}
+canvas{display:block;width:100%;aspect-ratio:1080/1260;border-radius:5.2% / 4.45%;box-shadow:0 2px 0 #1b383e,0 4px 0 #fcf2d3,0 7px 0 #193137,0 14px 18px -9px #162b3e66,inset 0 2px 1px #fff4}
+.tools{margin:15px 2px 0;gap:10px}
+.tools button{font-size:13px;gap:6px;min-height:40px}
+.tools button:first-child,.below button,.actions button,.restore,.resetRoute{color:var(--accent);font-family:Archivo}
+.resetRoute{position:absolute;bottom:61px;right:12px;background:var(--paper);padding:10px 12px;border-radius:18px;font-size:13px;box-shadow:0 1px 12px #0c2e3566}
+.calendar{background:var(--paper);border:1px solid var(--rule);border-radius:25px;box-shadow:0 3px 5px #1d342905,0 9px 19px -15px #171e1c33;padding:19px 25px 14px}
+.calendar header{padding:0 0 14px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+.calendar label{gap:5px;font-size:13px;min-height:34px;cursor:pointer}
+.calendar input{accent-color:var(--accent);width:16px;height:16px}
+.calendar .flag{width:18px;display:inline-block;vertical-align:middle}
+.annual{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px}
+.annual button{padding:8px 9px 4px;min-width:0;border-radius:12px;align-self:stretch;text-align:left;display:flex;flex-direction:column;gap:8px}
+.annual b{font-size:15px;letter-spacing:-.3px}
+.annual .days{width:100%;grid-template-rows:repeat(6,13px);gap:1px 1px}
+.days,.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.days>span{display:grid;place-items:center;min-width:0}
+.flag{display:block;background-position:center;background-repeat:no-repeat;background-size:cover;aspect-ratio:4/3;width:16px;flex:none;border-radius:2px;box-shadow:0 0 0 1px #15252b1c inset}
+.dot{width:5px;height:5px;background:#d8ddd6;border-radius:50%}
+.base .flag{opacity:.46}
+.highlight{background:#e5b55755;border-radius:3px}
+.below{margin:24px 0 14px}
+.below small{font:15px Archivo;letter-spacing:0}
+.below button{font-size:14px;padding:9px 0}
+.journeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.trip{padding:16px;gap:12px;background:var(--paper);border:1px solid var(--rule);border-radius:16px;text-align:left;width:100%;min-width:0}
+.trip small{display:block;font-size:13px;margin-top:5px}
+.trip b{font-size:16px;letter-spacing:-.35px}
+.trip .flag,.detail .flag{width:35px;border-radius:5px}
+.more{font:24px Arial;margin-left:auto;color:var(--muted)}
+footer{padding:28px 0 36px;line-height:1.6;font-size:13px}
+dialog{color:var(--ink);width:min(440px,95%);border:0;padding:23px;border-radius:23px;background:var(--paper);box-shadow:0 20px 80px #0f292e63;max-height:93dvh}
+dialog::backdrop{background:#0f242678;backdrop-filter:blur(5px)}
+dialog header{margin-bottom:15px}
+dialog [data-close]{font:24px Arial;min-height:40px;width:40px;border-radius:50%;background:#19352709}
+p{font-size:15px;line-height:1.5;margin:16px 0}
+dialog .primary,.restore{width:100%;margin-top:16px;min-height:40px}
+.actions{margin:9px 0 0}
+.actions button{padding:12px}
+.actions [data-remove],.error{color:#a5331d}
+.detail{gap:12px}
+.week{text-align:center;margin:18px 0 6px}
+dialog .days button{min-height:50px;display:grid;gap:3px;place-items:center;padding:5px 0;border-radius:10px}
+dialog .days .vacant .dot{background:none}
+dialog .days button:not(.base,.vacant){background:#d0edef66}
+dialog .trip{margin-top:8px}
+form label{display:block;margin-bottom:12px;font:14px Archivo;min-width:0}
+form input,form select{display:block;width:100%;font:15px Arial;border-radius:10px;border:1px solid #23403924;background:white;padding:11px 8px;margin-top:5px;min-width:0}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(hover:hover){
+ .annual button:hover,.trip:hover,.year button:hover,dialog .days button:hover{background:#e6efe6}
+ .primary:hover{filter:brightness(1.13)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .primary,.trip,.year button{transition:transform .18s}
+ .trip:active,.primary:active,.year button:active{transform:scale(.975)}
+ dialog[open],.calendar,.passport{animation:enter .32s ease-out}
+ .days .flag{animation:stamp .32s cubic-bezier(.23,.82,.28,1.32)}
+}
+@keyframes enter{from{opacity:.5;translate:0 7px}}
+@keyframes stamp{from{scale:.76;rotate:-7deg}}
+@media(max-width:1020px){
+ #app{padding-inline:22px}
+ main{gap:16px}
+ .calendar{padding:16px}
+ .annual{column-gap:8px}
+ .annual button{padding-inline:3px}
+ .journeys{grid-template-columns:1fr 1fr}
+ .annual .flag{width:min(100%,16px)}
+}
+@media(max-width:849px){
+ #app{max-width:570px;padding:0 17px}
+ .top{height:48px}
+ .heading{flex-wrap:wrap;gap:12px;margin:18px 0 15px}
+ h1{flex-basis:100%;font-size:37px}
+ .year button{width:37px;height:39px}
+ .primary{min-height:41px;font-size:14px;padding-inline:13px}
+ .tabs{display:flex;padding:4px;margin-bottom:17px;border-radius:15px;background:#e0e4db}
+ .tabs button{flex:1;height:38px;border-radius:11px;color:var(--muted)}
+ .tabs [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 2px 4px #09252d1c}
+ main{display:block}
+ main[data-view=pass] .yearView,main[data-view=year] .passport{display:none}
+ .calendar{padding:13px}
+ .calendar header{flex-wrap:wrap;gap:3px;padding-bottom:7px}
+ .calendar h2{font-size:24px}
+ .calendar label{font-size:12px;gap:3px}
+ .annual{gap:2px 11px}
+ .annual button{padding:6px 0 2px;gap:6px}
+ .annual .days{grid-template-rows:repeat(6,clamp(11px,3vw,15px));gap:1px}
+ .annual b{font-size:14px}
+ .annual .dot{width:4px;height:4px}
+ .journeys{grid-template-columns:1fr}
+ .below{margin:15px 0 10px}
+ h2{font-size:26px}
+}
+@media(max-width:379px){
+ #app{padding-inline:12px}
+ .year button{width:31px}
+ .calendar header{display:block}
+ .dates{grid-template-columns:1fr}
+ .below button,.tools button{font-size:12px}
+ .resetRoute{font-size:11px}
+}
+
+.yearView{min-width:0}
+.yearView .tools{margin-top:7px}

@@ -25,7 +25,20 @@ Prototipleri `node prototypes/everyday/build.cjs /tmp/Yaprak-3.html` ile tek bir
 - [ ] Ders merkezi, sıralı belgeler, okuma konumu, sayaç ve çalışma kartları. PDF, kalem, OCR ve yapıştırma işlemlerini koru.
 - [ ] Sağlık, su, ilaç, stok ve alışkanlık bahçesi. Doz göstermek kayıt oluşturmamalı.
 - [ ] Finans, bütçe, abonelikler, taksit, ortak hesap, birikim, alışveriş listesi, garanti ve belge süreleri.
-- [ ] Arama, paylaşım ve kullanıcı onaylı otomasyonlar. İsteğe bağlı araçlar için kargo, ev işleri, yemek planı, kitaplık, araç ve seyahat kayıtlarını değerlendir.
+- [ ] Arama, paylaşım ve kullanıcı onaylı otomasyonlar. İsteğe bağlı araçlar için kargo, ev işleri, yemek planı, kitaplık ve araç kayıtlarını değerlendir.
+
+### Yaşam → Seyahat günlüğü
+
+İsteğe bağlı bir bölüm. Seyahatleri elle gir. Konum izni veya arka planda takip gerekmiyor.
+
+- [x] Bağımsız taslakta yılın on iki ayını bayraklarla göster. Aya dokunarak gün ayrıntısını aç. İstenirse boş günlerde Türkiye bayrağı göster. Bu görsel seçim istatistikleri değiştirmesin.
+- [x] Yıllık pasaportta rotaları, farklı varış ülkelerini ve şehirlerini, gezi günlerini, uçuşları ve tahmini kilometreyi göster. Pasaport ve takvim görsellerini ayrı PNG dosyaları olarak dışa aktar.
+- [x] Örnek gidiş dönüş kayıtlarında uçak, tren, otobüs, araba ve gemiyi ayır. Bir güne iki seyahat yazmayı engelle. Yılbaşını geçen yolculukta günleri ve uçuşları ilgili yıla dağıt.
+- [ ] Gerçek uygulamada seyahati tek kayıt olarak sakla. Düzenleme ve silmeyi Takvim, Bugün, yedek, geri yükleme ve cihazlar arası yerel eşitlemede sınayarak bağla. Eski yedeklerde seyahat kayıtlarının bulunmaması normal.
+- [ ] Tek yön, aktarma ve çok duraklı rotalar için ulaşım adımlarını ayrı kaydet. Aynı gün farklı ülkelere geçişi, saat dilimlerini ve gerçek uçuş süresini bilet saatleriyle ele al. Şehir seçimini genişlet.
+- [ ] Mevcut belgeleri, rezervasyonları, seyahat bütçesini, bavul listesini ve günlük notlarını geziye bağla. Paylaşılacak kartta kişisel belgeleri ve rezervasyon numaralarını gizli tut.
+
+Taslağı üretmek için `node prototypes/travel/build.cjs /tmp/Seyahat.html` çalıştır. Örneklerin yerini kendi denemelerinle değiştirmek için **Denemeyi sıfırla → Boş bir takvimle başla** seçeneğini kullan. Değişiklikler yalnızca sayfa belleğindedir. Harita Natural Earth 1:110m kara verisinden örneklenmiştir. Bayraklar flag-icons 7.3.2 (MIT) paketinden gelir. `tests/travel.cjs` derlenmiş çevrimdışı dosyayı denetler.
 
 ## 4. Platform ve yayın kontrolleri
 
