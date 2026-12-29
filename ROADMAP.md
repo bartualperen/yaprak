@@ -1,3 +1,5 @@
+[3.0 · Everyday yol haritası](ROADMAP-3.md)
+
 # 1.6 planı
 
 ## Beta 4 — birinci öncelik kararlılık ve akıcılık
