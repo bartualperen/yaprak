@@ -1,3 +1,4 @@
+import {unfoldNotes} from './tactile.js';
 import {visible} from './spaces.js';
 import {importMarkdown,exportMarkdown,focusMode,reorder,formula,showMath} from './writing.js';
 import {board,previewBoard} from './board.js';
@@ -126,7 +127,7 @@ A.libraryPick=b=>{
   for(const link of links)wrap.append(link.cloneNode(true));
   wrap.onclick=e=>{if(e.target.closest('button'))el.close()}
 };
-A.nf=el=>{S.nq='';S.nf=el.dataset.f;render()};
+A.nf=el=>{S.nq='';S.nf=el.dataset.f;render();unfoldNotes($('#main .ng'))};
 A.newfolder=async()=>{const n=await askText('Yeni klasör','Ad');if(n?.trim()){S.nf=put({type:'folder',name:n.trim(),color:COLORS[all('folder').length%COLORS.length]}).id;render()}};
 A.foldermenu=el=>{const r=get(el.dataset.id);menu(el,[{t:'Çalışma alanı',icon:'layout-grid',f:()=>A.assignSpace(el)},{t:'Yeniden adlandır',icon:'pencil',async f(){const n=await askText('Klasör','Ad',r.name);if(n?.trim())patch(r.id,{name:n.trim()})}},{t:'Rengi değiştir',icon:'palette',f(){patch(r.id,{color:COLORS[(COLORS.indexOf(r.color)+1)%COLORS.length]})}},{t:'Klasörü sil',icon:'trash-2',danger:1,async f(){if(await ask('Klasörü sil','Notlar silinmez, klasörsüz kalır.','Sil',true)){batch(()=>{all('note').filter(n=>n.folder===r.id).forEach(n=>patch(n.id,{folder:null}));trash(r.id)});S.nf='all';render()}}}])};
 A.nsort=el=>{const so=conf('nsort','upd');menu(el,[...[['upd','Son değişen'],['new','Eklenme'],['name','Ada göre']].map(([k,t])=>({t,icon:'rows-3',on:so===k,f(){setConf('nsort',k);render()}})),'-',{t:conf('ngrid',true)?'Liste görünümü':'Kart görünümü',icon:'layout-grid',f(){setConf('ngrid',!conf('ngrid',true));render()}}])};

@@ -28,10 +28,23 @@ A.hday=el=>{S.hd=el.dataset.d;S.ht='bugun';A.go({dataset:{v:'health'}})};
 // ---- görünüm
 export function healthView(root){const t=S.ht||='bugun',d=S.hd||=today(),T=today();
   root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:vFood,spor:vSport,olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
-A.ht=el=>{S.ht=el.dataset.v;render()};A.hdn=el=>{S.hd=addD(S.hd,+el.dataset.n);render()};A.hdt=()=>{S.hd=today();render()};
+A.ht=el=>{S.doseBin=null;S.ht=el.dataset.v;render()};A.hdn=el=>{S.doseBin=null;S.hd=addD(S.hd,+el.dataset.n);render()};A.hdt=()=>{S.doseBin=null;S.hd=today();render()};
 A.hadd=async()=>{const k={ilac:'med',randevu:'doc',yemek:'meal',spor:'work',olcum:'meas'}[S.ht]||await choose('Ne eklensin?',[{v:'med',t:'İlaç',d:'Doz, saat ve stok takibi',icon:'pill'},{v:'doc',t:'Doktor randevusu',icon:'stethoscope'},{v:'meal',t:'Yemek veya içecek',icon:'utensils'},{v:'work',t:'Spor',icon:'dumbbell'},{v:'meas',t:'Ölçüm',d:'Kilo, tansiyon, şeker, uyku',icon:'activity'}]);if(k)({med:()=>medForm(),doc:()=>docForm(),meal:()=>mealForm(S.hd),work:()=>workForm({date:S.hd}),meas:()=>measForm()})[k]()};
-const waterRow=d=>{const g=goals().water,w=hd(d).water||0;return `<section class="hc1"><header><h3><span class="healthMark">${ic('glass-water')}</span>Su</h3><small>${w} / ${g} bardak</small></header><div class="wtr">${Array.from({length:Math.max(g,w+1)},(_,i)=>`<button data-a="water" data-n="${i+1}" class="${i<w?'on':''}" aria-label="${i+1} bardak">${ic('glass-water')}</button>`).join('')}</div></section>`};
-A.water=el=>{const d=S.hd,w=hd(d).water||0,n=+el.dataset.n;setHd(d,{water:n===w?n-1:n})};
+let pour;
+const waterRow=d=>{
+ const g=goals().water,w=hd(d).water||0;
+ const prev=pour?.day===d&&pour.to===w?pour.from:w;
+ pour=null;
+ return `<section class="hc1"><header><h3><span class="healthMark">${ic('glass-water')}</span>Su</h3><small>${w} / ${g} bardak</small></header>
+ <div class="wtr">${Array.from({length:Math.max(g,w+1)},(_,i)=>{
+  const change=(i<w)!==(i<prev);
+  return `<button data-a="water" data-n="${i+1}" class="${i<w?'on':''}${change?' pour':''}" aria-pressed="${i<w}" aria-label="${i+1} bardak" style="--delay:${Math.min(7,Math.abs(i-(w>prev?prev:prev-1)))*40}ms">${ic('glass-water')}<i aria-hidden="true"></i></button>`
+ }).join('')}</div></section>`
+};
+A.water=el=>{
+ const d=S.hd,w=hd(d).water||0,n=+el.dataset.n;
+ pour={day:d,from:w,to:n===w?n-1:n};setHd(d,{water:pour.to})
+};
 function vToday(d,T){const G=goals(),m=meals(d),k=sum(m,'k'),M=medDue(d),ws=wkStart(d,conf('first',1)),W=works(ws,addD(ws,6)),wd=works(d,d),doc=docs(T)[0],bn=sum(wd,'kcal');
   return `<div class="hgr"><section class="hc1 big1"><header><h3><span class="healthMark">${ic('pill')}</span>İlaçlar</h3>${M.length?`<small>${M.filter(x=>x.v>0).length} / ${M.length} alındı</small>`:''}</header>${M.length?`<div class="dailyMeds ${conf('doseMotion',true)?'':'still'}">${packs(d,M)}</div><button class="btn sm" data-a="ht" data-v="ilac">Haftalık kutu ve stok</button>`:`<p class="empty">${all('med').length?'Bu gün ilaç yok.':'İlaç eklersen saatinde haber verir, stoğunu da sayar.'}</p><button class="btn sm" data-a="newmed">${ic('plus')}İlaç ekle</button>`}</section>
   <section class="hc1"><header><h3><span class="healthMark">${ic('utensils')}</span>Beslenme</h3><button class="btn sm" data-a="newmeal">${ic('plus')}Ekle</button></header><div class="kal">${ring(k,G.kcal,'Kalori',`${n1(G.kcal,0)} kcal`)}<div>${meter('Protein',sum(m,'p'),G.p)}${meter('Karbonhidrat',sum(m,'c'),G.c)}${meter('Yağ',sum(m,'f'),G.f)}</div></div>${bn?`<p class="hint">Sporla yaklaşık ${n1(bn,0)} kcal harcadın.</p>`:''}</section>

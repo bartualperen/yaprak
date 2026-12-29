@@ -1,3 +1,4 @@
+import {tactile} from './tactile.js';
 // All dose views share the same date + planned time key with alarms and the calendar.
 import {$,$$,esc,ic,color,addD,wkStart,fmt,today,hm,ds,GUNK,dow,pd} from './util.js';
 import {A,S,toast,sheet,render,ask,val,calm} from './ui.js';
@@ -97,8 +98,8 @@ A.doseInfo=b=>{
  $('[data-edit]',el).onclick=()=>{el.close();A.editmed(b)};
  el.addEventListener('click',e=>{const a=e.target.closest('[data-skip],[data-mark],[data-reset]');if(a){el.close();commit([x],d,a.hasAttribute('data-skip'))}})
 };
-A.doseDate=b=>{S.hd=b.dataset.d;S.ht='ilac';render()};
-A.doseWeek=()=>{S.doseWeek=!S.doseWeek;render()};
+A.doseDate=b=>{S.doseBin=null;S.hd=b.dataset.d;S.ht='ilac';render()};
+A.doseWeek=()=>{S.doseWeek=!S.doseWeek;S.doseBin=null;setConf('weekCase',S.doseWeek);render()};
 A.doseEffects=()=>{setConf('doseMotion',!conf('doseMotion',true));render()};
 function one(x,d){
  const {r,v,t}=x,attrs=`data-id="${esc(r.id)}" data-d="${d}" data-t="${t}" data-state="${v}"`;
@@ -108,7 +109,7 @@ function one(x,d){
  <button class="doseFace" data-a="doseInfo" ${attrs}><span class="shell">${pill(r)}</span><b>${esc(r.title)}</b><small>${esc([r.dose,food(r)].filter(Boolean).join(' · '))}</small></button>
  ${d>today()&&!v?'<small>Planlı</small>':`<button class="btn sm ${v?'':'pri'}" data-a="${v?'doseInfo':'med'}" ${attrs} aria-label="${esc(r.title+' '+t+' '+(v>0?'Alındı ':'')+label)}">${v?ic(v>0?'check':'x'):''}${label}</button>`}</article>`
 }
-export function packs(d,items){
+export function packs(d,items,filtered=false){
  const groups=new Map();
  for(const x of items){if(!groups.has(x.t))groups.set(x.t,[]);groups.get(x.t).push(x)}
  return [...groups].map(([t,L])=>{
@@ -116,27 +117,68 @@ export function packs(d,items){
   return `<div class="dosePack ${full?'fullPack':''}"><div class="packTop"><b>${t}</b>
   ${left.length>1&&d<=today()?`<button class="btn sm" data-a="doseGroup" data-d="${d}" data-t="${t}">Tümünü aldım</button>`:`<small>${full?'✓ Alındı':!left.length?'Tamamlandı':d<today()||d===today()&&t<hm(Date.now())?'Saati geçti':'Planlı'}</small>`}</div>
   <div class="doseCells">${L.map(x=>one(x,d)).join('')}</div></div>`
- }).join('')||'<p class="empty">Bu gün için planlı doz yok.</p>'
+ }).join('')||(filtered?'<p class="empty">Bu bölümde planlı doz yok.</p>':'<p class="empty">Bu gün için planlı doz yok.</p>')
 }
-function tray(d){
- const start=wkStart(d,conf('first',1));
- const days=Array.from({length:7},(_,i)=>addD(start,i));
- return `<div class="doseTray ${S.doseWeek?'expanded':''}">${days.map(day=>{
-  const L=medDue(day),done=L.filter(x=>x.v>0).length;
+// A lid only filters the list. Recording or skipping a dose still requires the existing action.
+const periodLabels=['Öğleden önce','Öğleden sonra'];
+const period=x=>Number(x.t>='12:00');
+function weeklyCase(d,slot,week){
+ return `<div class="weeklyCase" role="group" aria-label="Haftalık ilaç kutusu">
+  ${periodLabels.map((label,n)=>week.map(({date,list})=>{
+   const doses=list.filter(x=>period(x)===n);
+   const waiting=doses.filter(x=>!x.v),selected=d===date&&slot===n;
+   const name=fmt(date,'g')+' · '+label+' · '+(doses.length?waiting.length+' bekliyor':'Planlı doz yok');
+   const highlight=selected||slot==null&&date===d&&n===Number(hm(Date.now())>='12:00');
+   return `<button class="bin drawer ${highlight?'orange':''}" data-a="doseBin" data-d="${date}" data-half="${n}" aria-pressed="${selected}" aria-label="${esc(name)}" title="${esc(name)}">
+    ${waiting.slice(0,3).map(x=>pill(x.r)).join('')}
+    ${!waiting.length&&doses.length?ic(doses.every(x=>x.v>0)?'check':'x'):''}
+    <i class="lid">${!doses.length?ic(n?'moon':'sun'):''}</i>
+   </button>`
+  }).join('')).join('')}
+ </div>
+ <div class="caseKey">${slot==null?`<span>${ic('sun')} Üst · 12.00 öncesi</span><span>${ic('moon')} Alt · 12.00 sonrası</span>`:`<span>${ic(slot?'moon':'sun')}${periodLabels[slot]}</span><button data-a="doseDate" data-d="${d}">Tüm günü göster ${ic('x')}</button>`}</div>`
+}
+A.doseBin=b=>{
+ const {d,half}=b.dataset;
+ const closing=b.getAttribute('aria-pressed')==='true';
+ S.hd=d;S.doseBin=closing?null:{d,slot:+half};render();
+ const next=$('.weeklyCase [data-d="'+d+'"][data-half="'+half+'"]');
+ next?.focus({preventScroll:true});
+ if(!next||!moving())return;
+ const opts={duration:480,easing:'cubic-bezier(.18,.75,.22,1.09)'};
+ const shut='rotateX(0deg)',open='rotateX(107deg)';
+ $('.lid',next).animate({transform:closing?[open,shut]:[shut,open]},opts);
+ if(!closing)$$('.pillArt',next).forEach((p,i)=>p.animate([
+  {translate:'0 -4px',rotate:'-14deg'},{translate:'0 3px',rotate:'8deg',offset:.5},{translate:'0 0',rotate:'0deg'}
+ ],{duration:450,delay:60+i*55,easing:'ease-out'}))
+};
+function tray(d,week){
+ const compact=tactile()||!S.doseWeek;
+ return `<div class="doseTray ${compact?'':'expanded'}">${week.map(({date:day,list:L})=>{
+  const done=L.filter(x=>x.v>0).length;
   const half=pm=>{
    const items=L.filter(x=>(x.t>='12:00')===pm),active=items.some(x=>!x.v);
    return `<span class="bin ${active?'filled':''}">${items.filter(x=>!x.v).slice(0,3).map(x=>pill(x.r)).join('')}${items.length&&!active?ic(items.every(x=>x.v>0)?'check':'x'):''}<i></i></span>`
   };
   return `<button data-a="doseDate" data-d="${day}" aria-pressed="${day===d}" aria-label="${fmt(day,'g')} · ${done} / ${L.length} alındı">
-  <span>${GUNK[dow(day)]}</span><b>${pd(day).getDate()}</b><span class="doseDots">${L.slice(0,4).map(x=>`<i class="${x.v>0?'fill':x.v<0?'miss':''}" style="--dot:${tint(x.r)}"></i>`).join('')}</span>${S.doseWeek?half(false)+half(true):''}</button>`
+  <span>${GUNK[dow(day)]}</span><b>${pd(day).getDate()}</b><span class="doseDots">${L.slice(0,4).map(x=>`<i class="${x.v>0?'fill':x.v<0?'miss':''}" style="--dot:${tint(x.r)}"></i>`).join('')}</span>${compact?'':half(false)+half(true)}</button>`
  }).join('')}</div>`
 }
 export function medicine(d,list){
- const M=medDue(d),left=M.filter(x=>!x.v).length;
+ S.doseWeek??=conf('weekCase',tactile());
+ const showCase=tactile()&&S.doseWeek;
+ if(!showCase||S.doseBin?.d!==d)S.doseBin=null;
+ const slot=S.doseBin?.slot;
+ const start=wkStart(d,conf('first',1));
+ const week=Array.from({length:7},(_,i)=>{
+  const date=addD(start,i);
+  return {date,list:medDue(date)}
+ });
+ const M=week.find(day=>day.date===d).list,left=M.filter(x=>!x.v).length;
  return `<div class="medLayout ${moving()?'':'still'}"><div><div class="doseIntro"><div><small>${fmt(d,'g')}</small><h2>${left?left+' doz bekliyor':M.length?'Gün tamamlandı':'Doz planı'}</h2></div>
  <button class="ib" data-a="doseEffects" aria-label="İlaç animasyonları ve titreşim" aria-pressed="${conf('doseMotion',true)}">${ic('zap')}</button></div>
  <div class="doseTools"><button class="ib" data-a="hdn" data-n="-7" aria-label="Önceki hafta">${ic('chevron-left')}</button><button data-a="hdt">Bugün</button><button class="ib" data-a="hdn" data-n="7" aria-label="Sonraki hafta">${ic('chevron-right')}</button>
  <button class="btn sm" data-a="doseWeek" aria-expanded="${!!S.doseWeek}">${ic('calendar-days')}${S.doseWeek?'Küçült':'Haftalık kutu'}</button></div>
- ${tray(d)}${S.doseWeek?'<p class="trayKey">Üst sıra öğleden önce · Alt sıra öğleden sonra</p>':''}
- ${packs(d,M)}</div><div class="doseStock"><h3>İlaçlarım ve stok</h3>${list}</div></div>`
+ ${tray(d,week)}${showCase?weeklyCase(d,slot,week):S.doseWeek?'<p class="trayKey">Üst sıra öğleden önce · Alt sıra öğleden sonra</p>':''}
+ ${packs(d,slot==null?M:M.filter(x=>period(x)===slot),slot!=null)}</div><div class="doseStock"><h3>İlaçlarım ve stok</h3>${list}</div></div>`
 }

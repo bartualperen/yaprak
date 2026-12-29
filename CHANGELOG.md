@@ -1,3 +1,11 @@
+# 2.0.1 · Derleme 30 · Deneme sürümü
+
+- **Odaklan** ekranında üç çaydan birine dokun veya çayı fincana sürükle. Poşeti hareket ettirerek çayı karıştırabilirsin. Renk oturum ilerledikçe koyulaşır. Çayı değiştirmek süreyi etkilemez.
+- **Sağlık → İlaçlar** altında haftalık kutunun üst sırası öğleden önceyi, alt sırası 12.00 ve sonrasını gösterir. Kapak yalnızca o bölümün listesini açar. Aynı kapağa tekrar dokunarak veya **Tüm günü göster** ile filtreyi kaldırabilirsin. Kayıt, stok ve geri alma işlemleri önceki sürümdeki gibi çalışır.
+- **Sağlık → Bugün** ve **Beslenme** bölümlerinde su bardakları kayda göre dolar. Son dolu bardağa dokunmak sayıyı bir azaltır.
+- Not klasörlerinin açılışı, takvim ve ödeme sayfaları, menüler, düğmeler ve geçişler ortak bir görünüme kavuştu. PDF ve çizim yüzeylerine efekt uygulanmaz.
+- **Diğer → Görünüm** altında **Canlı yüzeyler** ile önceki sade görünüme dönebilir, **Hareket efektleri** ile animasyonları ayrıca kapatabilirsin. Cihazın azaltılmış hareket tercihi de dikkate alınır.
+
 # 2.0.0 · Derleme 29 · Deneme sürümü
 
 ## PDF ve Notlar

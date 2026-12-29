@@ -3,7 +3,7 @@ export const A={};                       // data-a eylemleri
 export const S={view:'cal',calv:'month',sel:null,cur:null,side:true,q:''};
 export const hooks={render(){},go(){}};
 export const render=()=>hooks.render();
-export const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const calm=()=>document.documentElement.hasAttribute("data-quiet")||matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** Görünümü yumuşak geçişle değiştirir */
 export const fade=f=>{if(calm()||!document.startViewTransition||document.visibilityState!=='visible')return f();try{const t=document.startViewTransition(f);t.finished.catch(()=>{});t.ready.catch(()=>{});return t}catch{f()}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const f=A[el.dataset.a];if(f){if(el.tagName==='A')e.preventDefault();f(el,e)}});

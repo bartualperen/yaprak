@@ -1,0 +1,204 @@
+/* Dimensional surfaces share the user's palette. The ink and document pages stay unfiltered. */
+:root[data-tactile]{
+ --rim:light-dark(#fffffff2,#ffffff24);
+ --shade:light-dark(#24304c28,#0007);
+ --cast:0 1px 1px var(--rim) inset,0 -1px 1px #15294417 inset,0 2px 3px #1529440c,0 7px 15px -8px var(--shade);
+ --glaze:linear-gradient(155deg,light-dark(#fff9,#fff1),transparent 44%,#142a4e06);
+ --well:inset 0 2px 4px light-dark(#2f48611c,#06091480),0 1px 0 var(--rim);
+ --gloss:radial-gradient(ellipse 80% 130% at var(--glint,24%) -22%,light-dark(#fff7,#ffffff36),transparent 68%);
+}
+:root[data-tactile][data-style=mist]:not(.hasbg){
+ --paper:light-dark(#fffefa,#292d35);
+ --fog:light-dark(#f5f5f2,#14171b);
+ --line:light-dark(#40507121,#b4d0fc1e);
+ --surface:var(--cast);
+ --wash:linear-gradient(153deg,color-mix(in srgb,var(--cool) 18%,var(--paper)),var(--pane) 46%,color-mix(in srgb,var(--warm) 13%,var(--paper)));
+ --bloom:radial-gradient(ellipse at 13% 0%,color-mix(in srgb,var(--cool) 20%,var(--card)),transparent 87%),linear-gradient(170deg,var(--paper) 38%,var(--pane));
+}
+[data-tactile] #app :is(.fcm,.study-box,.fcs,.homeAgenda,.dailyProgress,.homeResume,.weekPanel,.cashTotal,.nextSession,.recentReading,.medLayout .doseStock,.hc1,.hbt,.dcard,.exg>section,.planHint,.set section:not(.tls,.warn)){
+ box-shadow:var(--cast);border-radius:20px
+}
+[data-tactile] #app :is(.seg,.srch,.findSetting,#foct,.timeControls:not(.active)){
+ box-shadow:var(--well);border-radius:14px;background-color:var(--soft)
+}
+[data-tactile] #app :is(.seg button.on,.nav2 .on,.btn,.timeControls button,.note-actions button,.homeLink,.nextSession,.recentReading,.tls button),[data-tactile] .ov .btn{
+ box-shadow:var(--cast);background-image:var(--gloss),linear-gradient(175deg,#ffffff12,#21385809)
+}
+[data-tactile] .btn.pri,[data-tactile] #app :is(.btn.pri,.note-actions button:first-child,.timeControls [aria-pressed=true]){
+ background-image:linear-gradient(165deg,#fff3,#fff0 47%,#00102418);
+ box-shadow:inset 0 1px 1px #ffffff94,inset 0 -2px 2px #00163021,0 3px 7px -3px var(--shade)
+}
+[data-tactile] .homeLink{border-radius:14px;padding-inline:10px}
+[data-tactile] .tg>i{box-shadow:inset 0 1.5px 3px #17294647,0 1px 0 var(--rim)}
+[data-tactile] .tg>i:before,[data-tactile] .tg>i:after{box-shadow:0 1.5px 3px #16284244}
+[data-tactile] #app #fab{border-radius:34%;background-image:linear-gradient(150deg,#fff4,#ffffff03 50%,#0002);box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 2px #0002,0 3px 4px #12274115,0 9px 18px -7px #13264355}
+[data-tactile] :is(.ov .sheet,.menu){box-shadow:inset 0 1px 1px var(--rim),0 5px 10px #0d1d3118,0 25px 60px #0d1d312e}
+[data-tactile] .sheet footer>.btn{border-radius:14px}
+[data-tactile] #app .tls button{border-radius:18px;gap:9px}
+[data-tactile] #app .tls button .ic{
+ --pigment:#5586c1;flex:none;width:37px;height:37px;border-radius:31%;padding:8px;
+ background:linear-gradient(130deg,#fff4,transparent 44%,#0002),var(--pigment);
+ color:#fff;stroke-width:1.85;box-shadow:inset 0 1px 1px #fffb,inset 0 -2px 2px #00163733,0 3px 5px #29365630;
+}
+[data-tactile] #app .tls :is([data-v=tasks],[data-v=diary],[data-a=voice]) .ic{--pigment:#df743d}
+[data-tactile] #app .tls :is([data-v=health],[data-v=habit]) .ic{--pigment:#dc556b}
+[data-tactile] #app .tls :is([data-v=pay],[data-v=exp],[data-v=rules]) .ic{--pigment:#248778}
+[data-tactile] #app .tls :is([data-v=codes],[data-v=focus],[data-a=scancode]) .ic{--pigment:#7968ba}
+[data-tactile] .library .folio{--stock:color-mix(in srgb,var(--tint) 31%,var(--card));box-shadow:0 10px 13px -9px var(--shade)}
+[data-tactile] .library .folio:before{background:linear-gradient(0deg,#16335921,#fff2),var(--stock);box-shadow:inset 0 2px 2px #fff8}
+[data-tactile] .library .pocket{border-radius:10px 10px 14px 14px;box-shadow:inset 0 1px 1px #ffffff9e,inset 0 -2px 3px #122a541a,0 -3px 9px #101d3510;background:var(--gloss),linear-gradient(150deg,color-mix(in srgb,var(--stock) 78%,transparent),var(--stock) 80%);padding-top:13px}
+[data-tactile] .library .nc:not(.cl){background:var(--gloss),linear-gradient(161deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--soft)));box-shadow:var(--cast)}
+[data-tactile] #app .v-month .mg,[data-tactile] #app .pcard{box-shadow:inset 0 1px var(--rim),0 3px 0 -1px var(--card),0 4px 0 -1px var(--line),0 6px 0 -2px var(--card),0 9px 10px -6px var(--shade)}
+[data-tactile] #app .mg .wd{background:linear-gradient(178deg,var(--card),var(--soft));box-shadow:inset 0 1px var(--rim)}
+[data-tactile] #app .mg .dc.sel{background:linear-gradient(145deg,color-mix(in srgb,var(--pri) 8%,var(--card)),var(--soft));box-shadow:inset 0 0 0 1px var(--acc,var(--pri)),inset 0 2px 4px #07172c1c}
+[data-tactile] #app .dc.td .nn,[data-tactile] #app .pdg .sel{background-image:linear-gradient(150deg,#ffffff4d,#fff0 60%,#0001);box-shadow:inset 0 1px 1px #fff7,0 2px 3px #1f2e4626}
+[data-tactile] #app .pcard{background-image:var(--glaze)}
+[data-tactile] #app .ck{box-shadow:inset 0 2px 3px #12214f1c,0 1px var(--rim)}
+[data-tactile] .timeControls:not(.active){padding:4px;gap:2px}
+[data-tactile] #app .timeControls button:not([aria-pressed=true]){box-shadow:none;background:none;border-color:transparent}
+[data-tactile] #app #nav .on{background-image:var(--glaze)}
+@media(min-width:820px){
+ [data-tactile] #app #nav .on{box-shadow:var(--cast)}
+ [data-tactile] #app .nav2 .on{box-shadow:inset 0 1px 1px var(--rim),0 2px 4px #0001}
+}
+@media(max-width:819px){
+ [data-tactile] #app #nav .on{background-image:none}
+ [data-tactile] #app #nav:before{box-shadow:0 1px 2px #fff7 inset,0 -1px 2px #1630502e inset,0 2px 5px #14274016;background-image:linear-gradient(140deg,#fff4,#fff0 53%,#739cce25)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ [data-tactile]:not([data-quiet]) #main :is(.tls button,.nc,.folio,.recentReading,.nextSession){transition:translate .22s cubic-bezier(.2,.8,.3,1.3),box-shadow .22s}
+ [data-tactile]:not([data-quiet]) #main :is(.tls button,.nc,.folio,.recentReading,.nextSession):hover{translate:0 -2px;box-shadow:0 9px 18px -7px var(--shade),inset 0 1px var(--rim)}
+}
+@media(prefers-reduced-motion:no-preference){
+ [data-tactile]:not([data-quiet]) #app #nav .on .ic{animation:keyLift .36s cubic-bezier(.24,.86,.3,1.24)}
+ [data-tactile]:not([data-quiet]) #app .dc.sel .dayMarks{animation:markUp .32s ease-out}
+ [data-tactile]:not([data-quiet]) #app .ck.on .ic{animation:keyLift .26s ease-out}
+ [data-tactile]:not([data-quiet]) #app .tg>i:after{transition:transform .26s cubic-bezier(.2,.8,.3,1.22)}
+}
+@keyframes keyLift{0%{scale:.82;rotate:-6deg}60%{scale:1.13;rotate:3deg}100%{scale:1;rotate:0deg}}
+@keyframes markUp{from{translate:0 4px;opacity:.4}to{translate:0;opacity:1}}
+html[data-quiet] *,html[data-quiet] *::before,html[data-quiet] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+
+/* Porcelain, steeping tea and fabric sachet. */
+[data-tactile] #app .fcg .fcm{gap:10px;padding-block:20px;background:radial-gradient(ellipse at 54% 43%,var(--card),transparent 70%),var(--bloom,var(--soft));overflow:hidden}
+[data-tactile] #app .fcm #foc{width:min(100%,300px);height:auto;aspect-ratio:auto;background:transparent;box-shadow:none;display:grid;place-items:center;container-type:normal}
+[data-tactile] #app .fcm #foc b{position:static;font-size:clamp(46px,6vw,66px);font-weight:430;line-height:1;letter-spacing:-.055em;font-stretch:98%}
+[data-tactile] #app .fcm #foc svg{display:none}
+[data-tactile] #app .fcm>p{font-size:14px;color:var(--mute);font-weight:550;letter-spacing:.02em}
+.teaSet{width:min(100%,340px);isolation:isolate;user-select:none}
+.cupScene{position:relative;width:100%;aspect-ratio:300/240;container-type:inline-size}
+.teaSet :is(.saucer,.china,.liquid,.handle,.sachet,.labelTea,.thread,.shine){position:absolute;pointer-events:none}
+.teaSet .saucer{inset:2% 12%;border-radius:50%;background:radial-gradient(circle at 53% 55%,#b6b1aa 0 46%,#e4e0dc 57%,#faf9f7 63%,#fff 66%,#dedcd9 72%);box-shadow:inset 0 1px 3px #fff,2px 6px 5px #100e192e,6px 16px 18px -6px #17162446,1px 1px 1px #95877c4f}
+.teaSet .handle{left:75%;top:44%;width:15%;height:12%;background:linear-gradient(#b0aba5,#fff 20%,#f6f3ee 55%,#bbb6ae 95%);border-radius:25% 52% 52% 22%;box-shadow:2px 4px 4px #231c2038,1px 1px 1px #fff inset}
+.teaSet .china{inset:10% 18%;border-radius:50%;background:linear-gradient(147deg,#f6f5f2 24%,#fff 48%,#d9d7d2);box-shadow:inset 0 0 2px #b1ada9,0 1px 2px #534e4733,5px 9px 10px #251e202f,13px 17px 12px -6px #403a4244}
+.teaSet .liquid{inset:4.2%;border-radius:50%;overflow:hidden;pointer-events:auto;box-shadow:0 -1px 1px #a1968770,0 1px 2px white}
+.brew{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.brew:active{cursor:grabbing}
+.teaSet .shine{inset:0;border-radius:50%;background:radial-gradient(ellipse at 74% 82%,#fff3,transparent 40%),radial-gradient(ellipse at 80% 44%,#fff4,transparent 6%),linear-gradient(152deg,#535a6915 25%,transparent 50%);box-shadow:inset 7px 10px 14px #1a1d353e,inset 0 -4px 6px #fff9,inset 0 0 2px 2px #fff7}
+.teaSet .shine:after{content:"";position:absolute;top:12%;left:23%;width:25%;height:22%;border-radius:16%;background:linear-gradient(90deg,#fff3 46%,transparent 46% 52%,#fff3 52%),linear-gradient(transparent 47%,#52608118 47% 52%,transparent 52%);transform:rotate(-24deg) skew(-9deg);filter:blur(1px)}
+.teaSet .thread{inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#f7f4e5;stroke-width:1.45;filter:drop-shadow(1px 1px 1px #291f2c66)}
+.teaSet .sachet{left:50%;top:50%;width:13.7%;height:auto;aspect-ratio:132/152;border-radius:5%;opacity:.91;box-shadow:0 1px 3px #100b3340,0 5px 7px #140d3455}
+.labelTea{top:83%;left:11%;width:8.6%;height:12%;rotate:12deg;background:linear-gradient(125deg,#fff,#ece8dc);border-radius:6%;box-shadow:1px 2px 3px #0e132f42;display:grid;place-items:center}
+.labelTea i{display:block;background:var(--tintTea);border-radius:75% 5%;rotate:-10deg;width:41%;height:32%}
+.labelTea i:after{content:"";display:block;width:85%;height:1px;background:#fff9;rotate:-38deg;translate:12% 395%}
+.teaPicker{display:flex;gap:16px;justify-content:center;margin-top:4px}
+.teaPicker button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;padding:4px;touch-action:none;cursor:grab;box-shadow:inset 0 2px 4px #15173024,0 1px 1px var(--rim);background:var(--soft)}
+.teaPicker canvas,.teaDrag{width:100%;height:100%;box-shadow:0 1px 3px #140d2554;border-radius:50%;border:1px solid #26284349}
+.teaPicker [aria-pressed=true]{outline:2px solid var(--tintTea);outline-offset:1px;background:var(--card)}
+.teaDrag{position:fixed;inset:0 auto auto 0;z-index:99;width:40px;height:40px;pointer-events:none;box-shadow:1px 4px 9px #0005}
+.overCup .liquid{outline:3px solid #ffffffb0;outline-offset:-4px}
+@media(max-width:819px),(max-height:760px){
+ .teaSet{width:min(100%,278px)}
+ [data-tactile] #app .fcg .fcm{gap:8px;padding-block:15px}
+ [data-tactile] #app .fcm #foc b{font-size:48px}
+ .teaPicker button{width:39px;height:39px}
+}
+
+/* Clear moulded case. Empty compartments carry an embossed time-of-day mark. */
+.weeklyCase{
+ display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px 3px;
+ container-type:inline-size;isolation:isolate;padding:6px;
+ background:linear-gradient(123deg,#c7e8f9,#7db1da 38%,#aacfe8 61%,#709eca);
+ border-radius:17px;box-shadow:inset 1px 2px 1px #ffffff94,inset -1px -3px 2px #2b547995,0 2px 0 #6290b8,0 8px 16px -5px #284e7661;
+}
+.weeklyCase .drawer{
+ position:relative;width:100%;height:clamp(46px,14cqw,74px);
+ color:#0c466a;perspective:200px;border-radius:clamp(8px,2.7cqw,14px);
+ background:linear-gradient(150deg,#6ba1cc,#a0cdee 55%,#d4f0ff);
+ box-shadow:inset 1px 5px 7px #11375a80,inset 0 0 0 1px #457ca881,0 1px 1px #fff7;
+}
+.weeklyCase .drawer>.pillArt{font-size:clamp(5px,1.99cqw,10px)}
+.weeklyCase .drawer>.pillArt:first-child:not(:only-of-type){transform:rotate(-32deg) translate(-6%,2%)}
+.weeklyCase .drawer>.pillArt:nth-child(2){transform:translate(16%,70%) rotate(18deg)}
+.weeklyCase .drawer>.pillArt:nth-child(3){transform:translate(-15%,-74%) rotate(23deg)}
+.weeklyCase .drawer>.lid:last-child{
+ display:grid;place-items:center;
+ border:1px solid #ecf9ffab;
+ background:linear-gradient(151deg,#ffffffac,#ffffff17 23%,#6ca4d126 52%,#e2f6ff31 74%,#f9ffff89),linear-gradient(#87bfed2e,#97ccf867);
+ box-shadow:inset 1px 2px 2px #fffd,inset -1px -2px 3px #246ba889,0 2px 2px #17446c40;
+ transform-origin:50% 2%;pointer-events:none
+}
+.weeklyCase .lid .ic{color:#436e974d;width:clamp(13px,4.6cqw,21px);filter:drop-shadow(0 1px 0 #fff8)}
+.weeklyCase .lid:before{content:'';position:absolute;top:2px;left:19%;width:61%;height:3px;border-radius:3px;background:linear-gradient(90deg,#1f679535,#fffc,#2168ad25);box-shadow:0 1px 1px #fff8}
+.weeklyCase .lid:after{content:'';position:absolute;bottom:3px;width:34%;height:4px;box-shadow:inset 0 1px 1px #ffffffdb,0 1px 1px #28568675;border-radius:6px}
+.weeklyCase .drawer.orange>.lid:last-child{
+ background:linear-gradient(144deg,#ffdab388,#ff77003d 39%,#fff3),#ff7f1abe;
+ border-color:#ffdda8;box-shadow:inset 0 2px 2px #fff9,inset 0 -3px 3px #cc4b19c7,0 2px 3px #64270b45
+}
+.weeklyCase .drawer[aria-pressed=true]{z-index:2;box-shadow:inset 0 5px 8px #153c6da6,inset 0 -1px 2px #fff8,0 0 0 2px #fe9244}
+.weeklyCase .drawer[aria-pressed=true]>.lid:last-child{transform:rotateX(107deg)}
+.caseKey{display:flex;gap:4px;align-items:center;justify-content:space-between;margin:8px 1px 12px;min-height:38px;color:var(--mute);font-size:12px}
+.caseKey span,.caseKey button{display:flex;align-items:center;gap:5px}
+.caseKey .ic{width:15px;height:15px}
+.caseKey button{color:var(--acc,var(--blue));font-weight:600;padding:8px}
+[data-tactile] .medLayout .doseTray{margin-bottom:10px}
+[data-tactile] .medLayout .doseTray [aria-pressed=true]{box-shadow:inset 0 1px 1px #fff4,0 3px 5px #13203521}
+@media(max-width:360px){
+ .caseKey{font-size:11px}
+ .weeklyCase{gap:5px 2px;padding-inline:4px;border-radius:13px}
+}
+
+/* Motions follow the recorded quantity. Refreshes and day switches stay still. */
+[data-tactile] #app .wtr{margin:0;gap:2px;display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr))}
+[data-tactile] #app .wtr button{background:none;width:100%;min-width:0}
+[data-tactile] #app .wtr button:hover{background:var(--soft)}
+[data-tactile] .wtr button .ic{display:none}
+[data-tactile] .wtr button i{
+ position:relative;display:block;width:26px;height:33px;overflow:hidden;
+ border:1px solid light-dark(#a7bfce,#82a2b9);border-radius:4px 4px 8px 8px;
+ background:linear-gradient(100deg,#8fa8c244,#f5ffff66 38%,#92b1c831 70%,#759aba44);
+ box-shadow:inset 0 1px 2px #fff8,0 3px 3px -2px var(--shade)
+}
+[data-tactile] .wtr i:before{
+ content:'';position:absolute;inset:18% -3px 2px;
+ background:radial-gradient(circle at 69% 33%,#ffffffbe 1px,transparent 2px),radial-gradient(circle at 59% 60%,#ffffff94 1.3px,transparent 2px),linear-gradient(#93e3ff,#3b96da 75%,#60bee8);
+ box-shadow:inset 0 2px 1px #cff6ff;transform:translateY(120%);border-radius:45% 55% 6px 6px/21% 18% 5px 5px
+}
+[data-tactile] .wtr i:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(86deg,#14346121,#ffffff87 20%,transparent 36% 78%,#fff4 89%,transparent);box-shadow:inset 0 -2px 2px #e9fdff9e}
+[data-tactile] .wtr .on i:before{transform:none}
+[data-tactile] #app .v-month .cv::before,[data-tactile] #app .pcal>.rings{
+ display:block;top:-9px;transform:scaleY(.66);opacity:.88;filter:drop-shadow(0 1px 1px #19273b25)
+}
+[data-tactile] #app .pcal>.rings{top:-11px}
+@media(prefers-reduced-motion:no-preference){
+ [data-tactile]:not([data-quiet]) .wtr .pour i:before{animation:fillGlass .48s var(--delay) ease-in-out backwards}
+ [data-tactile]:not([data-quiet]) .wtr .pour:not(.on) i:before{animation-direction:reverse}
+ [data-tactile]:not([data-quiet]) .folio .pocket{transform-origin:bottom;transition:transform .22s}
+ [data-tactile]:not([data-quiet]) .folio:is(:active,:focus-visible) .pocket{transform:perspective(240px) rotateX(-18deg)}
+ [data-tactile]:not([data-quiet]) .folio:active .folioPaper{transform:translateY(-9px) rotate(-4deg)}
+}
+@keyframes fillGlass{
+ 0%{transform:translateY(120%)}
+ 55%{transform:translateY(8%) rotate(-12deg)}
+ 79%{transform:translateY(-3%) rotate(7deg)}
+ 100%{transform:none}
+}
+
+/* Keep the timer controls close to the cup on shorter displays. */
+@media(max-height:800px){
+ .teaSet{width:min(100%,clamp(165px,calc(100dvh - 520px),278px))}
+ [data-tactile] #app .fcg .fcm{gap:6px;padding-block:12px}
+}
+@media(max-height:680px){
+ [data-tactile] #app .fcm #foc b{font-size:40px}
+}

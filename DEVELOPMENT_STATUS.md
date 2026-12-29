@@ -1,3 +1,12 @@
+# Yaprak 2.0.1 · Derleme 30 · Deneme paketi
+
+Android sürüm kodu 30, Windows dosya sürümü 2.0.1.30. Yerel eşitleme protokolü ve kayıt biçimi korunuyor.
+
+- `web/js/tactile.js` ve `web/tactile.css` yüzey ve hareket tercihlerini yönetir. Sekme animasyonları yalnızca görünüm değiştiğinde tetiklenir. Düğmeler kalem girişini veya kaydırmayı yakalamaz.
+- `web/js/tea.js` gerçek zamanlayıcıyı okur. Canvas çizimi dış görsel veya ağ bağlantısı gerektirmez. Görünmeyen fincan çizilmez. Sayfadan çıkarken çizim döngüsü, gözlemci, zaman aralığı ve sürükleme görseli temizlenir.
+- `tests/tactile.cjs` fare, dokunma ve klavye ile çay seçimini, sayaç durumunu, su kaydını, azaltılmış hareketi, sade görünümü ve ayar kalıcılığını denetler. `tests/dose.cjs` kutu filtreleri, kayıt, geri alma ve stok değişimlerini üç ekran genişliğinde sınar.
+- Fiziksel Android cihazda ve Windows kurulumundan sonra dokunmatik gecikmesi, pil tüketimi ve ekran ölçeklendirmesi ayrıca doğrulanmalı.
+
 # Yaprak 2.0.0 · Derleme 29 · Deneme paketi
 
 Çalışma dalı `feature/2.0`. Android sürüm kodu 29, Windows dosya sürümü 2.0.0.29. Yerel eşitleme protokolü değişmedi.
