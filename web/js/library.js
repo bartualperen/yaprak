@@ -1,6 +1,6 @@
 import {visible} from './spaces.js';
 import {$,$$,ic,esc,color,plain} from './util.js';
-import {all,conf,setConf,get,fileUrl} from './store.js';
+import {all,conf,confIds,setConf,get,fileUrl} from './store.js';
 import {A,render,menu} from './ui.js';
 import {thumb} from './ink.js';
 
@@ -57,7 +57,7 @@ A.foldLibrary=()=>{setConf('foldLibrary',!conf('foldLibrary',false));render()};
 // Keep reading history device-local. Recheck the current library and locks on every render.
 function readingShelf(main,list){
  const allowed=new Set(list.map(n=>n.id));
- const recent=conf('readRecent',[]).map(id=>get(id)).filter(n=>
+ const recent=confIds('readRecent').map(id=>get(id)).filter(n=>
   n&&allowed.has(n.id)&&!n.lock&&!n.in&&n.pages?.some(p=>p.pdf));
  if(!recent.length)return;
  const shelf=document.createElement('section');
@@ -79,7 +79,7 @@ function readingShelf(main,list){
    ...recent.map(doc=>({icon:'file-text',t:doc.title||'PDF belgesi',f:()=>A.note({dataset:{id:doc.id}})})),
    '-',
    {icon:'x',t:'Geçmişten kaldır',f(){
-    setConf('readRecent',conf('readRecent',[]).filter(id=>id!==n.id));render()
+    setConf('readRecent',confIds('readRecent').filter(id=>id!==n.id));render()
    }},
    {icon:'history',t:'Okuma geçmişini temizle',f(){setConf('readRecent',[]);render()}}
   ])

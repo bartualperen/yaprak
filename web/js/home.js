@@ -1,42 +1,67 @@
 import {calendarDays as days,visible,within} from './spaces.js';
 
 import {$,esc,ic,today,fmt,plain,hm} from './util.js';
-import {get,all,conf,setConf} from './store.js';
+import {get,all,conf,confIds,setConf} from './store.js';
 import {A,S,sheet,render,sw,toast} from './ui.js';
 
 import {upNext} from './agendaCard.js';
 const cards={progress:'Günün ilerlemesi',next:'Sıradaki',resume:'Kaldığın yer',agenda:'Günlük program',exam:'Yaklaşan sınav',links:'Kısayollar',week:'Haftalık özet',month:'Aylık rapor'};
-const order=()=>[...new Set([...conf('homeOrder',[]),...Object.keys(cards)])].filter(k=>Object.hasOwn(cards,k));
-function recent(){
- const folder=get(conf('studyFolder')),last=folder&&get(conf('reading:'+folder.id));
- const valid=n=>n&&!n.lock&&!n.trash&&!n.in;
- const notes=visible('note').filter(valid).sort((a,b)=>b.updated-a.updated);
- const read=conf('readRecent',[]).map(id=>get(id)).filter(n=>valid(n)&&n.type==='note'&&within(n));
- return [...new Set([...read,valid(last)&&within(last)?last:null,...notes])].filter(Boolean)
+// Keep the user's ordering when new cards are added. Agenda is always visible.
+const defaults=Object.keys(cards);
+export function homeLayout(){
+ const known=id=>Object.hasOwn(cards,id);
+ const keys=[...new Set([...confIds('homeOrder').filter(known),...defaults])];
+ const hidden=new Set(confIds('homeHidden').filter(id=>known(id)&&id!=='agenda'));
+ return {keys,hidden}
+}
+// Prefer reading history, then the current course, then the most recently edited notes.
+// Keep only the one (Today) or four (desktop) results the UI will actually display.
+function recentNotes(limit){
+ const valid=n=>n?.type==='note'&&!n.lock&&!n.trash&&!n.in;
+ const results=[];
+ const folder=get(conf('studyFolder'));
+ const ids=confIds('readRecent');
+ if(folder)ids.push(conf('reading:'+folder.id));
+ for(const id of ids){
+  const n=typeof id==='string'&&get(id);
+  if(valid(n)&&within(n)&&!results.includes(n))results.push(n);
+  if(results.length===limit)return results
+ }
+ const preferred=results.length;
+ for(const n of visible('note')){
+  if(!valid(n)||results.includes(n))continue;
+  let i=preferred;
+  while(i<results.length&&(results[i].updated||0)>=(n.updated||0))i++;
+  if(i<limit)results.splice(i,0,n);
+  if(results.length>limit)results.pop()
+ }
+ return results
 }
 function link(n){
- const page=n.pages?Math.min(n.pages.length,conf('readPage:'+n.id,1)):0;
+ const saved=conf('readPage:'+n.id,1);
+ const page=n.pages?.length?Math.min(n.pages.length,Number.isInteger(saved)&&saved>0?saved:1):0;
  const study=n.folder&&n.folder===conf('studyFolder');
  return `<button class="homeLink" data-a="${study?'studyOpen':'note'}" data-id="${esc(n.id)}" data-page="${page}">${ic(page?'file-text':'notebook-pen')}<span>${esc(n.title||'Adsız not')}<small>${esc(get(n.folder)?.name||'Notlar')}${page?' · '+page+' / '+n.pages.length:''}</small></span>${ic('chevron-right')}</button>`
 }
 export function arrangeHome(root){
  const box=$('.daily',root),header=$('.hb1',box);
  header.insertAdjacentHTML('beforeend',`<button class="ib" aria-label="Bugün ekranını düzenle" data-a="homeSettings">${ic('settings-2')}</button>`);
- box.classList.toggle('splitDay',order().join()===Object.keys(cards).join());
- box.insertAdjacentHTML('beforeend',upNext());
+ const {keys,hidden}=homeLayout();
+ box.classList.toggle('splitDay',keys.every((key,i)=>key===defaults[i]));
+ if(!hidden.has('next'))box.insertAdjacentHTML('beforeend',upNext());
  const blocks={next:$('.nextUp',box),progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
- const note=recent()[0];
+ const note=!hidden.has('resume')&&recentNotes(1)[0];
  if(note){
    const resume=document.createElement('section');resume.className='homeResume';
    resume.innerHTML='<small>Kaldığın yerden devam et</small>'+link(note);blocks.resume=resume
  }
- for(const key of order()){
+ for(const key of keys){
   const node=blocks[key];if(!node)continue;
-  if(conf('homeHidden',[]).includes(key))node.remove();else box.append(node)
+  if(hidden.has(key))node.remove();else box.append(node)
  }
 }
 A.homeSettings=()=>{
- const keys=order(),hidden=new Set(conf('homeHidden',[]));
+ const {keys,hidden}=homeLayout();
  const el=sheet('Bugün ekranı',`${sw('start',conf('homeStart',false),'Açılışta Bugün’ü göster')}<h4>Kartlar</h4><div class="tabOrder"></div><p class="hint">İçeriği olmayan kartlar otomatik gizlenir. Günlük program her zaman görünür.</p>`,
  {cls:'small tabPrefs',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});
  const list=$('.tabOrder',el);
@@ -67,7 +92,7 @@ export function desktop(){
    <button class="btn pri" data-a="showToday">Bugünün programı</button>
    ${upcoming.length?'<h4>Günün devamı</h4>'+upcoming.map(x=>`<button class="homeLink" data-a="showToday"><time>${esc(x.t)}</time><span>${esc(x.r.title)}</span></button>`).join(''):''}
    ${exams.length?'<h4>Yaklaşan sınavlar</h4>'+exams.map(r=>`<button class="homeLink" data-a="open" data-k="exam" data-id="${esc(r.id)}" data-s="${r.date}"><span>${esc(r.title)}<small>${fmt(r.date,'g')}</small></span></button>`).join(''):''}
-   <h4>Son notlar</h4>${recent().slice(0,4).map(link).join('')||'<p class="hint">Henüz not yok.</p>'}</aside>`)
+   <h4>Son notlar</h4>${recentNotes(4).map(link).join('')||'<p class="hint">Henüz not yok.</p>'}</aside>`)
  }
 }
 A.deskPanel=()=>{setConf('deskPanel',!conf('deskPanel',false));render()};

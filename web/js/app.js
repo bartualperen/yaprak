@@ -238,7 +238,7 @@ let rw=innerWidth;addEventListener('resize',deb(()=>{if((S.view==='cal'||S.view=
 const flushAll=()=>{flushNote();flushInk();flushPrivate();return st.finishWrites()};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll()});addEventListener('pagehide',flushAll);window.flushAll=flushAll;
 let td=today();setInterval(()=>{
  checkPalette();
- if(S.daily&&S.view==='cal'&&!$('.page')&&!openDialogs()&&!$('#main :focus')&&!conf('homeHidden',[]).includes('next')){
+ if(S.daily&&S.view==='cal'&&!$('.page')&&!openDialogs()&&!$('#main :focus')){
   const card=$('.nextUp');
   if(card){const html=upNext();if(html)card.outerHTML=html;else card.remove()}
  }

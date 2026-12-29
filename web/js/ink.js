@@ -7,7 +7,7 @@ import {getStroke} from '../lib/freehand.mjs';
 import {$,$$,esc,ic,deb,color,uid} from './util.js';
 import {fvObjs,formLayer} from './form.js';
 import {A,toast,menu,sheet,render,choose,ask,askText,mount,unmount,openDialogs,calm} from './ui.js';
-import {flush,trackWrite,db,get,put,patch,addFile,fileUrl,trash,conf,setConf,addVer,onChange,keepCopy} from './store.js';
+import {flush,trackWrite,db,get,put,patch,addFile,fileUrl,trash,conf,confIds,setConf,addVer,onChange,keepCopy} from './store.js';
 import {pdfDoc,withPdf} from './docs.js';
 import {Desk,And} from './native.js';
 import {textLayer,lines as pdfLines,search,toHtml} from './pdfx.js';
@@ -114,7 +114,7 @@ export function openInk(n,page){closeInk();const el=document.createElement('div'
   const pdf=ed.pages.some(p=>p.pdf);
   if(pdf){
    ed.tool='ha';el.classList.add('reader');
-   if(!n.lock&&!n.in)setConf('readRecent',[n.id,...conf('readRecent',[]).filter(id=>id!==n.id)].slice(0,10))
+   if(!n.lock&&!n.in)setConf('readRecent',[n.id,...confIds('readRecent').filter(id=>id!==n.id)].slice(0,10))
   }
   const tools=pdf?[['ha','hand','Kaydır veya dokunarak düzenle'],...TOOLS.slice(0,6),PT[0],PT[2]]:TOOLS;
   el.innerHTML=`<header class="ph1"><button class="ib" data-i="close" aria-label="Geri">${ic('chevron-left')}</button><input class="et" value="${esc(n.title||'')}" placeholder="Başlık" aria-label="Başlık" autocomplete="off"><span class="es"></span>${pdf?`<button class="ib" data-i="tools">${ic('pen-line')}</button>`:''}<button class="ib" data-i="undo" aria-label="Geri al">${ic('undo-2')}</button><button class="ib" data-i="redo" aria-label="Yinele">${ic('redo-2')}</button><button class="ib wide" data-i="find" aria-label="Metinde ara">${ic('search')}</button><button class="ib" data-i="pages" aria-label="Sayfalar" title="Sayfalar">${ic('files')}</button><button class="ib" data-i="side" aria-label="Yan yana aç" title="Yan yana aç">${ic('columns-2')}</button><button class="ib" data-i="menu" aria-label="Seçenekler">${ic('ellipsis-vertical')}</button></header>

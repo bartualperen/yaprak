@@ -153,6 +153,11 @@ export async function wipe(){pend.clear();if(idb){const t=idb.transaction(['rec'
 // ---- cihaz ayarları
 const L='yaprak:';
 export const conf=(k,d)=>{try{const v=localStorage.getItem(L+k);return v==null?d:JSON.parse(v)}catch{return d}};
+// Ignore stale or malformed list entries without overwriting the user's settings.
+export function confIds(key){
+ const list=conf(key,[]);
+ return Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&id.length))]:[]
+}
 export const setConf=(k,v)=>{try{localStorage.setItem(L+k,JSON.stringify(v));return true}catch(e){document.dispatchEvent(new CustomEvent("saveerror",{detail:e}));return false}};
 
 // Şifreleme ve IndexedDB yazımı tamamlanmadan kapanışı onaylama.
