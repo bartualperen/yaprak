@@ -103,12 +103,17 @@ document.addEventListener('touchend',e=>{
 
 export async function pdfResults(q,box){
  const {lines}=await import('./pdfx.js');
- let count=0;
+ let count=0,lastYield=performance.now();
  for(const n of all('note')){
    if(n.lock||!n.pages)continue;
    for(const [i,p] of n.pages.entries()){
      if(!box.isConnected||count>=25)return;
      if(!p.pdf)continue;
+     if(performance.now()-lastYield>12){
+       await new Promise(resolve=>setTimeout(resolve,0));
+       if(!box.isConnected)return;
+       lastYield=performance.now()
+     }
      try{
        const hit=(await lines(p)).find(l=>norm(l.s).includes(q));
        if(hit&&box.isConnected){

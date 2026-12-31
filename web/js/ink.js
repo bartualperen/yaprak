@@ -52,11 +52,15 @@ export function drawBg(g,p){const H=ph(p),d=darkPaper(p);
   if(p.bg==='week'){g.fillStyle='#5f6470';g.font='600 24px Archivo,sans-serif';g.beginPath();['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'].forEach((n,i)=>{const y=60+i*(H-80)/7;g.fillText(n,30,y+34);g.moveTo(0,y);g.lineTo(W,y)});g.stroke()}}
 // PDF sayfalarının hazır resimleri; toplam piksel sınırlı, en eski kullanılan silinir
 const pdfC=new Map(),PX=(matchMedia('(pointer:coarse)').matches?30:80)*1e6;
-function trim(){let t=0;for(const v of pdfC.values())t+=v.px;for(const [k,v] of pdfC){if(t<=PX||pdfC.size<3)break;if(!v.done)continue;t-=v.px;pdfC.delete(k)}}
+function trim(){let t=0;for(const v of pdfC.values())t+=v.px;for(const [k,v] of pdfC){if(t<=PX)break;if(!v.done)continue;t-=v.px;pdfC.delete(k)}}
+// A hidden reader keeps its visible surfaces, but not duplicate rendered pages.
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)for(const [key,page] of pdfC)if(page.done)pdfC.delete(key)
+});
 /** Yeni bir ölçü gelecekse yarım kalan sayfa çizimlerini bırak */
 const stopPdf=()=>{for(const [k,v] of pdfC)if(!v.done&&v.big){v.off=1;v.task?.cancel();pdfC.delete(k)}};
 async function pdfBg(p,scale,big){const k=p.pdf.file+'|'+p.pdf.n+'|'+(p.rot||0)+'|'+Math.round(scale*W);let q=pdfC.get(k);if(q){q.big&&=big;pdfC.delete(k);pdfC.set(k,q);return q.pr}q={px:W*scale*ph(p)*scale,big};
-  q.pr=withPdf(p.pdf.file,async d=>{if(!d||q.off)return null;const pg=await d.getPage(p.pdf.n);if(q.off)return null;const rotation=(pg.rotate+(p.rot||0))%360,v0=pg.getViewport({scale:1,rotation}),v=pg.getViewport({scale:W*scale/v0.width,rotation}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;q.task=pg.render({canvasContext:c.getContext('2d',{alpha:false}),viewport:v});await q.task.promise;return c}).catch(()=>null).then(c=>{q.done=1;if(!c){if(pdfC.get(k)===q)pdfC.delete(k)}else trim();return q.off?undefined:c});pdfC.set(k,q);return q.pr}
+  q.pr=withPdf(p.pdf.file,async d=>{if(!d||q.off)return null;const pg=await d.getPage(p.pdf.n);if(q.off)return null;const rotation=(pg.rotate+(p.rot||0))%360,v0=pg.getViewport({scale:1,rotation}),v=pg.getViewport({scale:W*scale/v0.width,rotation}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;q.task=pg.render({canvasContext:c.getContext('2d',{alpha:false}),viewport:v});await q.task.promise;return c}).catch(()=>null).then(c=>{q.done=1;q.task=null;if(c)q.px=c.width*c.height;if(!c){if(pdfC.get(k)===q)pdfC.delete(k)}else trim();return q.off?undefined:c});pdfC.set(k,q);return q.pr}
 /** ok(): beklenen dosyalar gelince hâlâ istenip istenmediğini söyler; çizim tek seferde yapılır, ekranda boş kare görünmez */
 export async function paint(c,p,w,{bgOnly,ok}={}){const s=w/W,g=c.getContext('2d');
   const b=p.pdf?await pdfBg(p,s,!!ok):p.img?await img(p.img):null;await fontsFor(p.o||[]);await Promise.all((p.o||[]).filter(o=>o.t==='i').map(o=>img(o.file)));if(ok&&(!ok()||b===undefined))return null;

@@ -1,3 +1,8 @@
+# 3.0.2 · Derleme 42
+
+- Büyük PDF sayfalarında önbellek sınırı gerçek tuval boyutuyla hesaplanır. Arka planda tamamlanmış sayfa kopyaları bırakılır. Uzun aramalar arayüze işlem süresi verir.
+- Wi-Fi geri geldiğinde bekleyen yeniden denemeler birleştirilir. Takvim kaydırmasında dokunma takibi kesilirse geçiş sonlandırılır.
+
 # 3.0.1 · Derleme 41
 
 - Birikim kartı ve hedef ayrıntısında yaprak desenli seramik kumbara.

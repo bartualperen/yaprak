@@ -161,7 +161,7 @@ let lastAddresses=[];
 const priority=e=>e?.name==='OperationError'||e?.message==='HTTP 403'?4:
   ['ROUTE','REFUSED','TIMEOUT','NETWORK','ADDRESS'].includes(e?.message)?1:
   e?.message==='NOT_YAPRAK'?2:3;
-export async function syncNow(loud,candidate){const p=candidate||conf('pair');if(!p)return false;if(st.busy){if(candidate)toast('Eşitleme sürüyor. Bitince tekrar dene.');else again=1;return false}const run=session;clearTimeout(retry);st.busy=true;st.state='Eşitleniyor…';ui();
+export async function syncNow(loud,candidate){const p=candidate||conf('pair');if(!p)return false;if(st.busy){if(candidate)toast('Eşitleme sürüyor. Bitince tekrar dene.');else again=1;return false}const run=session;clearTimeout(retry);lv=null;st.busy=true;st.state='Eşitleniyor…';ui();
   let host=null;try{
     if(!persistent||await window.flushAll?.()===false)throw Error('Telefonda kayıt yapılamadı');
     const k=await key(p.code);let first,last;
@@ -288,7 +288,23 @@ A.pairshow=async()=>{if(!conf('pairCode'))setConf('pairCode',newCode());const i=
   $('[data-nc]',el).onclick=async()=>{setConf('pairCode',newCode());el.close();A.pairshow()}};
 export function start(){if(!conf('dev'))setConf('dev',uid());
   if(Desk){Desk.onSync(async b=>{const r=await serve(b);return r});onChange(()=>wake());if(conf('server')&&conf('pairCode'))Desk.server(true)}
-  if(conf('pair')||And){let t;const go=()=>{clearTimeout(t);t=setTimeout(()=>syncNow(),1500)};onChange(go);document.addEventListener('resume',go);window.addEventListener('online',go);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()});setInterval(()=>document.visibilityState==='visible'&&syncNow(),3e5);setTimeout(syncNow,1500)}
+  if(conf('pair')||And){
+    let pending;
+    const schedule=(delay=1500)=>{
+      clearTimeout(pending);
+      if(!conf('pair')||document.hidden)return;
+      pending=setTimeout(()=>{if(!document.hidden)syncNow()},delay)
+    };
+    const resume=()=>{clearTimeout(retry);failures=0;schedule(450)};
+    onChange(()=>schedule());
+    document.addEventListener('resume',resume);
+    window.addEventListener('online',resume);
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden)return resume();
+      clearTimeout(pending);clearTimeout(retry);lv=null
+    });
+    setInterval(()=>schedule(0),3e5);schedule()
+  }
   if(Art)cloud()}
 // ---- claude.ai üzerindeki web sürümü: kayıtlar kişiye özel veri alanında tutulur
 let col=null;const sent={};export let cloudOn=false;
