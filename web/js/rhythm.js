@@ -1,4 +1,4 @@
-import {$,esc,fmt,today,ds,addD,diff,hm,ic,norm} from './util.js';
+import {$,esc,fmt,today,ds,addD,addM,diff,dow,AYK,hm,ic,norm} from './util.js';
 import {A,S,sheet,render} from './ui.js';
 import {all,get} from './store.js';
 import {calendarDays,visible} from './spaces.js';
@@ -14,7 +14,7 @@ export function lastStock(r,start=today()){
   if(r.until&&r.until<d||r.stop&&r.stop<=d)break;
   for(const x of medDue(d,r))if(!x.v){
    amount-=r.per||1;
-   if(amount<=0)return d
+   if(amount<(r.per||1))return d
   }
  }
  return null
@@ -59,10 +59,14 @@ A.rhythm=()=>{
   }
   if(i===1)html=anniversary(d).map(({r,when})=>row(r,labels[r.type]+' · '+fmt(when,'g'),'memory')).join('')||'<p>Geçmiş yıllarda bugün için kaydın yok.</p>';
   if(i===2){
-   const map=activity(y),start=y+'-01-01',length=diff(start,(y+1)+'-01-01');
-   html=`<div class="weekHead"><button class="ib" data-year="-1" aria-label="Önceki yıl">${ic('chevron-left')}</button><b>${y} · ${map.size} kayıtlı gün</b><button class="ib" data-year="1" aria-label="Sonraki yıl" ${y>=year?'disabled':''}>${ic('chevron-right')}</button></div><div class="rhYear">${Array.from({length},(_,j)=>{
-    const day=addD(start,j),n=map.get(day)||0;
-    return `<button style="--n:${n?Math.min(100,22+n*16):7}%" data-rday="${day}" aria-label="${fmt(day,'g')} · ${n} kayıt" title="${fmt(day,'g')} · ${n} kayıt"></button>`
+   const map=activity(y);
+   html=`<div class="weekHead"><button class="ib" data-year="-1" aria-label="Önceki yıl">${ic('chevron-left')}</button><b>${y} · ${map.size} kayıtlı gün</b><button class="ib" data-year="1" aria-label="Sonraki yıl" ${y>=year?'disabled':''}>${ic('chevron-right')}</button></div><div class="rhYear">${AYK.map((month,m)=>{
+    const start=addM(y+'-01-01',m),len=diff(start,addM(start,1));
+    const buttons=Array.from({length:len},(_,j)=>{
+     const day=addD(start,j),n=map.get(day)||0;
+     return `<button style="--n:${n?Math.min(100,30+n*18):7}%;${j?'':'grid-column:'+((dow(day)+6)%7+1)}" data-rday="${day}" aria-label="${fmt(day,'g')} · ${n} kayıt" title="${fmt(day,'g')} · ${n} kayıt"></button>`
+    }).join('');
+    return `<section><strong>${month}</strong><div>${buttons}</div></section>`
    }).join('')}</div><p class="hint">Her kare bir gün. Koyu karelerde daha çok kayıt var. Takvimde açmak için bir gün seç.</p>`
   }
   if(i===3)html=visible('exam').filter(x=>x.date>=d).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{
@@ -89,7 +93,7 @@ A.rhythm=()=>{
  box.addEventListener('click',e=>{
   const k=e.target.closest('button')?.dataset;if(!k)return;
   if(k.rh!=null)return draw(+k.rh);
-  if(k.year){y+=+k.year;return draw(2)}
+  if(k.year){y=Math.max(1900,Math.min(year,y+(+k.year)));return draw(2)}
   if(k.rday){box.close();S.daily=false;S.view='cal';S.cur=S.sel=k.rday;S.calv='day';return render()}
   if(!k.ract)return;
   box.close();

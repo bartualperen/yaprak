@@ -37,14 +37,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    const doc=await PDFLib.PDFDocument.create();
    for(let i=1;i<=500;i++)doc.addPage().drawText('Page '+i);
    const n=await (await import('./js/docs.js')).importFile(new File([await doc.save()],'500.pdf',{type:'application/pdf'}));
-   (await import('./js/ink.js')).openInk(n)
+   window.st=await import('./js/store.js');window.largeId=n.id;(await import('./js/ink.js')).openInk(n)
   });
   await p.waitForSelector('.ip[data-p="499"]',{state:'attached'});
+  await p.evaluate(()=>document.querySelector('.ink [data-t=pen]').click());
   for(const n of [0,30,260,499,0]){
    await p.locator('.ip[data-p="'+n+'"]').scrollIntoViewIfNeeded();
-   await p.waitForFunction(i=>document.querySelector('.ip[data-p="'+i+'"] canvas').width>300,n)
+   await p.waitForFunction(i=>document.querySelector('.ip[data-p="'+i+'"] canvas').width>300,n);
+   if(n===499){
+    const rect=await p.locator('.ip[data-p="499"]').boundingBox();
+    await p.mouse.move(rect.x+55,rect.y+95);
+    await p.mouse.down();await p.mouse.move(rect.x+180,rect.y+125,{steps:8});await p.mouse.up();
+   }
   }
   await p.click('.ink [data-i=close]');
+  await p.waitForFunction(()=>window.st.get(window.largeId).pages[499].o.length>0);
   assert.deepEqual(errors,[]);console.log('50 tabs, backup, failed writes, restore, eraser and 500-page PDF OK')
  }finally{await b.close()}
 })();

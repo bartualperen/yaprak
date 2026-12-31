@@ -45,6 +45,7 @@ async function logoPng(id){if(png[id])return png[id];const l=LOGOS[id];if(!l)ret
   return png[id]=c.toDataURL('image/png').split(',')[1]}
 export async function widgetData(){const T=today(),a=addD(T,-70),b=addD(T,400),D=days(a,b),o={v:1,at:Date.now(),days:{},hol:{},leaf:{},logos:{},opt:{theme:conf('wTheme','auto'),alpha:conf('wAlpha',100),first:conf('first',1)}};const need=new Set();
   const clock=conf('fo');
+  o.focusMin=all("focus").reduce((s,r)=>s+(r.date===T?Number(r.min)||0:0),0);
   o.clockEnd=clock?.end||0;o.breakTime=clock?.p!=='w';
   o.doseDate=T;o.waiting=medDue(T).filter(x=>!x.v).length;
   for(const d in D)o.days[d]=D[d].slice(0,14).map(x=>{const r=x.r,p=x.k==='pay';if(p&&r.logo)need.add(r.logo);return{i:r.id,k:x.k,t:(r.sticker?r.sticker+' ':'')+(r.title||''),c:p?LOGOS[r.logo]?.bg||color(r.color||'#495057'):x.k==='task'?color(r.color||'#0b8a8f'):x.k==='ext'?color(r.color):color(evColor(r)),h:x.t||undefined,e:r.stop&&x.t?r.stop:undefined,d:x.done?1:undefined,s:x.s,l:p?r.logo||undefined:undefined,m:p?money(payAmt(r,x.s),r.cur)||undefined:undefined,n:x.len?1:undefined,a:x.later?1:undefined,w:r.loc||undefined}});

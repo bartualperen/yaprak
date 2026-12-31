@@ -1,3 +1,4 @@
+import {conf} from './store.js';
 import {A} from './ui.js';
 import {hm,ic,esc,today,addD,rel,money} from './util.js';
 import {medDue,payAmt} from './when.js';
@@ -16,15 +17,17 @@ export function upNext(){
    chosen.set(x.k,x)
   }
  }
- const row=({k,r,s,t})=>{
+ const priority=x=>x.s!==start?4:x.k==='lesson'&&x.t<=now?0:x.t&&x.t>=now?1:x.t?2:3;
+ const ordered=[...chosen.values()].sort((a,b)=>priority(a)-priority(b));
+ const row=({k,r,s,t},index)=>{
   const current=k==='lesson'&&s===start&&t<=now;
   const late=!current&&t&&s===start&&t<now;
   const when=(current?'Şu anda':late?'Saati geçti':rel(s))+(t?' · '+t:'');
-  const cost=k==='pay'?' · '+money(payAmt(r,s),r.cur):'';
-  return `<button class="nextEntry" data-a="nextEntry" data-k="${k}" data-id="${esc(r.id)}" data-s="${s}" data-d="${s}" data-t="${esc(t)}">
+  const cost=k==='pay'&&!conf('maskCash')?' · '+money(payAmt(r,s),r.cur):'';
+  return `<button class="nextEntry" data-lead="${index===0&&s===start}" data-a="nextEntry" data-k="${k}" data-id="${esc(r.id)}" data-s="${s}" data-d="${s}" data-t="${esc(t)}">
     ${ic(labels[k][0])}<span><small>${labels[k][1]}</small><b>${esc(r.title)}</b><time>${esc(when+cost)}</time></span></button>`
  };
- return chosen.size?`<section class="nextUp"><h3>Sıradaki <small>7 gün</small></h3><div>${[...chosen.values()].map(row).join('')}</div></section>`:''
+ return chosen.size?`<section class="nextUp"><h3>Sıradaki <small>${now<'12:00'?'Sabah':now<'18:00'?'Öğleden sonra':'Akşam'} · 7 gün</small></h3><div>${ordered.map(row).join('')}</div></section>`:''
 }
 A.nextEntry=b=>{
  const k=b.dataset.k;

@@ -1,0 +1,15 @@
+[Unit]
+Description=Yaprak encrypted snapshot store
+After=network.target
+
+[Service]
+Type=simple
+Environment=YAPRAK_DATA=%h/.local/share/yaprak
+ExecStart=/usr/bin/node %h/yaprak-server/yaprak.mjs
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

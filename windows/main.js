@@ -160,3 +160,17 @@ ipcMain.handle('q:picture',(e,bytes,title)=>{
  send('route',{go:'quickPicture',bytes,title:String(title||'').slice(0,150)});
  return true
 });
+
+H('remoteStore',async(raw,token,body,tag)=>{
+ const url=new URL(raw);
+ if(url.protocol!=='https:'||url.origin+'/v1/snapshot'!==raw||!/^[a-f0-9]{64}$/.test(token))throw Error('Sunucu ayarlarını kontrol et');
+ const headers={Authorization:'Bearer '+token};
+ if(!body&&tag&&/^"[a-f0-9]{64}"$/.test(tag))headers['If-None-Match']=tag;
+ if(body){
+  if(!(body instanceof ArrayBuffer)||body.byteLength>48*1024*1024+32||!/^"(empty|[a-f0-9]{64})"$/.test(tag))throw Error('Geçersiz arşiv');
+  Object.assign(headers,{'If-Match':tag,'Content-Type':'application/octet-stream'})
+ }
+ const r=await net.fetch(raw,{method:body?'PUT':'GET',body,headers,redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(90000)});
+ if(+r.headers.get('content-length')>48*1024*1024+32)throw Error('Arşiv çok büyük');
+ return {status:r.status,tag:r.headers.get('etag'),data:r.status===200?await r.arrayBuffer():null}
+});

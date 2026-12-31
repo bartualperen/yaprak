@@ -1,3 +1,15 @@
+# 3.3.0 · Derleme 47
+
+3.1.1, 3.1.2 ve 3.2 değişiklikleri bu pakete dahildir. Ara sürümleri ayrıca kurmak gerekmez.
+
+- Diğer → Eşitleme ve yedek → Kendi sunucun. İsteğe bağlı kullanıcı kontrollü internet eşitlemesi. Kurulum için server/README.md dosyasına bak. Yerel ağ eşitlemesi çalışmayı sürdürür.
+- En fazla 48 MiB tek kullanıcı arşivi, cihazda şifreleme, sürüm kontrolü, eş zamanlı not düzenlemelerinde alternatif kopya. Ekler dahildir. Yerel ayarlar ve yedek geçmişi dahil değildir. Sunucu uygulamayla birlikte otomatik kurulmaz.
+- Bugün → Kısayollar → Günüm veya aramada /günüm ile zaman çizelgesi, geçmiş yıllardan anılar, yıllık aktivite takvimi, sınav planı, ilaç stok tahmini ve dosya arşivi. Stok tarihi mevcut kayıtlara göre bir tahmindir.
+- Harcamalara aktarılan alışverişlerden öneriler. Gelir ve gider bölümünde ay içi günlük net hareketler. Önceki ay bakiyesi ve gerçek banka hesabı dahil değildir.
+- Windows hızlı girişinde panodan PNG yapıştırma. Android ilaç ve odak widget’larında boyuta göre bilgi yoğunluğu.
+- Haftalık grafikte sürükleyerek gün okuma. Takvimde iki parmakla yıl, ay, hafta ve gün görünümleri arasında geçiş. Masaüstünde sağ panelin sol kenarından genişliği ayarla, çift tıklayarak sıfırla.
+- Aramada sonuçları oluşturmadan önce sayıyı sınırla. Aktif kayıtları tek geçişte türlerine göre grupla. Kart tutarları gizlendiğinde yaklaşan ödemelerin tutarlarını da maskele.
+
 # 3.1.0 · Derleme 43
 
 - Bugün ekranında selamlama başlığına dokunarak sabah planını ve akşam özetini aç. Gecikmiş veya önümüzdeki 30 gün içinde süresi dolacak ilk üç belgeyi buradan düzenleyebilirsin.

@@ -1,3 +1,13 @@
+# Yaprak 3.3.0 · Derleme 47
+
+Bu derleme 3.1.1, 3.1.2 ve 3.2 değişikliklerini içerir. Android ve Windows ortak arayüzü Chromium üzerinde test edildi. Node 24 sunucusu için server/README.md dosyasına bak.
+
+- 50 otomatik test grubu ve ayrıca tests/resilience.cjs geçti. Ek bellek ölçümü tests/memory.cjs ile yapıldı.
+- 10.000 etkinlik ve 5.000 not ile arama ve 100 geçiş denendi. Arama ve ilk yerleşim ilk çalışmada 321 ms, güncelleme sonrasında tek çalışmada 38 ms, toplu testte 84 ms sürdü. Geçişlerin 95. yüzdeliği toplu testte 79 ms oldu. Çalışma ortamı ve eşzamanlı yük değiştiği için sonuçlar cihaz garantisi vermez.
+- Boş veriyle 20, 120 ve 220 görünüm değişiminde çöp toplama sonrası JS yığını sırasıyla 2553, 2850 ve 2855 KiB olarak ölçüldü. Her örnekte 406 DOM düğümü ve 108 olay dinleyicisi görüldü. Bu ölçümler GPU ve yerel uygulama belleğini kapsamaz.
+- 500 sayfalık sentetik PDF üzerinde kaydırma ve son sayfada çizim kaydı, kesintiye uğrayan IndexedDB işlemleri, bozuk yedek, 22 px kök yazı boyutu, eş zamanlı not değişikliği ve şifreli ek aktarımı kontrol edildi.
+- Fiziksel Android 16 ve Windows kurulumu, S Pen yan düğmesi, widget yerleşimi, gerçek Wi-Fi kesintisi, üretim HTTPS uç noktası, uzun süreli kullanım ve 60/120 Hz donanım ölçümleri açık kontrollerdir. Windows kurucusu imzasızdır.
+
 # Yaprak 3.0.0 · Derleme 40
 
 Sürüm boyunca Chromium’da 43 mevcut test ve tests/release40.cjs çalıştırıldı. Yeni test, geçici panelin sayfa genişliğini değiştirmemesini, sabitlemeyi, doz sayısını, beslenme seçimini, su kayıtlarını, azaltılmış hareketi, artık yıl geçişini ve ters aralık kaydını denetler. Yerel HTTP sunucusunun web dizinini 127.0.0.1:3000 üzerinden sunması ve CHROME değişkeninin Chromium’u göstermesi gerekir.
