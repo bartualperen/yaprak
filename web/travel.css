@@ -97,3 +97,62 @@ body[data-view=travel] #fab{display:none}
 @media(max-width:390px){
  .trDates{grid-template-columns:minmax(0,1fr)}
 }
+
+.trSpread[data-tab=cities] .trPass,.trPaper label[hidden]{display:none}
+.trCities .trPaper{height:100%}
+.trCities header b{font-size:13px;color:var(--mute);font-weight:550}
+.trRank{overflow:auto;max-height:clamp(290px,48cqw,503px)}
+.trRank button{display:flex;align-items:center;gap:12px;width:100%;padding:10px;text-align:left;border-radius:12px;border:1px solid transparent}
+.trRank button:hover,.trRank button[aria-pressed=true]{background:var(--soft);border-color:var(--line)}
+.trRank b,.trRank small{display:block}
+.trRank small{color:var(--mute);margin-top:3px;font-size:13px}
+.trRank strong{font-size:14px;margin-left:auto}
+.trCode,.trDays span.trCode{display:inline-grid;place-items:center;background:var(--city);font-variant-numeric:tabular-nums;font-weight:700;color:white}
+.trRank .trCode{height:39px;width:46px;border-radius:11px;box-shadow:inset 0 1px 1px #fff7,inset 0 -2px 4px #0002;flex:none}
+.trDays span.trCode{width:100%;height:100%;border-radius:3px;font-size:clamp(7px,.91cqw,10px);letter-spacing:-.04em}
+.trDays button span.trCode{width:26px;height:17px;font-size:10px}
+.trDays .trFaded{opacity:.22}
+.trRank+.hint{margin-top:auto}
+@container (min-width:800px){
+ .trHead .seg{display:flex}
+ .trHead .seg [data-tr-tab=pass]{display:none}
+ .trPage .trHead .seg button{padding:8px 18px}
+ .trSpread[data-tab=cities] .trDays span.trCode{font-size:clamp(6px,.82cqw,9px)}
+}
+@container (max-width:799.99px){
+ .trSpread[data-tab=cities]{display:flex;flex-direction:column-reverse}
+ .trSpread[data-tab=cities] .trAnnual{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+ .trSpread[data-tab=cities] .trDays span.trCode{font-size:clamp(6px,2.1cqw,11px)}
+ .trSpread[data-tab=cities] .trAnnual .trDays{aspect-ratio:1.58}
+}
+@container (max-width:430px){
+ .trHead{justify-content:center}
+ .trHead .seg{width:100%}
+ .trHead .seg button{flex:1}
+}
+.trForm .seg{display:flex}
+.trForm .seg label{flex:1}
+.trForm .trReturn[hidden],.trStops:empty,.trFiles:empty{display:none}
+.trStop{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 14px 15px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+.trStop+.trStop{margin-top:10px}
+.trStop header,.trBalance header,.trBalance [data-cost],.trAttachment,.trStopsList>div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.trStop header b{font-size:14px}
+.trForm .trDates :is(label,.trEnd){min-width:0}
+.trAttachment{border-radius:13px;background:var(--soft);border:1px solid var(--line);width:100%;padding:10px 12px;text-align:left;font-size:14px}
+.trAttachment span,.trBalance [data-cost] span,.trStopsList span{flex:1;min-width:0;overflow-wrap:anywhere}
+.trAttachment .ic{width:17px}
+.trFiles>.trAttachment{margin-bottom:8px}
+.trStopsList>div{position:relative;padding:7px 0;font-size:14px}
+.trStopsList>div:not(:last-child):after{content:'';position:absolute;left:6px;border-left:1px dashed var(--mute);height:100%;top:50%}
+.trStopsList i{z-index:1;width:13px;height:13px;border:3px solid var(--acc);background:var(--card);border-radius:50%}
+.trStopsList time,.trStopsList small,.trBalance small{display:block;font-size:12px;color:var(--mute)}
+.trBalance{background:light-dark(#e0f1df,#223e36);border-radius:17px;padding:13px 15px;font-size:14px}
+.trBalance header{margin-bottom:5px}
+.trBalance strong{font-size:25px;letter-spacing:-.04em}
+.trBalance progress{display:block;width:100%;margin-block:6px;height:9px;accent-color:var(--acc)}
+.trBalance [data-cost]{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;width:100%;text-align:left}
+.trBalance [data-cost] b{max-width:48%;overflow-wrap:anywhere}
+.trBalance [data-expense] .ic{width:16px}
+.trForm .trDates select{overflow:hidden;text-overflow:ellipsis}
+.trDetail .trBalance header .btn{flex:none}
+@media(max-width:385px){.trBalance header{flex-wrap:wrap}.trRank button{padding:9px 6px;gap:7px}}

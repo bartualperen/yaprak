@@ -96,27 +96,56 @@ function validDate(d){
  return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='1900-01-01'&&d<='2100-12-31'&&Number.isFinite(Date.parse(d))&&iso(d)===d
 }
 function validate(trip,others){
- if(!Object.hasOwn(places,trip.from)||!Object.hasOwn(places,trip.to)||trip.to===trip.from)return 'Farklı bir varış şehri seç.';
- if(!Object.hasOwn(modes,trip.mode))return 'Ulaşım türünü seç.';
  if(!validDate(trip.start)||!validDate(trip.end))return '1900 ile 2100 arasında geçerli tarihler seç.';
- if(trip.end<trip.start)return 'Dönüş tarihi gidişten önce olamaz.';
+ if(trip.end<trip.start)return 'Bitiş tarihi başlangıçtan önce olamaz.';
+ if(trip.stops!=null&&!Array.isArray(trip.stops))return 'Duraklar geçersiz.';
+ let from=trip.from,date=trip.start;
+ for(const leg of [{to:trip.to,mode:trip.mode,date:trip.start},...(trip.stops||[])]){
+  if(!leg||!Object.hasOwn(places,from)||!Object.hasOwn(places,leg.to)||leg.to===from)return 'Her adımda farklı bir varış şehri seç.';
+  if(!Object.hasOwn(modes,leg.mode))return 'Ulaşım türünü seç.';
+  if(!validDate(leg.date)||leg.date<date||leg.date>trip.end)return 'Duraklar tarih sırasında ve seyahat aralığında olmalı.';
+  from=leg.to;date=leg.date
+ }
+ if(!trip.oneWay&&from===trip.from)return 'Son durak çıkış şehri. Tek yön seç veya son durağı kaldır.';
+ if(!trip.oneWay&&trip.returnMode&&!Object.hasOwn(modes,trip.returnMode))return 'Dönüş ulaşımını seç.';
  if(others.some(t=>t.start<=trip.end&&t.end>=trip.start))return 'Bu tarihlerde başka bir seyahat var. Günleri kontrol et.';
  return ''
 }
-// Both endpoints count as days away. Outbound and return legs belong to their actual years.
+// Trips saved before build 33 have no stops or direction field and are round trips.
+function legs(t){
+ const route=[{from:t.from,to:t.to,date:t.date||t.start,mode:t.mode}];
+ for(const stop of t.stops||[])route.push({from:route.at(-1).to,to:stop.to,date:stop.date,mode:stop.mode});
+ if(!t.oneWay)route.push({from:route.at(-1).to,to:t.from,date:t.end,mode:t.returnMode||t.mode,back:true});
+ return route
+}
+const plate={ist:'34',ank:'06',izm:'35',ant:'07',brs:'16',esk:'26',tbn:'61'};
+const cityCode=id=>places[id][1]==='tr'?(plate[id]||id.slice(2)):id.toUpperCase();
+const cityColor=id=>'hsl('+((Object.keys(places).indexOf(id)*137.508+171)%360)+' 58% 43%)';
+// A day has one marker. All arrivals count as visits, even for same-day changes.
 function summary(trips,year){
- const first=year+'-01-01',last=year+'-12-31',days=new Map(),countries=new Set(),cities=new Set();
+ const first=year+'-01-01',last=year+'-12-31',days=new Map(),cityDays=new Map(),stats=new Map(),countries=new Set(),routes=new Map();
  let flights=0,distance=0;
  const list=trips.filter(t=>t.start<=last&&t.end>=first).sort((a,b)=>a.start.localeCompare(b.start));
  for(const t of list){
-  for(let d=t.start<first?first:t.start;d<=last&&d<=t.end;d=plus(d,1))days.set(d,t);
-  countries.add(places[t.to][1]);cities.add(t.to);
-  if(t.mode==='plane'){
-   const legs=Number(t.start>=first)+Number(t.end<=last);
-   flights+=legs;distance+=legs*km(t.from,t.to)
+  const route=legs(t),visible=[];
+  for(const [i,leg] of route.entries()){
+   if(leg.date>last)break;
+   const next=route[i+1],end=next&&!next.back?plus(next.date,-1):t.end;
+   if(leg.date<first&&end<first)continue;
+   visible.push(leg);
+   if(leg.mode==='plane'&&leg.date>=first){flights++;distance+=km(leg.from,leg.to)}
+   if(leg.back)continue;
+   countries.add(places[leg.to][1]);
+   if(!stats.has(leg.to))stats.set(leg.to,{id:leg.to,visits:0,days:0,trips:new Set()});
+   const info=stats.get(leg.to);info.visits++;info.trips.add(t);
+   for(let d=leg.date<first?first:leg.date;d<=last&&d<=end;d=plus(d,1)){
+    days.set(d,t);cityDays.set(d,leg.to)
+   }
   }
+  routes.set(t,visible)
  }
- return {year,days,countries:[...countries],cities:[...cities],list,flights,distance:Math.round(distance)}
+ for(const id of cityDays.values())stats.get(id).days++;
+ return {year,days,cityDays,stats,routes,countries:[...countries],cities:[...stats.keys()],list,flights,distance:Math.round(distance)}
 }
 
-export {places,country,modes,iso,dateLabel,format,km,validate,summary,validDate};
+export {places,country,modes,iso,dateLabel,format,km,validate,summary,validDate,legs,cityCode,cityColor};

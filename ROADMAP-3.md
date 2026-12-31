@@ -50,8 +50,9 @@ Prototipleri `node prototypes/everyday/build.cjs /tmp/Yaprak-3.html` ile tek bir
 - [x] Her seyahate not ve işaretlenebilir hazırlık listesi ekle. Düzenlemede korunan maddelerin işaretlerini sakla.
 - [x] İki tarayıcı oturumu arasında ilk aktarımı, hazırlık listesi güncellemesini ve silme işlemini doğrula. Derleme 30 yedeğini ve seyahat içeren derleme 32 yedeğini ayrı profillere yükle.
 - [ ] Gerçek telefon ve bilgisayar arasında yerel eşitlemeyi, Android dosya kaydını ve Windows kurulumunu ayrıca dene.
-- [ ] Tek yön, aktarma ve çok duraklı rotalar için ulaşım adımlarını ayrı kaydet. Aynı gün farklı ülkelere geçişi, saat dilimlerini ve gerçek uçuş süresini bilet saatleriyle ele al. Şehir seçimini genişlet.
-- [ ] Mevcut belgeleri, rezervasyonları, seyahat bütçesini ve günlük notlarını geziye bağla. Paylaşılacak kartta kişisel belgeleri ve rezervasyon numaralarını gizli tut.
+- [x] Tek yön, çok duraklı rota, şehir takvimi, bilet ekleri ve seyahat bütçesi.
+- [ ] Aynı gün farklı ülkelere geçişi, saat dilimlerini ve gerçek uçuş süresini bilet saatleriyle ele al. Şehir seçimini genişlet.
+- [ ] Mevcut belgeleri, rezervasyonları, günlük notlarını geziye bağla. Paylaşılacak kartta kişisel belgeleri ve rezervasyon numaralarını gizli tut.
 
 Taslağı üretmek için `node prototypes/travel/build.cjs /tmp/Seyahat.html` çalıştır. Örneklerin yerini kendi denemelerinle değiştirmek için **Denemeyi sıfırla → Boş bir takvimle başla** seçeneğini kullan. Değişiklikler yalnızca sayfa belleğindedir. Harita Natural Earth 1:110m kara verisinden örneklenmiştir. Bayraklar flag-icons 7.3.2 (MIT) paketinden gelir. `tests/travel.cjs` derlenmiş çevrimdışı dosyayı denetler.
 

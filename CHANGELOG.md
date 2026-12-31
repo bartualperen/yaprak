@@ -1,3 +1,9 @@
+# 3.0.0-alpha.3 · Derleme 33
+
+- Seyahat → Şehirler ile ziyaretleri ve gün sayılarını görüntüle, şehir seçerek yolculukları süz. Aynı gün her durak ziyaret sayılır, gün son durağa yazılır.
+- Tek yön veya çok duraklı yolculuk oluştur, bilet ekle ve Harcamalar üzerinden bütçeni takip et.
+- Windows’ta üst çubuktaki düğmeyle yan menüyü gizle veya geri getir. Seçimin hatırlanır.
+
 # 3.0.0-alpha.2 · Derleme 32
 
 - **Diğer → Seyahat** bölümünde şehirleri, ulaşım türünü ve gidiş dönüş tarihlerini seç. Geziyi menü düzenleyicisinden ana menüye sabitleyebilirsin. Takvimde bir günün ekleme düğmesinden de seyahat oluşturabilirsin.

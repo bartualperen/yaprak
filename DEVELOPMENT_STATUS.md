@@ -1,3 +1,7 @@
+# Yaprak 3.0.0-alpha.3 · Derleme 33
+
+Seyahat kayıtları isteğe bağlı stops, oneWay, returnMode, files ve kuruş cinsinden budget alanları içerir. Harcamalar tripId ile bağlanır. Eski sürümlerde düzenlerken yeni alanlar kaybolabileceğinden eşitlemeden önce iki cihazı da güncelle. tests/travel-city.cjs şehir ve yan menü akışlarını sınar.
+
 # Yaprak 3.0.0-alpha.2 · Derleme 32
 
 Android sürüm kodu 32, Windows dosya sürümü 3.0.0.32. `trip` kaydının `date` ve `end` alanları yerel takvim günleridir. `from` ve `to` şehir kimlikleri, `mode` ulaşım türü, `pack` işaretli hazırlık listesi ve `notes` serbest metindir. Takvim, aynı kaydın istenen aralığa denk gelen günlerini hesaplar.

@@ -1,4 +1,4 @@
-import {places,dateLabel,format,iso} from './model.js';
+import {places,dateLabel,format,iso,cityColor,cityCode} from './model.js';
 import {land} from './land.js';
 const names=Array.from({length:12},(_,i)=>dateLabel(Date.UTC(2026,i,1),{month:'long'}));
 const flagSrc=id=>new URL('flags/'+id+'.svg',import.meta.url).href;
@@ -74,8 +74,8 @@ async function drawPass(canvas,data,selected){
   }
   if(active){dot(u,v,26,'#fffeca38');dot(u,v,12,aqua)}
  };
- for(const t of data.list)if(t!==selected)route(t,false);
- if(selected)route(selected,true);
+ for(const t of data.list)if(t!==selected)for(const leg of data.routes.get(t))route(leg,false);
+ if(selected)for(const leg of data.routes.get(selected))route(leg,true);
  if(!data.list.length)label('İlk rotanı ekle',540,721,33,cream,'Archivo','center');
  const shown=imgs.slice(0,18),gap=Math.min(58,860/Math.max(1,shown.length));
  shown.forEach((img,i)=>{
@@ -101,13 +101,14 @@ async function drawPass(canvas,data,selected){
 }
 
 // A second, portrait-format postcard for the year grid. It never includes exact city names.
-async function drawYear(canvas,data,showHome){
+async function drawYear(canvas,data,showHome,byCity=false){
+ if(byCity)showHome=false;
  const ids=[...new Set([...data.countries,...(showHome?['tr']:[])])];
  await Promise.all(ids.map(loadFlag));await document.fonts.ready;
  const imgs=Object.fromEntries(await Promise.all(ids.map(async id=>[id,await loadFlag(id)])));
- canvas.width=1080;canvas.height=1350;
+ canvas.width=1080;canvas.height=1350+(byCity?Math.ceil(data.cities.length/3)*63+40:0);
  const g=canvas.getContext('2d');
- g.fillStyle='#0d2c38';g.fillRect(0,0,1080,1350);
+ g.fillStyle='#0d2c38';g.fillRect(0,0,1080,canvas.height);
  g.fillStyle='#f5d493';g.font='92px Tinos';g.fillText(data.year,64,116);
  g.font='26px Archivo';g.textAlign='right';g.fillText('Y A P R A K     /     S E Y A H A T',1010,100);
  g.textAlign='left';g.fillStyle='#f0d8a560';g.fillRect(66,152,946,2);
@@ -119,10 +120,15 @@ async function drawYear(canvas,data,showHome){
   for(let n=1;n<=end;n++){
    const date=iso(Date.UTC(data.year,i,n)),trip=data.days.get(date);
    const j=n-1+weekday,left=x+(j%7)*41,top=y+24+Math.floor(j/7)*31;
-   if(trip||showHome){
+   if(byCity&&trip){
+    const id=data.cityDays.get(date);
+    g.save();g.beginPath();g.roundRect(left,top,36,26,5);
+    g.fillStyle=cityColor(id);g.fill();g.fillStyle='white';g.font='bold 14px Archivo';g.textAlign='center';
+    g.fillText(cityCode(id),left+18,top+18,33);g.restore()
+   }else if(trip||showHome){
     g.save();g.globalAlpha=trip?1:.43;
     g.beginPath();g.roundRect(left,top,36,26,3);g.clip();
-    g.drawImage(imgs[trip?places[trip.to][1]:'tr'],left,top,36,26);g.restore()
+    g.drawImage(imgs[trip?places[data.cityDays.get(date)][1]:'tr'],left,top,36,26);g.restore()
    }else{
     g.beginPath();g.arc(left+18,top+13,5,0,Math.PI*2);g.fillStyle='#43636c';g.fill()
    }
@@ -130,7 +136,13 @@ async function drawYear(canvas,data,showHome){
  }
  g.fillStyle='#f0d8a560';g.fillRect(66,1221,946,2);
  g.fillStyle='#f5d493';g.textAlign='center';g.font='38px Archivo';
- g.fillText(data.countries.length+' ülke   ·   '+data.cities.length+' şehir   ·   '+data.days.size+' gezi günü',540,1295)
+ g.fillText(data.countries.length+' ülke   ·   '+data.cities.length+' şehir   ·   '+data.days.size+' gezi günü',540,1295);
+ if(byCity)data.cities.forEach((id,i)=>{
+  const x=67+i%3*329,y=1360+Math.floor(i/3)*63;
+  g.fillStyle=cityColor(id);g.beginPath();g.roundRect(x,y-28,65,40,8);g.fill();
+  g.fillStyle='white';g.textAlign='center';g.font='bold 23px Archivo';g.fillText(cityCode(id),x+32,y,58);
+  g.textAlign='left';g.font='26px Archivo';g.fillText(places[id][0],x+76,y,228)
+ })
 }
 
 export {drawPass,drawYear};
