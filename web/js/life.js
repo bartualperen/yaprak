@@ -1,4 +1,4 @@
-import {$,ic,esc,today,addD,pd,fmt,money,num,GUNK,dow} from './util.js';
+import {$,ic,esc,today,addD,diff,pd,fmt,money,num,GUNK,dow} from './util.js';
 import {A,S,render,sheet,toast,val,ask,seg} from './ui.js';
 import {all,get,put,patch,conf,setConf} from './store.js';
 import {forecast} from './finance.js';
@@ -44,7 +44,7 @@ export function lifeCards(){
    <button class="lifeHide" data-a="maskCash" aria-label="${hide?'Kart tutarlarını göster':'Kart tutarlarını gizle'}" aria-pressed="${hide}">${ic('eye')}</button>
   </div>
   <button class="lifeTile sky" data-a="spendWeek">${label('Harcama')}<b>${amount==null?'Eksik kur':show(amount)}</b><small>Bugün</small>${spark(values)}</button>
-  <button class="lifeTile apricot" data-a="savings">${label('Birikim')}<b>${goal?show(balance):'Hedef ekle'}</b><small>${goal?esc(goal.title):'İlk adımı at'}</small>${art('piggy')}${goal?'<em>%'+percent(balance,goal.target)+'</em>':''}</button>
+  <button class="lifeTile apricot" data-a="savings">${label('Birikim')}<b>${goal?show(balance):'Hedef ekle'}</b><small>${goal?esc(goal.title):'İlk adımı at'}</small>${art('savings')}${goal?'<em>%'+percent(balance,goal.target)+'</em>':''}</button>
   <button class="lifeTile lilac" data-a="quickLift">${label('Antrenman')}<b>${load?load.toLocaleString('tr-TR')+' kg':sessions.reduce((n,r)=>n+r.min,0)+' dk'}</b><small>${load?'Toplam yük':'Bugün'}</small>${art('weight')}</button>
   <button class="lifeTile blush" data-a="quickShake">${label('Beslenme')}<b>${kcal.toLocaleString('tr-TR')} kcal</b><small>Bugün</small>${art('shake')}</button>
  </section>`
@@ -79,31 +79,45 @@ A.spendWeek=()=>{
 const cents=s=>/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$|^\d+\.\d{1,2}$/.test(s.trim())?Math.round(num(s)*100):0;
 function goalForm(g){
  const box=sheet(g?'Hedefi düzenle':'Birikim hedefi',`
- <label class="f"><span>Hedef</span><input name="title" maxlength="60" value="${esc(g?.title||'')}" placeholder="Örn. Fotoğraf makinesi" autofocus></label>
- <label class="f"><span>Hedef tutar (₺)</span><input name="target" inputmode="decimal" value="${g?String(g.target/100).replace('.',','):''}" placeholder="15.000"></label>`,
+ <label class="f"><span>Hedef</span><input name="title" maxlength="60" value="${esc(g?.title||'')}" placeholder="Örn. Yaz tatili" autofocus></label>
+ <label class="f"><span>Hedef tutar (₺)</span><input name="target" inputmode="decimal" value="${g?String(g.target/100).replace('.',','):''}" placeholder="15.000"></label>
+ <label class="f"><span>Hedef tarihi · isteğe bağlı</span><input type="date" name="goalDate" value="${esc(g?.goalDate||'')}"></label>`,
  {cls:'small',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});
  $('[data-ok]',box).onclick=()=>{
   const title=val(box,'title'),target=cents(val(box,'target'));
   if(!title||!Number.isSafeInteger(target)||target<1)return toast('Hedef adı ve geçerli bir tutar gir.');
-  const r=g?patch(g.id,{title,target}):put({type:'saving',title,target});
+  const goalDate=val(box,'goalDate');
+  const r=g?patch(g.id,{title,target,goalDate}):put({type:'saving',title,target,goalDate});
   setConf('pinnedSaving',r.id);box.close();A.savings()
  }
+}
+function savingPlan(g,total,history){
+ if(!g.goalDate||!/^\d{4}-\d{2}-\d{2}$/.test(g.goalDate)||total>=g.target)return '';
+ const days=diff(today(),g.goalDate)+1;
+ if(days<1)return '<p class="hint">Hedef tarihi geçti. Düzenle ile yeni bir tarih seçebilirsin.</p>';
+ const date=today(),paid=history.reduce((s,m)=>m.date===date?s+m.cents:s,0);
+ const remaining=g.target-total;
+ const due=Math.ceil((remaining+Math.max(paid,0))/days)-Math.max(paid,0);
+ const daily=due>0?due:Math.ceil(remaining/(days-1));
+ return `<div class="savingPlan"><div><small>${fmt(g.goalDate,'g')} · ${days} gün</small><strong>${due>0?"Bugün":"Yarından itibaren günlük"} ${tl(daily)}</strong></div>
+ ${due>0?`<button class="btn sm" data-fill="${daily}">Tutarı gir</button>`:'<small>Bugünkü pay tamamlandı</small>'}</div>`
 }
 A.savings=()=>{
  const list=recentGoals();if(!list.length)return goalForm();
  let g=goalNow();
  const box=sheet('Birikimler','<div class="fund"></div>',{cls:'small',head:'<button class="ib" data-create aria-label="Yeni hedef">'+ic('plus')+'</button>'});
  function draw(){
-  const total=saved(g.id),ratio=percent(total,g.target);
+  const history=moves(g.id),total=history.reduce((n,r)=>n+r.cents,0),ratio=percent(total,g.target);
   $('.fund',box).innerHTML=`${list.length>1?`<label class="f"><span>Gösterilen hedef</span><select name="goal">${list.map(x=>`<option value="${esc(x.id)}" ${x===g?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>`:''}
-   <section class="lifeTile apricot">${art('piggy')}<div class="fundName">${esc(g.title)}</div>
+   <section class="lifeTile apricot">${art('savings')}<div class="fundName">${esc(g.title)}</div>
    <b>${tl(total)}</b><small>${ratio===100?'Hedefe ulaştın':tl(g.target-total)+' kaldı'}</small>
    <div class="fundSegments" aria-label="Yüzde ${ratio}">${Array.from({length:20},(_,i)=>`<i style="--fill:${Math.max(0,Math.min(100,ratio*20-i*100))}%"></i>`).join('')}</div>
    <div class="lifeRow"><strong>%${ratio}</strong><span>Hedef ${tl(g.target)}</span></div></section>
+   ${savingPlan(g,total,history)}
    <p class="hint">Bu kayıtlar gelir ve gider toplamlarını değiştirmez.</p>
    ${seg('direction','in',[['in','Para ekle'],['out','Para çek']])}
    <div class="lifeRow"><input name="amount" aria-label="Tutar" inputmode="decimal" placeholder="Tutar (₺)"><button class="btn pri" data-contribute>Kaydet</button></div>
-   ${moves(g.id).map(r=>`<div class="lifeLine"><span>${fmt(r.date,'k')}</span><b>${r.cents>0?'+':''}${tl(r.cents)}</b><button class="ib" aria-label="İşlemi kaldır" data-remove="${esc(r.id)}">${ic('trash-2')}</button></div>`).join('')}
+   ${history.map(r=>`<div class="lifeLine"><span>${fmt(r.date,'k')}</span><b>${r.cents>0?'+':''}${tl(r.cents)}</b><button class="ib" aria-label="İşlemi kaldır" data-remove="${esc(r.id)}">${ic('trash-2')}</button></div>`).join('')}
    <div class="lifeRow"><button class="btn" data-change>Düzenle</button><button class="btn danger" data-drop>Hedefi sil</button></div>`
  }
  draw();
@@ -118,6 +132,11 @@ A.savings=()=>{
    const r=get(k.remove);if(!r||r.trash)return;
    if(saved(g.id)<r.cents)return toast('Bu işlem kaldırılırsa birikim eksiye düşer.');
    box.close();undoTrash(r.id,r.title)
+  }
+  if(k.fill){
+   $('.fund .seg label:first-child',box).click();
+   const input=$('[name=amount]',box);
+   input.value=(Number(k.fill)/100).toFixed(2).replace('.',',');input.focus();return
   }
   if('contribute' in k){
    const amount=cents(val(box,'amount'))*(val(box,'direction')==='out'?-1:1);

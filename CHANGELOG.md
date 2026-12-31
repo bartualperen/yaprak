@@ -1,3 +1,9 @@
+# 3.0.1 · Derleme 41
+
+- Birikim kartı ve hedef ayrıntısında yaprak desenli seramik kumbara.
+- Hedefe isteğe bağlı tarih ekle. Bugünkü net katkı ve kalan günlere göre günlük pay hesaplanır. Tutarı gir düğmesi yalnızca formu doldurur. İşlemi kaydetmek için Kaydet düğmesine dokun.
+- Dar telefon ekranlarında not kartı başlıkları iki satıra kadar gösterilir.
+
 # 3.0.0 · Derleme 40
 
 - Windows’ta yan menü kapalıyken üst çubuktaki düğmenin üzerinde bekleyerek menüyü geçici aç. Düğmeye tıklayarak sabitle. Esc ile önizlemeyi kapat.
