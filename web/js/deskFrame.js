@@ -23,6 +23,7 @@ export function railButton(){
  return `<button class="ib railToggle" data-a="toggleRail" aria-controls="nav" aria-expanded="${!hidden}" title="${label} (Ctrl + \\)" aria-label="${label}">${ic('panel-left')}</button>`
 }
 A.toggleRail=()=>{
+ endPeek();
  if(!desktop.matches)return;
  setConf('hideRail',!conf('hideRail',false));railState();dock()
 };
@@ -72,3 +73,37 @@ document.addEventListener('click',e=>{
  const note=$('body[data-view=notes]:not(.split)>.page.tn');
  if(note&&$$('.page').length===1)note._close()
 },true);
+
+// Hover is transient. Only toggleRail writes the user's saved preference.
+const appRoot=$('#app');
+let peekTimer;
+function endPeek(){
+ clearTimeout(peekTimer);
+ if(appRoot.classList.contains('peek')){
+  appRoot.classList.remove('peek');
+  railState()
+ }
+}
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType!=='mouse'||!desktop.matches||!appRoot.matches('.navOff'))return;
+ const button=e.target.closest('#trail .railToggle');
+ if(button){
+  clearTimeout(peekTimer);
+  peekTimer=setTimeout(()=>{
+   if(!button.matches(':hover')||!appRoot.matches('.navOff')||!desktop.matches)return;
+   appRoot.classList.add('peek');
+   button.setAttribute('aria-expanded','true');
+   button.title='Yan menüyü açık tut'
+  },210)
+ }else if(appRoot.matches('.peek')&&e.target.closest('#nav'))clearTimeout(peekTimer)
+});
+document.addEventListener('pointerout',e=>{
+ const area=e.target.closest('#trail .railToggle,#nav');
+ if(!area||area.contains(e.relatedTarget)||!appRoot.matches('.navOff'))return;
+ clearTimeout(peekTimer);
+ if(appRoot.matches('.peek'))peekTimer=setTimeout(endPeek,260)
+});
+window.addEventListener('blur',endPeek);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')endPeek()});
+document.addEventListener('click',endPeek,true);
+desktop.addEventListener('change',endPeek);

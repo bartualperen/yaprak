@@ -1,3 +1,4 @@
+import {wireRange} from './dateRange.js';
 import {spaceField,connectionButton} from './spaces.js';
 import {$,$$,esc,ic,logo,color,pd,ds,today,addD,addM,diff,dow,fmt,rel,money,num,t2m,m2t,CUR,norm,GUNK,GUN} from './util.js';
 import {S,A,render,sheet,toast,ask,askText,choose,menu,swatches,seg,val,sw,COLORS,calm} from './ui.js';
@@ -98,6 +99,7 @@ export function eventForm(r,s){const e=!!r.id,d=s||r.date,len=diff(r.date,r.end|
   {head:e?`<button class="ib" data-mm aria-label="Diğer">${ic('ellipsis-vertical')}</button>`:'',foot:`<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>`});
   wireStk(el);wireRep(el);wireAtt(el,files);const ad=$('[name=allDay]',el),u=()=>$$('[type=time]',el).forEach(i=>i.hidden=ad.checked);ad.onchange=u;u();
   let pdv=d,ps=r.start||'09:00';$('[name=date]',el).onchange=x=>{const v=x.target.value;if(!v)return;const E=$('[name=end]',el);E.value=addD(E.value||v,diff(pdv,v));pdv=v};
+  wireRange(el,day=>{pdv=day});
   $('[name=start]',el).onchange=x=>{const v=x.target.value;if(!v)return;const E=$('[name=stop]',el);E.value=m2t(t2m(E.value||v)+t2m(v)-t2m(ps));ps=v};
   const mm=$('[data-mm]',el);if(mm)mm.onclick=()=>menu(mm,[{t:'Çoğalt',icon:'copy',f(){el.close();eventForm({...pick(r),date:d,end:addD(d,len),title:r.title,rep:null})}},{t:'Not ekle',icon:'notebook-pen',f(){el.close();A.newnote({dataset:{kind:'text',title:r.title,date:d}})}},window.Native&&{t:'Samsung Hatırlatıcı’ya gönder',icon:'bell',f(){Native.reminder?.(r.title,[r.title,fmt(d,'g')+(r.allDay?'':' '+r.start),r.notes||r.desc].filter(Boolean).join('\n'))}},{t:'Paylaş (.ics)',icon:'share-2',f(){A._ics([r],r.title)}},r.loc&&{t:'Haritada aç',icon:'map-pin',f(){A._ext('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.loc))}},/^https?:/.test(r.url||'')&&{t:'Bağlantıyı aç',icon:'link',f(){A._ext(r.url)}},{t:'Sil',icon:'trash-2',danger:1,async f(){if(await delRec(r,d))el.close()}}]);
   $('[data-ok]',el).onclick=async()=>{const title=need(el);if(!title)return;let date=val(el,'date')||d,end=val(el,'end')||date;if(end<date)end=date;const allDay=val(el,'allDay');let start=val(el,'start')||'09:00',stop=val(el,'stop')||'10:00';if(date===end&&stop<=start)stop=m2t(t2m(start)+30);

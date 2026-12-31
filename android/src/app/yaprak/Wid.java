@@ -2,7 +2,7 @@ package app.yaprak;
 import android.app.*;import android.appwidget.*;import android.content.*;import android.content.res.Configuration;import android.graphics.*;import android.net.Uri;import android.os.*;import android.util.*;import android.view.View;import android.widget.RemoteViews;import java.util.*;import org.json.*;
 /** Bütün widget'ların ortak kodu */
 abstract class Wid extends AppWidgetProvider{
- static final Class<?>[] K={WMonth.class,WLeaf.class,WAgenda.class,WPay.class,WNote.class,WQuick.class};
+ static final Class<?>[] K={WMonth.class,WLeaf.class,WAgenda.class,WPay.class,WNote.class,WFocus.class,WHealth.class,WQuick.class};
  abstract RemoteViews make(Context c,int id,int w,int h);
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int i:ids)upd(c,m,i);}
  @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle o){upd(c,m,id);}

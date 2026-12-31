@@ -211,7 +211,7 @@ A.tabset=()=>{
   draw()
 };
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);document.addEventListener('night',theme);
-A.perm=el=>And.reqPerm(el.dataset.p);A.addwidget=async()=>{const v=await choose('Hangi widget?',[{v:'month',t:'Ay',d:'Büyük takvim, kayıtlarla'},{v:'leaf',t:'Yaprak',d:'Günün takvim yaprağı'},{v:'agenda',t:'Ajanda',d:'Bugün ve sonrası, işaretlenebilir'},{v:'pay',t:'Ödemeler',d:'Yaklaşan ödemeler, banka logolarıyla'},{v:'note',t:'Not',d:'Sabitlediğin not'},{v:'quick',t:'Hızlı ekle',d:'Etkinlik, hatırlatıcı, not, kalem'}]);if(v)And.pinWidget(v)};
+A.perm=el=>And.reqPerm(el.dataset.p);A.addwidget=async()=>{const v=await choose('Hangi widget?',[{v:'month',t:'Ay',d:'Büyük takvim, kayıtlarla'},{v:'leaf',t:'Yaprak',d:'Günün takvim yaprağı'},{v:'agenda',t:'Ajanda',d:'Bugün ve sonrası, işaretlenebilir'},{v:'pay',t:'Ödemeler',d:'Yaklaşan ödemeler, banka logolarıyla'},{v:'note',t:'Not',d:'Sabitlediğin not'},{v:'health',t:'İlaçlar',d:'Bekleyen doz sayısı'},{v:'focus',t:'Odaklan',d:'Sayaç ve bitiş saati'},{v:'quick',t:'Hızlı ekle',d:'Etkinlik, hatırlatıcı, not, kalem'}]);if(v)And.pinWidget(v)};
 A.testn=()=>{const L=[{id:'test|x|0',rec:'',k:'test',at:Date.now()+(And?5000:300),title:'Yaprak bildirimi çalışıyor',body:'Hatırlatıcıların böyle görünecek.',style:'normal'}];if(And){And.test(JSON.stringify(L[0]));toast('5 saniye bekle')}else Desk.test(L[0])};
 A.webn=()=>Notification.requestPermission().then(render);
 A.icsout=()=>A._ics(all('event'),'Yaprak');

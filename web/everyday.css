@@ -374,3 +374,44 @@
  :root:not([data-quiet])[data-tactile] .lifeTile .lifeObject{transition:translate .2s ease}
  :root:not([data-quiet])[data-tactile] .lifeTile:active .lifeObject{translate:0 3px}
 }
+
+@media(min-width:820px){
+ :root #app.navOff.peek #nav{display:flex;position:fixed;inset:48px auto 10px 8px;width:92px;z-index:18;overflow-y:auto;border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 42px #10192929,0 2px 6px #10192910}
+}
+@media(min-width:1100px){
+ :root[data-style=mist] #app.navOff.peek:not(.compactNav,.withPanel) #nav{width:var(--rail)}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-quiet]) #app.peek #nav{animation:railIn .18s cubic-bezier(.2,.75,.25,1)}
+}
+@keyframes railIn{from{opacity:0;transform:translateX(-12px)}}
+.foodWeek{padding:6px;background:var(--soft);border-radius:22px;margin-bottom:14px}
+.foodDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.foodDays button{isolation:isolate;position:relative;display:grid;justify-items:center;gap:4px;min-width:0;padding:8px 0;font-variant-numeric:tabular-nums}
+.foodDays small{font-size:11px;font-weight:600}
+.foodDays b{font-size:17px}
+.foodDays i{width:5px;height:5px;border-radius:50%}
+.foodDays .logged{background:currentColor}
+.foodDays [aria-pressed=true]{color:var(--bg)}
+.foodDays [aria-pressed=true]::before{content:'';position:absolute;inset:0 1px;background:var(--ink);border-radius:18px;z-index:-1}
+.foodMean{text-align:center;font-size:12px;color:var(--mute);padding:10px 0 4px}
+.foodMean b{color:var(--ink)}
+.foodDays button small{color:inherit}
+.foodDays .hasMeal:not([aria-pressed=true]){background:light-dark(#ffe2af,#62451f);border-radius:17px}
+.foodDays .hasMeal:has(+ .hasMeal){border-top-right-radius:0;border-bottom-right-radius:0}
+.foodDays .hasMeal+.hasMeal{border-top-left-radius:0;border-bottom-left-radius:0}
+.rangePanel{margin:4px 0 10px;border-radius:18px;background:var(--soft);padding:0 8px}
+.rangePanel summary,.rangeHead{display:flex;align-items:center;gap:8px}
+.rangePanel summary{min-height:42px;padding-inline:6px;cursor:pointer;font-size:13px;font-weight:600}
+.rangeHead{justify-content:space-between}
+.rangeDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;row-gap:3px}
+.rangeDays small,.rangeInfo{font-size:12px;color:var(--mute);padding:7px 0}
+.rangeDays button{display:grid;place-items:center;padding:0;text-align:center;min-width:0;height:40px;border-radius:14px;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.rangeDays .outside{color:var(--mute)}
+.rangeDays [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rangeDays .joinLeft{border-top-left-radius:0;border-bottom-left-radius:0}
+.rangeDays .joinRight{border-top-right-radius:0;border-bottom-right-radius:0}
+.rangeInfo{text-align:center;padding:12px 0}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-quiet]) .rangeDays button{transition:background-color .14s,color .14s,border-radius .22s cubic-bezier(.2,.8,.2,1)}
+}

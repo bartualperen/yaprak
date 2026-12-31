@@ -1,3 +1,11 @@
+# Yaprak 3.0.0 · Derleme 40
+
+Sürüm boyunca Chromium’da 43 mevcut test ve tests/release40.cjs çalıştırıldı. Yeni test, geçici panelin sayfa genişliğini değiştirmemesini, sabitlemeyi, doz sayısını, beslenme seçimini, su kayıtlarını, azaltılmış hareketi, artık yıl geçişini ve ters aralık kaydını denetler. Yerel HTTP sunucusunun web dizinini 127.0.0.1:3000 üzerinden sunması ve CHROME değişkeninin Chromium’u göstermesi gerekir.
+
+Beslenme sekmesinde aynı hafta içinde gün değişince menü ve haftalık şerit korunur. Sadece tarih etiketi ve güne bağlı içerik yeniden üretilir. 390 × 850 başsız Chromium, boş kayıt geçmişi, 35 seçim ve seçim başına altı kare aralığı ile yapılan iki ölçümde kare aralığı ortancası 16,7 ms, en uzun aralık sırasıyla 133,4 ve 16,8 ms oldu. Bu ölçüm fiziksel cihaz performansını göstermez.
+
+Dağıtımdan önce cihaz kontrolü gerekir. Android 16 üzerinde önceki APK’dan yükseltme, doz ve odak widget’larının gece yarısı ve pil kısıtlaması altındaki güncellemesi, S Pen ve Wi-Fi eşleştirmesi denenmeli. Windows’ta kurulum, DWM, yüksek DPI ve uyku dönüşü doğrulanmalı. Windows kurucusu imzasızdır.
+
 # Yaprak 3.0.0-beta.1 · Derleme 37
 
 Pus paneli için Windows DWM malzemesi Electron üzerinden seçilir. Uygulama masaüstü görüntüsünü okumaz. Özel görselin küçültülmüş ve bulanık JPEG kopyası yalnız yerel tercihlerde saklanır. Yedek ve eşitleme kayıtlarına eklenmez. Sistem saydamlığı kapalıysa Windows efekt göstermeyebilir.

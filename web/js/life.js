@@ -44,7 +44,7 @@ export function lifeCards(){
    <button class="lifeHide" data-a="maskCash" aria-label="${hide?'Kart tutarlarını göster':'Kart tutarlarını gizle'}" aria-pressed="${hide}">${ic('eye')}</button>
   </div>
   <button class="lifeTile sky" data-a="spendWeek">${label('Harcama')}<b>${amount==null?'Eksik kur':show(amount)}</b><small>Bugün</small>${spark(values)}</button>
-  <button class="lifeTile apricot" data-a="savings">${label('Birikim')}<b>${goal?show(balance):'Hedef ekle'}</b><small>${goal?esc(goal.title):'İlk adımı at'}</small>${art('camera')}${goal?'<em>%'+percent(balance,goal.target)+'</em>':''}</button>
+  <button class="lifeTile apricot" data-a="savings">${label('Birikim')}<b>${goal?show(balance):'Hedef ekle'}</b><small>${goal?esc(goal.title):'İlk adımı at'}</small>${art('piggy')}${goal?'<em>%'+percent(balance,goal.target)+'</em>':''}</button>
   <button class="lifeTile lilac" data-a="quickLift">${label('Antrenman')}<b>${load?load.toLocaleString('tr-TR')+' kg':sessions.reduce((n,r)=>n+r.min,0)+' dk'}</b><small>${load?'Toplam yük':'Bugün'}</small>${art('weight')}</button>
   <button class="lifeTile blush" data-a="quickShake">${label('Beslenme')}<b>${kcal.toLocaleString('tr-TR')} kcal</b><small>Bugün</small>${art('shake')}</button>
  </section>`
@@ -96,7 +96,7 @@ A.savings=()=>{
  function draw(){
   const total=saved(g.id),ratio=percent(total,g.target);
   $('.fund',box).innerHTML=`${list.length>1?`<label class="f"><span>Gösterilen hedef</span><select name="goal">${list.map(x=>`<option value="${esc(x.id)}" ${x===g?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>`:''}
-   <section class="lifeTile apricot">${art('camera')}<div class="fundName">${esc(g.title)}</div>
+   <section class="lifeTile apricot">${art('piggy')}<div class="fundName">${esc(g.title)}</div>
    <b>${tl(total)}</b><small>${ratio===100?'Hedefe ulaştın':tl(g.target-total)+' kaldı'}</small>
    <div class="fundSegments" aria-label="Yüzde ${ratio}">${Array.from({length:20},(_,i)=>`<i style="--fill:${Math.max(0,Math.min(100,ratio*20-i*100))}%"></i>`).join('')}</div>
    <div class="lifeRow"><strong>%${ratio}</strong><span>Hedef ${tl(g.target)}</span></div></section>

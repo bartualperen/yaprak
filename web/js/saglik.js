@@ -29,7 +29,7 @@ export function dayHealth(d){const L=works(d,d),m=meals(d),b=[];
 A.hday=el=>{S.hd=el.dataset.d;S.ht='bugun';A.go({dataset:{v:'health'}})};
 // ---- görünüm
 export function healthView(root){const t=S.ht||='bugun',d=S.hd||=today(),T=today();
-  root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:d=>`<button class="btn sm activityLink" data-a="quickShake" data-d="${d}">Karışım hazırla</button>`+repeatButton('meal')+vFood(d),spor:()=>'<button class="btn sm activityLink" data-a="quickLift">Ağırlık çalış</button>'+repeatButton('work')+vSport(),olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
+  root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:d=>vFood(d),spor:()=>'<button class="btn sm activityLink" data-a="quickLift">Ağırlık çalış</button>'+repeatButton('work')+vSport(),olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
 A.ht=el=>{S.doseBin=null;S.ht=el.dataset.v;render()};A.hdn=el=>{S.doseBin=null;S.hd=addD(S.hd,+el.dataset.n);render()};A.hdt=()=>{S.doseBin=null;S.hd=today();render()};
 A.hadd=async()=>{const k={ilac:'med',randevu:'doc',yemek:'meal',spor:'work',olcum:'meas'}[S.ht]||await choose('Ne eklensin?',[{v:'med',t:'İlaç',d:'Doz, saat ve stok takibi',icon:'pill'},{v:'doc',t:'Doktor randevusu',icon:'stethoscope'},{v:'meal',t:'Yemek veya içecek',icon:'utensils'},{v:'work',t:'Spor',icon:'dumbbell'},{v:'meas',t:'Ölçüm',d:'Kilo, tansiyon, şeker, uyku',icon:'activity'}]);if(k)({med:()=>medForm(),doc:()=>docForm(),meal:()=>mealForm(S.hd),work:()=>workForm({date:S.hd}),meas:()=>measForm()})[k]()};
 let pour;
@@ -158,10 +158,50 @@ function docForm(r={}){const e=!!r.id,q=r.dr||{};const el=sheet(e?'Randevu':'Yen
     if(n.stop<n.start)n.stop='23:59';put({...(get(r.id)||r),...n});if(kon){const d=addM(date,kon);put({...b,title:br+' kontrolü',date:d,end:d,start,stop:n.stop,desc:'Randevusunu almayı unutma',alerts:[10080,1440],dr:{br,dok,prep:'',res:''}})}el.close();toast(kon?'Randevu ve kontrolü takvime eklendi':'Randevu takvime eklendi')}}
 // ---- beslenme
 const SLOT=[['k','Kahvaltı'],['o','Öğle'],['a','Akşam'],['r','Ara öğün']],slotNow=()=>{const h=new Date().getHours();return h<11?'k':h<15?'o':h>=18&&h<22?'a':'r'};
-function vFood(d){const G=goals(),m=meals(d),k=sum(m,'k'),ws=addD(d,-6);
-  return `<div class="hgr"><section class="hc1"><div class="kal">${ring(k,G.kcal,'Kalori',`${n1(G.kcal,0)} kcal`)}<div>${meter('Protein',sum(m,'p'),G.p)}${meter('Karbonhidrat',sum(m,'c'),G.c)}${meter('Yağ',sum(m,'f'),G.f)}</div></div><p class="hint">${k<=G.kcal?`Bugün için ${n1(G.kcal-k,0)} kcal daha var.`:`Hedefin ${n1(k-G.kcal,0)} kcal üstünde.`}</p></section>${waterRow(d)}</div>
+function foodWeek(d,totals){
+ const start=wkStart(d,conf('first',1)),end=addD(start,6),logged=new Set();
+ let total=0;
+ for(const [day,value] of totals){
+  if(day>=start&&day<=end){logged.add(day);total+=value}
+ }
+ return `<section class="foodWeek" aria-label="Beslenme haftası">
+ <div class="foodDays">${Array.from({length:7},(_,i)=>{
+  const day=addD(start,i);
+  return `<button class="${logged.has(day)?"hasMeal":""}" data-a="foodDate" data-d="${day}" aria-pressed="${day===d}" aria-label="${fmt(day,'g')}, ${logged.has(day)?'öğün var':'kayıt yok'}"><small>${GUNK[dow(day)]}</small><b>${+day.slice(-2)}</b><i class="${logged.has(day)?'logged':''}"></i></button>`
+ }).join('')}</div>
+ <div class="foodMean">${logged.size?logged.size+' kayıtlı gün · Ortalama <b>'+n1(total/logged.size,0)+' kcal</b>':'Bu hafta henüz öğün kaydı yok'}</div></section>`
+}
+A.foodDate=el=>{
+ const day=el.dataset.d;
+ if(S.hd===day)return;
+ const row=el.parentElement,old=$('[aria-pressed=true]',row),target=el;
+ const offset=old.offsetLeft-target.offsetLeft;
+ S.hd=day;
+ old.setAttribute('aria-pressed','false');
+ target.setAttribute('aria-pressed','true');
+ const view=row.closest('.hv');
+ $('[data-a=hdt] b',view).textContent=rel(day);
+ $('[data-a=hdt] small',view).textContent=fmt(day,'g');
+ $('.foodBody',view).innerHTML=vFood(day,true);
+ if(target?.animate&&!document.documentElement.hasAttribute('data-quiet')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+  target.animate([{transform:'translateX('+offset+'px)'},{transform:'none'}],{pseudoElement:'::before',duration:230,easing:'cubic-bezier(.2,.8,.2,1)'})
+};
+function vFood(d,partial=false){
+  const G=goals(),ws=addD(d,-6),end=addD(wkStart(d,conf('first',1)),6);
+  const totals=new Map(),m=[];
+  for(const meal of all('meal')){
+   const day=meal.date;
+   if(!day||day<ws||day>end)continue;
+   totals.set(day,(totals.get(day)||0)+(+meal.k||0));
+   if(day===d)m.push(meal)
+  }
+  m.sort((a,b)=>a.created-b.created);
+  const k=totals.get(d)||0;
+  const content=`<button class="btn sm activityLink" data-a="quickShake" data-d="${d}">Karışım hazırla</button>`+repeatButton('meal')+`<div class="hgr"><section class="hc1"><div class="kal">${ring(k,G.kcal,'Kalori',`${n1(G.kcal,0)} kcal`)}<div>${meter('Protein',sum(m,'p'),G.p)}${meter('Karbonhidrat',sum(m,'c'),G.c)}${meter('Yağ',sum(m,'f'),G.f)}</div></div><p class="hint">${k<=G.kcal?`${d===today()?"Bugün":"Seçili gün"} için ${n1(G.kcal-k,0)} kcal daha var.`:`Hedefin ${n1(k-G.kcal,0)} kcal üstünde.`}</p></section>${waterRow(d)}</div>
   ${SLOT.map(([s,t])=>{const L=m.filter(x=>x.slot===s);return `<div class="slt"><h4>${t} ${L.length?`<small>${n1(sum(L,'k'),0)} kcal</small>`:''}<button class="ib" data-a="newmeal" data-s="${s}" aria-label="${t} ekle">${ic('plus')}</button></h4>${L.map(x=>`<div class="row"><button class="rb" data-a="editmeal" data-id="${x.id}"><b>${esc(x.title)}</b><small>${esc([x.n!==1?n1(x.n,2)+' ×':'',x.q].filter(Boolean).join(' '))}</small></button><span class="am">${n1(x.k,0)}</span></div>`).join('')}</div>`}).join('')}
-  <h4>Son 7 gün</h4>${barsH(Array.from({length:7},(_,i)=>addD(ws,i)).map(x=>[GUNK[dow(x)],sum(meals(x),'k'),x===d]),G.kcal)}`}
+  <h4>Son 7 gün</h4>${barsH(Array.from({length:7},(_,i)=>addD(ws,i)).map(x=>[GUNK[dow(x)],totals.get(x)||0,x===d]),G.kcal)}`;
+  return partial===true?content:foodWeek(d,totals)+`<div class="foodBody">${content}</div>`
+}
 const barsH=(L,g)=>{const mx=Math.max(g||0,1,...L.map(x=>x[1]));return `<div class="bars hbar" ${g?`style="--g:${(g/mx*90).toFixed(1)}px"`:''}>${L.map(([t,v,on])=>`<div class="${on?'on':''}"><span>${v?n1(v,0):''}</span><i style="height:${(v/mx*90+2).toFixed(1)}px"></i><small>${t}</small></div>`).join('')}</div>`};
 A.newmeal=el=>mealForm(S.hd||today(),el?.dataset?.s);
 A.editmeal=el=>{const r=get(el.dataset.id);foodQty({...r,u:{k:r.k/r.n,p:r.p/r.n,c:r.c/r.n,f:r.f/r.n}},r.date,r.slot,r)};

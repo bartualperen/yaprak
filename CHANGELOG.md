@@ -1,3 +1,11 @@
+# 3.0.0 · Derleme 40
+
+- Windows’ta yan menü kapalıyken üst çubuktaki düğmenin üzerinde bekleyerek menüyü geçici aç. Düğmeye tıklayarak sabitle. Esc ile önizlemeyi kapat.
+- Yeni etkinlikte “Tarih aralığı seç” ile başlangıç ve bitişe dokun. Ters sıra ve ay geçişi desteklenir. Tek gün için aynı güne iki kez dokun.
+- Sağlık → Beslenme içinde haftanın günleri, kayıtlı günler ve bu günlerin kalori ortalaması. Gün seçimi azaltılmış hareket tercihini izler.
+- Birikim kartı ve ayrıntı sayfası için yeni kumbara çizimi.
+- Android’de İlaçlar ve Odaklan widget’ları. İlaç adı gösterilmez. Doz sayısı son güncellemedeki durumu gösterir. Dozu işaretlemek için uygulamayı aç.
+
 # 3.0.0-beta.3 · Derleme 39
 
 - Bugün ayarlarında üç kart boyutu ve isteğe bağlı dokunma titreşimi. Pus temasında günün saatine göre değişen ilerleme kartı ve yatay tabletlerde iki sütun.
