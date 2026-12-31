@@ -189,6 +189,16 @@ function weekBody(end,metric){
 function bindWeek(root){
  const panel=$('.weekPanel',root);
  let end=today(),metric="focus";
+ const inspect=e=>{
+  const bars=e.target.closest('.trendBars');if(!bars)return;
+  const box=bars.getBoundingClientRect(),index=Math.max(0,Math.min(6,Math.floor(7*(e.clientX-box.left)/box.width)));
+  const item=bars.children[index];
+  if(item.classList.contains('inspected'))return;
+  bars.querySelector('.inspected')?.classList.remove('inspected');item.classList.add('inspected');
+  bars.nextElementSibling.textContent=item.title+' · '+(item.querySelector('b').textContent.replace('–','0'))+(metric==='habit'?' kayıt':' dk')
+ };
+ panel.onpointerdown=inspect;
+ panel.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')inspect(e)};
  panel.ontoggle=()=>{if(panel.open&&!$('.weekHead',panel))$('.weekContent',panel).innerHTML=weekBody(end,metric)};
  panel.onclick=e=>{
   const choice=e.target.closest('[data-metric]');

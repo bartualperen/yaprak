@@ -222,7 +222,7 @@
  :root #app.navOff #nav{display:none}
 }
 @media(min-width:1180px){
- :root #app.navOff.withPanel{grid-template-columns:0 minmax(0,1fr) 280px}
+ :root #app.navOff.withPanel{grid-template-columns:0 minmax(0,1fr) var(--agendaWidth,280px)}
 }
 @media(min-width:820px) and (max-width:1179px){
  :root #app.navOff.withPanel{grid-template-columns:0 minmax(0,1fr)}
@@ -463,3 +463,12 @@
  :root:not([data-quiet]) .trendBars i{animation:trendGrow .28s cubic-bezier(.2,.75,.25,1)}
 }
 @keyframes trendGrow{from{transform:scaleY(.15)}}
+
+.agendaGrip{position:fixed;right:calc(var(--agendaWidth,280px) - 5px);width:10px;top:0;bottom:0;z-index:6;cursor:col-resize;touch-action:none}
+.agendaGrip:is(:hover,:focus-visible,:active)::after{content:"";display:block;height:100%;width:3px;margin:auto;background:var(--acc)}
+.trendBars{touch-action:pan-y;user-select:none;cursor:crosshair}
+.trendBars .inspected{background:var(--soft);border-radius:12px;color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+ :root[data-tactile]:not([data-quiet]) .trendBars i{transition:transform .15s}
+ .trendBars .inspected i{transform:scaleX(1.16)}
+}

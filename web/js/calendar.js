@@ -202,7 +202,29 @@ function detail(was){const d=S.sel;if(was===d)return;shown=d;const l=$('.mday')|
   const p=$('.desk .pad');if(p)flip(p,d>was?1:-1,{to:d,ms:430})}
 // Parmakla kaydırma: komşu ay parmağın yanında gelir, bırakınca hızına göre yerine oturur
 let swp=null;
-function wireSwipe(cv){let a=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.isPrimary)return;swp?.();a={x:e.clientX,y:e.clientY,id:e.pointerId,H:[[e.timeStamp,e.clientX]]}});
+function wireSwipe(cv){
+ let a=null,pinch=0,step=0;
+ const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ cv.addEventListener('touchstart',e=>{
+  if(e.touches.length!==2)return;
+  if(a?.on){
+   a.nb?.remove();a.me.style.transform=a.me.style.willChange=''
+  }
+  a=null;pinch=distance(e.touches);step=0
+ },{passive:true});
+ cv.addEventListener('touchmove',e=>{
+  if(!pinch||e.touches.length!==2)return;
+  if(e.cancelable)e.preventDefault();
+  const ratio=distance(e.touches)/pinch;
+  step=ratio>1.28?1:ratio<.76?-1:0
+ },{passive:false});
+ cv.addEventListener('touchcancel',()=>{pinch=step=0});
+ cv.addEventListener('touchend',()=>{
+  const levels=['year','month','week','day'],index=levels.indexOf(S.calv);
+  if(pinch&&step&&cv.isConnected&&index>=0&&levels[index+step])A.calv({dataset:{v:levels[index+step]}});
+  pinch=step=0
+ });
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.isPrimary)return;swp?.();a={x:e.clientX,y:e.clientY,id:e.pointerId,H:[[e.timeStamp,e.clientX]]}});
   const side=(a,n)=>{if(a.n===n)return;a.nb?.remove();a.n=n;const o=[S.cur,S.sel];a.to=nx(n);Object.assign(S,a.to);const t=document.createElement('template');try{t.innerHTML=body()}finally{[S.cur,S.sel]=o}const b=a.nb=t.content.firstElementChild;b.classList.add('gho');b.inert=true;cv.append(b);if(S.calv==='month')fit0(b,fc.get(fk(b)));const ts=$('.ts',b);if(ts)ts.scrollTop=S.ts??HH*7.5};
   const put=(a,x)=>{a.dx=x;a.me.style.transform=`translate3d(${x}px,0,0)`;a.nb.style.transform=`translate3d(${x+a.n*a.W}px,0,0)`};
   cv.addEventListener('pointermove',e=>{if(!a||e.pointerId!==a.id)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;a.H.push([e.timeStamp,e.clientX]);while(a.H.length>2&&e.timeStamp-a.H[0][0]>90)a.H.shift();

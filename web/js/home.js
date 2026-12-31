@@ -111,6 +111,7 @@ export function desktop(){
  const show=conf('deskPanel',false)&&matchMedia('(min-width:1180px)').matches&&(mist||S.view==='cal');
  app.classList.toggle('withPanel',show);
  $('#deskPanel')?.remove();
+ app.querySelector('.agendaGrip')?.remove();
  if(show){
   const exams=visible('exam').filter(r=>r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
   const d=today(),now=hm(new Date());
@@ -121,6 +122,7 @@ export function desktop(){
    ${upcoming.length?'<h4>Günün devamı</h4>'+upcoming.map(x=>`<button class="homeLink" data-a="showToday"><time>${esc(x.t)}</time><span>${esc(x.r.title)}</span></button>`).join(''):''}
    ${exams.length?'<h4>Yaklaşan sınavlar</h4>'+exams.map(r=>`<button class="homeLink" data-a="open" data-k="exam" data-id="${esc(r.id)}" data-s="${r.date}"><span>${esc(r.title)}<small>${fmt(r.date,'g')}</small></span></button>`).join(''):''}
    <h4>Son notlar</h4>${recentNotes(4).map(link).join('')||'<p class="hint">Henüz not yok.</p>'}</aside>`)
+  resizeAgenda($("#deskPanel"));
  }
 }
 A.deskPanel=()=>{setConf('deskPanel',!conf('deskPanel',false));render()};
@@ -133,3 +135,34 @@ A.compareNotes=()=>{
 };
 
 matchMedia('(min-width:1180px)').addEventListener('change',desktop);
+
+function resizeAgenda(panel){
+ const grip=document.createElement('div');
+ grip.className='agendaGrip';grip.tabIndex=0;
+ grip.setAttribute('role','separator');grip.setAttribute('aria-label','Sağ panel genişliği');
+ grip.setAttribute('aria-orientation','vertical');
+ const app=panel.parentElement;
+ app.querySelector('.agendaGrip')?.remove();app.append(grip);
+ let frame=0,x;
+ function size(n,save){
+  const max=Math.min(450,innerWidth-850);
+  const value=Math.min(max,Math.max(250,Math.round(+n||280)));
+  app.style.setProperty('--agendaWidth',value+'px');
+  grip.setAttribute('aria-valuenow',value);grip.setAttribute('aria-valuemin',250);grip.setAttribute('aria-valuemax',max);
+  if(save)setConf('agendaWidth',value)
+ }
+ size(conf('agendaWidth',280));
+ grip.onpointerdown=e=>{if(e.button===0)grip.setPointerCapture(e.pointerId)};
+ grip.onpointermove=e=>{
+  if(!grip.hasPointerCapture(e.pointerId))return;
+  x=e.clientX;
+  if(!frame)frame=requestAnimationFrame(()=>{frame=0;size(innerWidth-x)})
+ };
+ grip.onpointerup=e=>{if(grip.hasPointerCapture(e.pointerId)){cancelAnimationFrame(frame);frame=0;size(innerWidth-e.clientX,true)}};
+ grip.onpointercancel=()=>{cancelAnimationFrame(frame);frame=0;size(conf('agendaWidth',280))};
+ grip.ondblclick=()=>size(280,true);
+ grip.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
+  e.preventDefault();size(e.key==='Home'?280:+grip.getAttribute('aria-valuenow')+(e.key==='ArrowLeft'?12:-12),true)
+ }
+}
