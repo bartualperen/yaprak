@@ -1,3 +1,7 @@
+# Yaprak 3.0.0-alpha.4 · Derleme 34
+
+Alışveriş kayıtları grocery türünde tutulur. cents birim fiyatı kuruş olarak saklar. receipt aktarılan exp kaydının kimliğidir. tests/errands.cjs alışveriş, geri sayım ve abonelikleri doğrular.
+
 # Yaprak 3.0.0-alpha.3 · Derleme 33
 
 Seyahat kayıtları isteğe bağlı stops, oneWay, returnMode, files ve kuruş cinsinden budget alanları içerir. Harcamalar tripId ile bağlanır. Eski sürümlerde düzenlerken yeni alanlar kaybolabileceğinden eşitlemeden önce iki cihazı da güncelle. tests/travel-city.cjs şehir ve yan menü akışlarını sınar.

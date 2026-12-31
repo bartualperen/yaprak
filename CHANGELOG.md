@@ -1,3 +1,9 @@
+# 3.0.0-alpha.4 · Derleme 34
+
+- Bugün → Kısayollar altında alışveriş listesi, abonelikler, gün akışı ve geri sayımlar.
+- Ürüne dokunarak fiyatı ve adedi değiştir. İşaretli ürünler onayla tek bir market harcamasına aktarılır.
+- Abonelikler önümüzdeki 12 ayın planlı tutarlarını mevcut kurlarla gösterir. Gün akışı yeni kayıtları oluşturulma saatine göre sıralar.
+
 # 3.0.0-alpha.3 · Derleme 33
 
 - Seyahat → Şehirler ile ziyaretleri ve gün sayılarını görüntüle, şehir seçerek yolculukları süz. Aynı gün her durak ziyaret sayılır, gün son durağa yazılır.

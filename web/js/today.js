@@ -1,3 +1,4 @@
+import {errands} from "./errands.js";
 import {calendarDays as days,visible,linkedNotes} from './spaces.js';
 import {financeButton} from './finance.js';
 import {arrangeHome} from './home.js';
@@ -52,7 +53,7 @@ export function daily(root){
  ${checks.length?`<div class="dailyProgress"><b>Günün ilerlemesi</b><span>${done} / ${checks.length}</span><progress value="${done}" max="${checks.length}"></progress></div>`:''}
  <div class="homeAgenda">${dayList(d)}</div>
  ${exam?`<button class="li planHint" data-a="mkplan" data-id="${esc(exam.id)}">${ic('calendar-clock')}<span><b>${esc(exam.title)}</b><small>${diff(d,exam.date)} gün kaldı · Çalışma planı oluştur</small></span>${ic('chevron-right')}</button>`:''}
- <div class="dailyLinks">${[['tasks','Hatırlatıcılar'],['health','Sağlık'],['pay','Ödemeler']].map(([v,t])=>`<button class="btn sm" data-a="go" data-v="${v}">${t}</button>`).join('')}</div>
+ <div class="dailyLinks">${errands(d)}${[['tasks','Hatırlatıcılar'],['health','Sağlık'],['pay','Ödemeler']].map(([v,t])=>`<button class="btn sm" data-a="go" data-v="${v}">${t}</button>`).join('')}</div>
  <details class="weekPanel"><summary>Haftalık özet</summary><div class="weekContent"></div></details>
  ${report(d.slice(0,8)+'01')}</div>`
  bindWeek(root);arrangeHome(root)
