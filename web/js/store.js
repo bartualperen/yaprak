@@ -48,7 +48,12 @@ export function put(r){
 export const patch=(id,p)=>db[id]&&put({...db[id],...p});
 export const get=id=>db[id]&&!db[id].gone?db[id]:null;
 let cv=-1,cache={};
-export function all(type){if(cv!==version){cache={};cv=version}return cache[type]||=Object.values(db).filter(r=>r.type===type&&!r.trash&&!r.gone)}
+export function all(type){if(cv!==version){
+  cache=Object.create(null);
+  for(const r of Object.values(db))if(!r.trash&&!r.gone)(cache[r.type]??=[]).push(r);
+  cv=version
+ }
+ return cache[type]??=[]}
 export const trashed=()=>Object.values(db).filter(r=>r.trash&&!r.gone);
 export const trash=id=>patch(id,{trash:Date.now()});
 export const restore=id=>patch(id,{trash:null});
