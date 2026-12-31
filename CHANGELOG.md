@@ -1,3 +1,11 @@
+# 3.0.0-beta.1 · Derleme 37
+
+- Windows’ta **Diğer → Görünüm → Pus → Yan panel zemini** üzerinden pencerenin arkasını, duvar kâğıdını ya da uygulama rengini seçebilirsin. Windows efektleri için Sade zemin, Windows 11 22H2 veya üzeri ve sistem saydamlığı gerekir. Diğer zeminlerde panel uygulama arka planını izler. Fotoğraf seçersen iki panelde de yerel bulanık kopyası kullanılır.
+- Geniş Pus menüsünün sağ kenarını sürükleyerek genişliği ayarla. Çift tık veya Enter varsayılana döner. Klavyede ok tuşları, Home ve End çalışır. Gizli menüde klasörler Notlar sayfasına döner.
+- Telefonda **Diğer → Menüyü düzenle → Alt menüde Bugün** ile Bugün ekranını sabitle. Bugün başlığındaki takvim simgesi günlük programa götürür.
+- Menü bölümleri ve Bugün kartları soldaki tutamaktan sürüklenerek sıralanabilir. Bugün ayarlarında sırayı sıfırlamak görünürlük seçimlerini değiştirmez. Değişiklikleri Kaydet ile uygula.
+- Büyük takvimlerde görüntülenen günler dışındaki gereksiz işlemler azaltıldı. Ekran dışındaki kartların geçişleri ve iptal edilen dokunuşların animasyonları sınırlandı.
+
 # 3.0.0-alpha.6 · Derleme 36
 
 - Seyahat → Harita ve şehir damgaları. Dünya, Türkiye veya seçtiğin şehir çevresindeki rotalara bak. Damgadan ilgili yolculuklara git.

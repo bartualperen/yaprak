@@ -5,6 +5,8 @@ import {S,A} from './ui.js';
 import {get,conf,setConf} from './store.js';
 import {visible,spaceLabel} from './spaces.js';
 
+import {railSize} from './railSize.js';
+railSize($('#railSize'));
 const desktop=matchMedia('(min-width:820px)');
 function railState(){
  const hidden=desktop.matches&&conf('hideRail',false);
@@ -22,7 +24,7 @@ export function railButton(){
 }
 A.toggleRail=()=>{
  if(!desktop.matches)return;
- setConf('hideRail',!conf('hideRail',false));railState()
+ setConf('hideRail',!conf('hideRail',false));railState();dock()
 };
 desktop.addEventListener('change',railState);
 document.addEventListener('keydown',e=>{
@@ -35,7 +37,7 @@ const wide=matchMedia('(min-width:1100px)');
 function dock(){
  const app=$('#app'),nav=$('#nav'),library=$('#main .library'),tree=$('#nav>.nav2');
  if(!library){tree?.remove();return}
- const combine=wide.matches&&document.documentElement.dataset.style==='mist'&&!app.matches('.compactNav,.withPanel');
+ const combine=wide.matches&&document.documentElement.dataset.style==='mist'&&!app.matches('.compactNav,.withPanel,.navOff');
  if(!combine||library.classList.contains('folded')){
   if(tree){$('.branch',tree)?.remove();library.prepend(tree)}
   return
@@ -54,8 +56,6 @@ function dock(){
 }
 wide.addEventListener('change',dock);
 export function deskFrame(nav,title){
- const today=$('.navToday',nav);
- today.classList.toggle('on',!!S.daily&&S.view==='cal');
 
  const sub=S.view==='notes'?$('.library .hb1 h1')?.textContent:S.view==='health'?$('.hseg .on')?.textContent:S.view==='focus'?$('.fcv .seg .on')?.textContent:'';
  const arrow=ic('chevron-right');
@@ -64,7 +64,7 @@ export function deskFrame(nav,title){
  <strong>${esc(S.daily&&S.view==='cal'?'Bugün':title)}</strong>${sub&&sub!==title?arrow+'<span>'+esc(sub)+'</span>':''}
  <div><button data-a="new" title="Yeni ekle" aria-label="Yeni ekle">${ic('plus')}</button><button data-a="search" title="Ara" aria-label="Ara">${ic('search')}</button><button data-a="tabset" title="Menüyü düzenle" aria-label="Menüyü düzenle">${ic('settings-2')}</button></div>`;
  if($('#main .library'))$('#nav>.nav2')?.remove();
- dock();railState()
+ railState();dock()
 }
 // Finish a text note via the normal save/close path before opening another destination.
 document.addEventListener('click',e=>{

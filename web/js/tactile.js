@@ -23,11 +23,14 @@ export function enter(el){
   el.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});return
  }
  // Only animate on deliberate page switches, never on an auto-save or timer tick.
- const parts=$$('.fcg>section,.daily>section,.tls button,.shelf .folio,.nav2,.payv .hero,.payv .col,.hv .hc1,.dosePack,.dcard,.taskList,.mg,.mday,.hbt,.dsk,.ng .nc',el).slice(0,12);
+ const parts=$$('.fcg>section,.daily>section,.tls button,.shelf .folio,.nav2,.payv .hero,.payv .col,.hv .hc1,.dosePack,.dcard,.taskList,.mg,.mday,.hbt,.dsk,.ng .nc',el).slice(0,12).filter(node=>{
+  const rect=node.getBoundingClientRect();
+  return rect.height>0&&rect.bottom>0&&rect.top<innerHeight
+ });
  const targets=parts.length?parts:[el];
  targets.forEach((node,i)=>{
   node.animate([{opacity:.45,translate:'0 9px',scale:node.matches('.tls button,.folio')?'.94':'.992'},{opacity:1,translate:'0 0',scale:'1'}],
-   {duration:285,delay:Math.min(i,7)*17,fill:'backwards',easing:spring})
+   {duration:210,delay:Math.min(i,5)*12,fill:'backwards',easing:spring})
  })
 }
 // Press feedback lives on the control, not its contents. Never capture scroll or pen events.
@@ -36,7 +39,7 @@ function release(e){
  if(!pressed||e&&e.pointerId!=null&&e.pointerId!==pressed.id)return;
  const {button,animation}=pressed;
  pressed=null;animation.cancel();
- if(button.isConnected&&enabled())button.animate([{scale:'.96'},{scale:'1.018',offset:.55},{scale:'1'}],{duration:235,easing:'ease-out'})
+ if(e?.type==='pointerup'&&button.isConnected&&enabled())button.animate([{scale:'.96'},{scale:'1.018',offset:.55},{scale:'1'}],{duration:235,easing:'ease-out'})
 }
 document.addEventListener('pointerdown',e=>{
  if(!enabled()||!e.isPrimary||e.button!==0)return;

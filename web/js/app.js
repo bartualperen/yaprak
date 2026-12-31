@@ -1,3 +1,4 @@
+import {grip,reorder} from './reorder.js';
 import {travelView,showTrip} from './travel.js';
 import {deskFrame} from './deskFrame.js';
 import {material,enter} from './tactile.js';
@@ -42,34 +43,46 @@ import {filesView} from './dosya.js';
 A._op={trip:showTrip,lesson:lessonForm,exam:r=>examForm(r),study:r=>studyForm(r),doc:r=>docuForm(r),exp:r=>expForm(r),dos:r=>{S.ds=r.id;A.go({dataset:{v:'files'}})},ent:r=>{S.ds=r.in;A.go({dataset:{v:'files'}})}};
 const root=$('#app');
 const NAV=[['cal','calendar-days','Takvim'],['tasks','bell','Hatırlatıcı'],['notes','notebook-pen','Notlar'],['pay','credit-card','Ödemeler'],['exp','receipt-text','Harcamalar'],['health','heart-pulse','Sağlık'],['habit','flame','Alışkanlık'],['focus','timer','Odaklan'],['diary','book-lock','Günlük'],['docs','shield-check','Belgeler'],['files','folder-open','Dosyalar'],['travel','plane','Seyahat'],['codes','qr-code','Kodlar'],['more','menu','Diğer']];
-const VW={rules:1,trash:1},defaultTabs=['cal','notes','focus'],tabs=()=>[...new Set(['cal',...(conf('tabs',null)||defaultTabs)])].filter(v=>v!=='more'&&NAV.some(([id])=>id===v)),
-  shown=()=>[...tabs(),'more'].map(v=>NAV.find(([id])=>id===v));
-A.go=el=>{const v=el.dataset.v;S.daily=false;if(S.view===v&&v==='cal'){S.sel=S.cur=today()}const ch=S.view!==v;S.view=v;setConf('view',v);render();if(!ch)$('#main').scrollTop=0;if(ch)enter($('#main').firstElementChild)};
+const VW={rules:1,trash:1},defaultTabs=['cal','notes','focus'];
+function tabs(){
+ const saved=conf('tabs');
+ return [...new Set(['cal',...(Array.isArray(saved)?saved:defaultTabs)])].filter(v=>v!=='more'&&NAV.some(([id])=>id===v))
+}
+const shown=()=>[...tabs(),'more'].map(v=>NAV.find(([id])=>id===v));
+A.go=el=>{const v=el.dataset.v;if(v==='today')return A.showToday();S.daily=false;if(S.view===v&&v==='cal'){S.sel=S.cur=today()}const ch=S.view!==v;S.view=v;setConf('view',v);render();if(!ch)$('#main').scrollTop=0;if(ch)enter($('#main').firstElementChild)};
 const soften=e=>{if(e&&!calm())e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'})};
+const mobileNav=matchMedia('(max-width:819px)');
+function updateNav(){
+ const nav=$('#nav'),home=$('.navToday',nav);
+ if(!home)return;
+ const pinned=mobileNav.matches&&conf('pinToday',false);
+ if(pinned)home.dataset.v='today';else delete home.dataset.v;
+ const daily=S.daily&&S.view==='cal'&&(pinned||!mobileNav.matches&&document.documentElement.dataset.style==='mist');
+ const buttons=$$('#nav>button[data-v]');
+ const index=buttons.findIndex(b=>b.dataset.v===S.view);
+ const current=daily?home:buttons[index<0?buttons.length-1:index];
+ nav.style.setProperty('--tabs',buttons.length);
+ nav.classList.toggle('sevenTabs',buttons.length===7);
+ nav.style.setProperty('--active',Math.max(0,buttons.indexOf(current)));
+ for(const b of new Set([home,...buttons])){
+  b.classList.toggle('on',b===current);
+  if(b===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
+ }
+ $('.deskToggle',nav).setAttribute('aria-pressed',String(root.classList.contains('withPanel')));
+ $('.foldNav',nav).setAttribute('aria-expanded',String(!root.classList.contains('compactNav')));
+ const id=current.dataset.v||'today';
+ if(nav.dataset.selected!==id||nav.dataset.count!==String(buttons.length)){
+  nav.dataset.selected=id;nav.dataset.count=buttons.length;
+  current.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+ }
+}
+mobileNav.addEventListener('change',updateNav);
 let navH='',lastV;
 hooks.render=()=>{clearTea();const M=$('#main'),same=lastV===S.view,dayPane='.mday,.dsk,.lvs',pane=same&&S.view==='cal'&&$(dayPane),agenda=same&&S.calv==='agenda'&&$('.agl'),agendaY=agenda&&agenda.dataset.date===S.sel&&agenda.scrollTop,offset=pane&&pane.querySelector('.dl')?.dataset.date===S.sel&&pane.scrollTop,kp='#main .col, #main .cv, #main .payv',keep=same&&$(kp)?.scrollTop,m=same&&M.scrollTop,af=document.activeElement?.id,av=document.activeElement?.value;lastV=S.view;if(!same&&M.scrollTop)M.scrollTop=0;
   // menü yalnız içeriği değişince kurulur; sekme geçişinde sadece seçili olan işaretlenir
   desktop();
   const N=shown(),h=`<div class="brand" aria-hidden="true"><b>${new Date().getDate()}</b><span>Yaprak</span></div><button class="navToday" data-a="showToday" title="Bugün">${ic("house")}<span>Bugün</span></button>${N.map(([v,i,t])=>`<button data-a="go" data-v="${v}" title="${t}" aria-label="${t}" class="n-${v}">${ic(i)}<span>${t}</span></button>`).join('')}<button data-a="deskPanel" class="deskToggle" aria-label="Sağ panel" title="Gün paneli">${ic("columns-2")}<span>Panel</span></button><button data-a="compactNav" class="foldNav" aria-label="Menü genişliği" title="Menü genişliği">${ic("chevron-left")}<span>Daralt</span></button><button data-a="search" class="n-s" title="Ara (Ctrl+K)" aria-label="Ara">${ic('search')}<span>Ara</span></button>`;if(h!==navH){navH=h;$('#nav').innerHTML=h}
-  const nav=$('#nav'),index=N.findIndex(([v])=>v===S.view),active=index<0?N.length-1:index;
-  nav.style.setProperty('--tabs',N.length);
-  nav.style.setProperty('--active',active);
-  for(const [i,b] of $$('[data-v]',nav).entries()){
-    b.classList.toggle('on',i===active);
-    i===active?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')
-  }
-  $('.deskToggle',nav).setAttribute('aria-pressed',String($('#app').classList.contains('withPanel')));
-  $('.foldNav',nav).setAttribute('aria-expanded',String(!$('#app').classList.contains('compactNav')));
-  const dailyTab=$('.navToday',nav);
-  if(S.daily&&S.view==='cal'&&dailyTab.getClientRects().length){
-    $('.n-cal',nav).removeAttribute('aria-current');
-    dailyTab.setAttribute('aria-current','page')
-  }else dailyTab.removeAttribute('aria-current');
-  const selectedTab=$('[aria-current=page]',nav);
-  if(selectedTab&&(nav.dataset.selected!==selectedTab.dataset.v||nav.dataset.count!==String(N.length))){
-    nav.dataset.selected=selectedTab.dataset.v;nav.dataset.count=String(N.length);
-    selectedTab.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
-  }
+  updateNav();
   document.body.dataset.view=S.view;
   if(S.view!=='more')S.settingQuery='';
   ({cal:S.daily?daily:cal.view,tasks:tasksView,notes:notesView,pay:payView,habit:habitView,more:moreView,trash:trashView,health:healthView,diary:diaryView,codes:codesView,focus:focusView,rules:rulesView,exp:expView,docs:docsView,travel:travelView,files:filesView}[S.view]||cal.view)(M);
@@ -128,7 +141,7 @@ function moreView(m){const L=(i,t,d,a,x='')=>`<button class="li" data-a="${a}" $
    <div class="li">${sw('weekNo',conf('weekNo',false),'Hafta numaraları')}</div><div class="li f"><span>Hafta başlangıcı</span>${seg('first',conf('first',1),[[1,'Pazartesi'],[0,'Pazar'],[6,'Cumartesi']])}</div></section>
   <section><h4>Hatırlatmalar</h4><label class="li ln3"><span>Saatsiz hatırlatmaların saati</span><input type="time" name="dayHour" value="${conf('dayHour','09:00')}"></label><label class="li ln3"><span>Ödeme hatırlatma saati</span><input type="time" name="payHour" value="${conf('payHour','10:00')}"></label>${And||Desk?`<div class="li">${sw('sum',conf('sum',false),'Sabah özeti','O gün ne varsa tek bildirimde')}</div>${conf('sum',false)?`<label class="li ln3"><span>Özetin saati</span><input type="time" name="sumHour" value="${conf('sumHour','08:00')}"></label>`:''}`:''}${And?`<div class="li f"><span>Samsung Takvim bildirimi<br><small>Hatırlatmalar telefonun takvimine “Yaprak” adıyla yazılır, uyarıyı da o verir</small></span>${seg('calOut',conf('calOut','off'),[['off','Kapalı'],['both','İkisi de'],['cal','Yalnız takvim']])}</div>${conf('calOut','off')==='cal'?'<p class="hint">Tamamla ve Ödendi düğmeleri yalnız Yaprak bildiriminde bulunur. Güçlü uyarılar yine Yaprak’tan gelir.</p>':''}`+L('bell','Deneme bildirimi','5 saniye sonra gelir','testn'):Desk?L('bell','Deneme bildirimi','','testn')+`<label class="li ln3"><span>Hızlı ekleme satırı<br><small>Her programın üstünde açılır</small></span><select name="kisa">${[['cay','Ctrl + Alt + Y'],['css','Ctrl + Shift + Boşluk'],['cae','Ctrl + Alt + E'],['yok','Kapalı']].map(([v,t])=>`<option value="${v}" ${conf('kisa','cay')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:Art?'<p class="hint">Bu web sürümü kapalıyken bildirim gönderemez. Bildirimler Windows ve Android uygulamasında çalışır.</p>':window.Notification&&Notification.permission!=='granted'?L('bell','Tarayıcı bildirimlerini aç','Yalnız sayfa açıkken','webn'):''}</section>
   <section><h4>Görünüm</h4><div class="li">${sw('tactile',conf('tactile',true),'Canlı yüzeyler','Fincan, ilaç kutusu, kâğıt ve kabartmalı düğmeler')}</div><div class="li">${sw('motion',conf('motion',true),'Hareket efektleri','Cihazın hareket azaltma ayarına uyar')}</div>${L('layout-grid','Çalışma alanları',spaceLabel()+' · Üniversite, Kişisel, İş','spaces')}${L('palette','Renk ve biçem','Pus, Klasik, Cam veya Neon · Zemin, vurgu ve yazı tipi','look')}${L('layout-grid','Sekmeler','Menüde hangi bölümler dursun','tabset')}${look().style==='neon'?'<p class="hint li">Neon biçemi her zaman koyudur.</p>':look().style==='mist'&&look().dynamic==='clock'?'<p class="hint li">Renk ve biçem içinde saate göre tema açık.</p>':`<div class="li f"><span>Tema</span>${seg('theme',conf('theme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div>`}${And?`<div class="li f"><span>Widget teması</span>${seg('wTheme',conf('wTheme','auto'),[['auto','Cihaza uy'],['light','Açık'],['dark','Koyu']])}</div><label class="li ln3"><span>Widget arka planı</span><input type="range" name="wAlpha" min="0" max="100" step="5" value="${conf('wAlpha',100)}"></label>${L('layout-grid','Ana ekrana widget ekle','','addwidget')}`:''}${Desk?`<div class="li">${sw('autostart',conf('autostart',true),'Windows açılınca başlat','Bildirimlerin gelmesi için arka planda çalışır')}</div><div class="li">${sw('mini',conf('mini',false),'Masaüstü widget’ı','Ay, bugünün listesi ve yaklaşan ödemeler ayrı küçük pencerede')}</div>`:''}</section>
-  <section>${L('info','Yaprak hakkında','Sürüm 3.0.0 Alfa 6 · 36','about')}</section></div>`;
+  <section>${L('info','Yaprak hakkında','Sürüm 3.0.0 Beta 1 · 37','about')}</section></div>`;
   filterSettings(m,S)
 }
 document.addEventListener('change',e=>{const n=e.target.name;if(!e.target.closest('.set'))return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
@@ -136,6 +149,9 @@ document.addEventListener('change',e=>{const n=e.target.name;if(!e.target.closes
   else if(n==='devCal'){setConf('devCal',v);if(v)And.calendar(true);else{const x=db['ext:'+conf('dev')];if(x)put({...x,gone:1,items:[]})}}});
 const sysDark=()=>And?.night?And.night():matchMedia('(prefers-color-scheme:dark)').matches;
 let lastHour;
+const opaque=matchMedia('(prefers-reduced-transparency: reduce)');
+opaque.addEventListener('change',()=>theme());
+let themeCall=0;
 function checkPalette(){
  const l=look();
  if(l.style==='mist'&&l.dynamic==='clock'&&lastHour!==new Date().getHours())theme()
@@ -150,19 +166,24 @@ export function theme(){material();lastHour=new Date().getHours();const l=look()
   else if(And?.bars&&h.dataset.style==='mist'&&!h.classList.contains('hasbg')){
    And.bars(dark?'#1e262e':'#e7eef5',dark?'#191d22':'#f3f6f9')
   }
-  Desk?.theme(t)}
+  const token=++themeCall;
+  const railEffect=l.style==='mist'&&!opaque.matches&&!h.classList.contains('hasbg')&&!h.classList.contains('railPhoto')?l.railMaterial||'acrylic':'none';
+  if(Desk)Promise.resolve(Desk.theme(t,railEffect)).then(ok=>{
+   if(token===themeCall)h.classList.toggle('nativeRail',!!ok)
+  }).catch(()=>{if(token===themeCall)h.classList.remove('nativeRail')})
+}
 A._theme=theme;A._heavy=()=>heavy();
 A.tabset=()=>{
   const options=NAV.filter(([v])=>v!=='cal'&&v!=='more');
   let order=tabs().filter(v=>options.some(([id])=>v===id));
-  const el=sheet('Menüyü düzenle',`<p class="hint">Bölümleri seç, oklarla sırala. Takvim başta, Diğer sonda kalır.</p><div class="tabOrder"></div>`,
+  const el=sheet('Menüyü düzenle',`<div class="pinToday">${sw('pinToday',conf('pinToday',false),'Alt menüde Bugün')}</div><p class="hint">Bölümleri seç. Soldan sürükleyerek veya oklarla sırala.</p><div class="tabOrder"></div>`,
     {cls:'small tabPrefs',foot:'<button class="btn sm" data-reset>Sıfırla</button><button class="btn pri" data-x>Tamam</button>'});
   const list=$('.tabOrder',el);
   function draw(){
     list.innerHTML=[...order,...options.map(([id])=>id).filter(id=>!order.includes(id))].map((v,k)=>{
       const [,i,t]=options.find(([id])=>id===v),on=k<order.length;
       const move=(d,label,icon)=>`<button class="ib" data-move="${d}" aria-label="${t} ${label}" ${k+d<0||k+d>=order.length?'disabled':''}>${ic(icon)}</button>`;
-      return `<div data-tab="${v}">${on?move(-1,'yukarı','chevron-up')+move(1,'aşağı','chevron-down'):''}${sw('t_'+v,on,ic(i)+esc(t))}</div>`
+      return `<div data-tab="${v}">${on?grip+move(-1,'yukarı','chevron-up')+move(1,'aşağı','chevron-down'):''}${sw('t_'+v,on,ic(i)+esc(t))}</div>`
     }).join('')
   }
   function save(id,dir){
@@ -170,6 +191,11 @@ A.tabset=()=>{
     const row=$('[data-tab="'+id+'"]',list);
     if(row)(dir&&$('[data-move="'+dir+'"]:enabled',row)||$('input',row)).focus()
   }
+  reorder(list,(id,index)=>{
+    order.splice(order.indexOf(id),1);order.splice(index,0,id);save(id)
+  });
+  const pin=$('[name=pinToday]',el);
+  pin.onchange=()=>{setConf('pinToday',pin.checked);updateNav()};
   list.onchange=e=>{
     const id=e.target.closest('[data-tab]').dataset.tab;
     order=e.target.checked?[...order,id]:order.filter(v=>v!==id);save(id)
@@ -179,7 +205,7 @@ A.tabset=()=>{
     const id=b.parentElement.dataset.tab,k=order.indexOf(id),d=+b.dataset.move;
     order.splice(k,1);order.splice(k+d,0,id);save(id,d)
   };
-  $('[data-reset]',el).onclick=()=>{order=defaultTabs.slice(1);save(order[0])};
+  $('[data-reset]',el).onclick=()=>{if(mobileNav.matches){pin.checked=false;setConf('pinToday',false)}order=defaultTabs.slice(1);save(order[0])};
   draw()
 };
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);document.addEventListener('night',theme);
@@ -187,7 +213,7 @@ A.perm=el=>And.reqPerm(el.dataset.p);A.addwidget=async()=>{const v=await choose(
 A.testn=()=>{const L=[{id:'test|x|0',rec:'',k:'test',at:Date.now()+(And?5000:300),title:'Yaprak bildirimi çalışıyor',body:'Hatırlatıcıların böyle görünecek.',style:'normal'}];if(And){And.test(JSON.stringify(L[0]));toast('5 saniye bekle')}else Desk.test(L[0])};
 A.webn=()=>Notification.requestPermission().then(render);
 A.icsout=()=>A._ics(all('event'),'Yaprak');
-A.about=()=>sheet('Yaprak 3.0.0 Alfa 6',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><button class="btn" data-a="releaseCheck">GitHub’da güncelleme ara</button><p class="hint" role="status" data-release></p><h4>Kullanılan açık kaynaklar</h4><p class="hint">KaTeX, Marked ve Turndown (MIT), jsdiff (BSD-3-Clause).</p><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), EmbedPDF PDFium (MIT) ve PDFium (BSD), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
+A.about=()=>sheet('Yaprak 3.0.0 Beta 1',`<p>Takvim, hatırlatıcı, not ve ödeme uygulaması. Reklam yok, hesap yok; verin senin cihazlarında.</p><button class="btn" data-a="releaseCheck">GitHub’da güncelleme ara</button><p class="hint" role="status" data-release></p><h4>Kullanılan açık kaynaklar</h4><p class="hint">KaTeX, Marked ve Turndown (MIT), jsdiff (BSD-3-Clause).</p><p class="hint">Banka logoları: Turkish Bank Logos SVG derlemesi (bankaların kendi siteleri ve Wikimedia Commons; A&amp;T Bank logosu CC BY-SA 4.0). Servis logoları: Dashboard Icons (Apache 2.0) ve Simple Icons (CC0). Bulunamayanlarda Lawnicons (Apache 2.0) ve Arcticons (CC BY-SA 4.0) simgeleri renklendirildi. Küçük kutular için logoların amblemi kesildi. Bütün logolar sahiplerinin markasıdır, yalnız tanıtma amacıyla gösterilir; Yaprak’ın bu kurumlarla bağı yoktur. Arayüz simgeleri: Lucide (ISC). Yazı tipi: Archivo (OFL). PDF.js (Apache 2.0), EmbedPDF PDFium (MIT) ve PDFium (BSD), mammoth (BSD), SheetJS (Apache 2.0), jsPDF (MIT), perfect-freehand (MIT), DOMPurify (Apache 2.0 / MPL), qrcode-generator (MIT), pdf-lib (MIT), fflate (MIT), ZXing (Apache 2.0), Tesseract.js ve Türkçe yazı modeli (Apache 2.0). Windows’ta yazıya çevirme: sherpa-onnx (Apache 2.0), ONNX Runtime (MIT), OpenAI Whisper turbo (MIT), Silero VAD (MIT), seek-bzip (MIT). Besin değerleri yaklaşıktır; barkodla aranan ürünler Open Food Facts’ten (ODbL) gelir.</p><p class="hint">Dinî bayram günleri 2030’a kadar hesaplanmış tarihlerdir; hicri tarih Ümmü’l-Kurâ takvimine göredir ve Diyanet takviminden bir gün farklı olabilir.</p>`);
 // ---- yedek
 export async function backupBlob(){
   if(!await flushAll())throw Error('Kayıt tamamlanamadı');
@@ -229,7 +255,7 @@ A.restorefile=()=>{const i=document.createElement('input');i.type='file';i.accep
 // ---- klavye, geri tuşu, sürükle bırak
 document.addEventListener('keydown',e=>{if(openDialogs()||$('.page')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable){if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();if(!openDialogs())A.search()}return}
   if(e.ctrlKey||e.metaKey){if(e.key==='k'||e.key==='f'){e.preventDefault();A.search()}return}if(e.altKey)return;const k=e.key.toLowerCase();
-  if(k==='n'||k==='y'){e.preventDefault();A.new()}else if(k==='/'){e.preventDefault();A.search()}else if(k>='1'&&k<='6'&&shown()[k-1])A.go({dataset:{v:shown()[k-1][0]}});else if(S.view==='cal'){if(k==='b'||k==='t')A.today();const v={a:'month',h:'week',g:'day',l:'agenda',p:'leaf'}[k];if(v)A.calv({dataset:{v}});if(e.key==='ArrowLeft'||e.key==='PageUp')cal.step(-1);if(e.key==='ArrowRight'||e.key==='PageDown')cal.step(1)}});
+  if(k==='n'||k==='y'){e.preventDefault();A.new()}else if(k==='/'){e.preventDefault();A.search()}else if(k>='1'&&k<='6'&&$$('#nav>button[data-v]')[k-1])A.go($$('#nav>button[data-v]')[k-1]);else if(S.view==='cal'){if(k==='b'||k==='t')A.today();const v={a:'month',h:'week',g:'day',l:'agenda',p:'leaf'}[k];if(v)A.calv({dataset:{v}});if(e.key==='ArrowLeft'||e.key==='PageUp')cal.step(-1);if(e.key==='ArrowRight'||e.key==='PageDown')cal.step(1)}});
 // ---- sağ tık (fare)
 let pt='mouse';addEventListener('pointerdown',e=>pt=e.pointerType,true);
 document.addEventListener('contextmenu',e=>{if(pt!=='mouse'||e.defaultPrevented||openDialogs()||$('.page')||e.target.closest('input,textarea'))return;const at={x:e.clientX,y:e.clientY},b=e.target.closest('[data-a=open][data-id]'),c=e.target.closest('.dc[data-d],.tc[data-d],.ym [data-d],.pdg [data-d]');
@@ -281,7 +307,7 @@ function slideTabs(nav){
     nav.style.setProperty('--drag',position(x))
   }
   nav.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button||!matchMedia('(max-width:819px)').matches)return;
+    if(!e.isPrimary||e.button||!mobileNav.matches)return;
     blockClick=false;
     if(e.target.closest('[data-v]'))drag={id:e.pointerId,x:e.clientX}
   });
@@ -307,7 +333,7 @@ function slideTabs(nav){
     nav.classList.remove('dragging');
     if(target&&e.type==='pointerup'&&target.isConnected){
       blockClick=true;
-      if(target.dataset.v!==S.view)A.go(target)
+      if(target.dataset.v!==S.view||S.daily)A.go(target)
     }
     if(target)nav.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   }

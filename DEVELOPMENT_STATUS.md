@@ -1,3 +1,13 @@
+# Yaprak 3.0.0-beta.1 · Derleme 37
+
+Pus paneli için Windows DWM malzemesi Electron üzerinden seçilir. Uygulama masaüstü görüntüsünü okumaz. Özel görselin küçültülmüş ve bulanık JPEG kopyası yalnız yerel tercihlerde saklanır. Yedek ve eşitleme kayıtlarına eklenmez. Sistem saydamlığı kapalıysa Windows efekt göstermeyebilir.
+
+Genişlik 1100 piksel ve üzerindeki geniş Pus menüsünde ayarlanabilir. Sağ panel açıkken menü dar düzene geçer. Tercih pencere daraldığında silinmez. Takvim önbelleği en fazla dört aralık tutar ve kayıt sürümü değiştiğinde boşaltılır.
+
+- `tests/beta-frame.cjs` genişlik, klavye, klasör ağacı, not hizası, özel görsel, Bugün kısayolu ve sürükleme akışlarını sınar.
+- `tests/beta-calendar.cjs` örnek Windows köprüsüyle malzeme tercihini, 5.000 eski kayıtla tarih sınırlarını, tekrar istisnalarını ve önbellek geçerliliğini sınar.
+- Cihazda ayrıca Windows saydamlığı, açık ve koyu masaüstünde okunabilirlik, %125 ve %150 ölçeklendirme, S Pen ve Android sistem hareketleri denenmeli.
+
 # Yaprak 3.0.0-alpha.6 · Derleme 36
 
 Seyahat fotoğrafları files içinde tutulur. photos alanı fotoğraf kimliklerini ayırır. Atlas bugünden sonraki rotaları hesaplamaya katmaz. Harita verisi Natural Earth 1:50m, kamu malı. tests/atlas.cjs kaydetme, damga, fotoğraf ve PNG akışını sınar.

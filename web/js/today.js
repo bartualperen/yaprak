@@ -1,10 +1,10 @@
 import {errands} from "./errands.js";
 import {calendarDays as days,visible,linkedNotes} from './spaces.js';
 import {financeButton} from './finance.js';
-import {arrangeHome} from './home.js';
+import {arrangeHome,homeLayout} from './home.js';
 import {$,esc,ic,hm,today,addD,addM,diff,fmt,money,norm} from './util.js';
 import {all,get,conf,setConf} from './store.js';
-import {A,S,render,openDialogs} from './ui.js';
+import {A,S,render,openDialogs,calm} from './ui.js';
 import {medDue,occ,recordedPay,cardDue} from './when.js';
 import {dayList} from './calendar.js';
 import {toTry} from './lists.js';
@@ -44,20 +44,28 @@ export function report(m){
 }
 export function daily(root){
  const d=today(),h=new Date().getHours(),L=days(d,d)[d]||[];
- const exam=visible('exam').filter(r=>r.date>d&&!all('study').some(s=>s.exam===r.id)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const layout=homeLayout(),{hidden}=layout;
+ const planned=new Set(hidden.has('exam')?[]:all('study').map(s=>s.exam));
+ const exam=!hidden.has('exam')&&visible('exam').filter(r=>r.date>d&&!planned.has(r.id)).sort((a,b)=>a.date.localeCompare(b.date))[0];
  const checks=L.filter(x=>['task','study','pay'].includes(x.k)).map(x=>x.done);
  for(const r of visible("task"))if(Array.isArray(r.log)&&r.log.includes(d)&&r.date!==d)checks.push(true)
  checks.push(...medDue(d).filter(x=>x.v>=0).map(x=>x.v>0));
  const done=checks.filter(Boolean).length;
- root.innerHTML=`<div class="col daily"><div class="hb1"><button class="ib" data-a="backMonth" aria-label="Takvime dön">${ic('chevron-left')}</button><h1>${h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar'}</h1><button class="ib" data-a="search" aria-label="Ara">${ic('search')}</button></div>
+ root.innerHTML=`<div class="col daily"><div class="hb1"><button class="ib" data-a="backMonth" aria-label="Takvime dön">${ic('chevron-left')}</button><h1>${h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar'}</h1><button class="ib jumpAgenda" data-a="jumpAgenda" title="Günlük programa git" aria-label="Günlük programa git">${ic('calendar-days')}</button><button class="ib" data-a="search"  aria-label="Ara">${ic('search')}</button></div>
  ${checks.length?`<div class="dailyProgress"><b>Günün ilerlemesi</b><span>${done} / ${checks.length}</span><progress value="${done}" max="${checks.length}"></progress></div>`:''}
- <div class="homeAgenda">${dayList(d)}</div>
+ <div class="homeAgenda" tabindex="-1">${dayList(d)}</div>
  ${exam?`<button class="li planHint" data-a="mkplan" data-id="${esc(exam.id)}">${ic('calendar-clock')}<span><b>${esc(exam.title)}</b><small>${diff(d,exam.date)} gün kaldı · Çalışma planı oluştur</small></span>${ic('chevron-right')}</button>`:''}
- <div class="dailyLinks">${errands(d)}${[['tasks','Hatırlatıcılar'],['health','Sağlık'],['pay','Ödemeler']].map(([v,t])=>`<button class="btn sm" data-a="go" data-v="${v}">${t}</button>`).join('')}</div>
+ <div class="dailyLinks">${hidden.has('links')?'':errands(d)}${[['tasks','Hatırlatıcılar'],['health','Sağlık'],['pay','Ödemeler']].map(([v,t])=>`<button class="btn sm" data-a="go" data-v="${v}">${t}</button>`).join('')}</div>
  <details class="weekPanel"><summary>Haftalık özet</summary><div class="weekContent"></div></details>
- ${report(d.slice(0,8)+'01')}</div>`
- bindWeek(root);arrangeHome(root)
+ ${hidden.has('month')?'':report(d.slice(0,8)+'01')}</div>`
+ bindWeek(root);arrangeHome(root,layout)
 }
+A.jumpAgenda=()=>{
+ const card=$('.homeAgenda');
+ if(!card)return;
+ card.focus({preventScroll:true});
+ card.scrollIntoView({block:'start',behavior:calm()?'instant':'smooth'})
+};
 A.backMonth=()=>{S.daily=false;render()};
 A.showToday=()=>{S.view='cal';S.sel=S.cur=today();S.daily=true;render();$('.daily').scrollTop=0};
 A.lessonRead=async el=>{

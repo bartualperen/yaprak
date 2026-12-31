@@ -48,21 +48,37 @@ let hf;export function hijri(d){try{hf||=new Intl.DateTimeFormat('tr-TR-u-ca-isl
 export function halk(d){const y=+d.slice(0,4),h=y+'-05-06',k=y+'-11-08';return d>=k?'Kasım '+(diff(k,d)+1):d>=h?'Hızır '+(diff(h,d)+1):'Kasım '+(diff(y-1+'-11-08',d)+1)}
 export const doy=d=>diff(d.slice(0,4)+'-01-01',d)+1;
 // ---- gün dizini
-let ik='',idx={};
+// A visible month, its selected day and the next-week card alternate frequently.
+const ranges=new Map();
+let rangeVersion;
 export const calOf=r=>db[r.cal]||{};
 export const evColor=r=>r.color||calOf(r).color||'#1e56d6';
 export function days(from,to,includeHidden=false){
-  const key=[from,to,includeHidden,version,conf('holidays',true),conf('dersCal',true),conf('dersHol',true),conf('ders',null),today()].join();if(key===ik)return idx;
+  const key=[from,to,includeHidden,version,conf('holidays',true),conf('dersCal',true),conf('dersHol',true),conf('ders',null),today()].join();
+  if(rangeVersion!==version){ranges.clear();rangeVersion=version}
+  if(ranges.has(key))return ranges.get(key);
   const o={},p=(d,x)=>{if(d>=from&&d<=to)(o[d]||=[]).push(x)};
-  for(const r of all('event')){if(!includeHidden&&calOf(r).hidden)continue;const len=Math.max(0,diff(r.date,r.end||r.date));
-    for(const s of occ(r.date,r.rep,addD(from,-len),to,r.ex))for(let i=0;i<=len;i++)p(addD(s,i),{k:'event',r,s,i,len,t:r.allDay?'':i?'':r.start})}
+  for(const r of all('event')){
+    if(!includeHidden&&calOf(r).hidden||!r.date||r.date>to)continue;
+    if(!r.rep?.f&&r.date<from&&(!r.end||r.end<from))continue;
+    const len=r.end&&r.end>r.date?diff(r.date,r.end):0;
+    for(const s of occ(r.date,r.rep,len?addD(from,-len):from,to,r.ex)){
+      const start=s<from?diff(s,from):0,end=len?Math.min(len,diff(s,to)):0;
+      for(let i=start;i<=end;i++)p(i?addD(s,i):s,{k:'event',r,s,i,len,t:r.allDay||i?'':r.start||''})
+    }
+  }
   for(const r of all('trip')){
     if(r.date>to||r.end<from||!validDate(r.date)||!validDate(r.end))continue;
     const len=diff(r.date,r.end);
     for(let d=r.date<from?from:r.date;d<=r.end&&d<=to;d=addD(d,1))
       p(d,{k:'trip',r,s:r.date,i:diff(r.date,d),len,t:''})
   }
-  for(const r of all('ext'))if(includeHidden||!r.hidden)for(const e of r.items||[]){const len=Math.max(0,Math.min(400,diff(e.d,e.e||e.d)));for(let i=0;i<=len;i++)p(addD(e.d,i),{k:'ext',r:{id:r.id,title:e.t,date:e.d,end:e.e,start:e.s,stop:e.f,allDay:!e.s,color:e.c,loc:e.l,desc:e.n,src:e.k},s:e.d,i,len,t:i?'':e.s||''})}
+  for(const r of all('ext'))if(includeHidden||!r.hidden)for(const e of r.items||[]){
+    if(!e.d||e.d>to||e.d<from&&(!e.e||e.e<from))continue;
+    const len=e.e&&e.e>e.d?Math.min(400,diff(e.d,e.e)):0;
+    const start=e.d<from?diff(e.d,from):0,end=len?Math.min(len,diff(e.d,to)):0;
+    for(let i=start;i<=end;i++)p(i?addD(e.d,i):e.d,{k:'ext',r:{id:r.id,title:e.t,date:e.d,end:e.e,start:e.s,stop:e.f,allDay:!e.s,color:e.c,loc:e.l,desc:e.n,src:e.k},s:e.d,i,len,t:i?'':e.s||''})
+  }
   for(const r of all('task')){if(!r.date)continue;if(r.done)p(r.date,{k:'task',r,s:r.date,done:1,t:r.time||''});
     else for(const s of occ(r.date,r.rep,from,to))p(s,{k:'task',r,s,t:r.time||'',later:s!==r.date})}
   for(const r of all('pay'))for(const s of occ(r.date,r.rep,from,to,r.ex))if(!r.stop||s<r.stop)p(s,{k:'pay',r,s,t:'',done:!!r.paid?.[s]});
@@ -71,7 +87,10 @@ export function days(from,to,includeHidden=false){
   for(const r of all('study'))p(r.date,{k:'study',r:{...r,color:r.color||'#6741d9',start:r.time||'',allDay:!r.time},s:r.date,t:r.time||'',done:r.done?1:0});
   for(const r of all('doc'))p(r.date,{k:'doc',r:{...r,color:'#c76a00',allDay:true,start:''},s:r.date,t:''});
   for(const d in o)o[d].sort((a,b)=>(b.len||0)-(a.len||0)||(a.t?1:0)-(b.t?1:0)||a.t.localeCompare(b.t)||(a.done||0)-(b.done||0));
-  ik=key;return idx=o}
+  if(ranges.size>=4)ranges.delete(ranges.keys().next().value);
+  ranges.set(key,o);
+  return o
+}
 /** d gününün dersleri: her ders saati ayrı kayıt. Resmî tatilde ve kaldırılan günde ders yoktur. */
 export function lessonsOn(d){if(conf('ders',null)===false)return[];const w=dow(d),L=all('lesson');if(!L.length||conf('dersHol',true)&&(holidays(+d.slice(0,4))[d]||[]).some(h=>h[1]===1))return[];const o=[];for(const r of L)if((!r.from||d>=r.from)&&(!r.until||d<=r.until)&&!r.ex?.includes(d))for(const s of r.slots||[])if(s.d===w)o.push({k:'lesson',r:{id:r.id,title:r.title,color:r.color,start:s.s,stop:s.e,loc:s.l||'',teacher:r.teacher},s:d,t:s.s});return o.sort((a,b)=>a.t.localeCompare(b.t))}
 export const dayRec=d=>{const r=db['day:'+d];return r&&!r.gone&&!r.trash?r:null};

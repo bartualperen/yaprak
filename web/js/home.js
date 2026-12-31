@@ -1,3 +1,4 @@
+import {grip,reorder} from './reorder.js';
 import {calendarDays as days,visible,within} from './spaces.js';
 
 import {$,esc,ic,today,fmt,plain,hm} from './util.js';
@@ -44,10 +45,10 @@ function link(n){
  const study=n.folder&&n.folder===conf('studyFolder');
  return `<button class="homeLink" data-a="${study?'studyOpen':'note'}" data-id="${esc(n.id)}" data-page="${page}">${ic(page?'file-text':'notebook-pen')}<span>${esc(n.title||'Adsız not')}<small>${esc(get(n.folder)?.name||'Notlar')}${page?' · '+page+' / '+n.pages.length:''}</small></span>${ic('chevron-right')}</button>`
 }
-export function arrangeHome(root){
+export function arrangeHome(root,layout=homeLayout()){
  const box=$('.daily',root),header=$('.hb1',box);
  header.insertAdjacentHTML('beforeend',`<button class="ib" aria-label="Bugün ekranını düzenle" data-a="homeSettings">${ic('settings-2')}</button>`);
- const {keys,hidden}=homeLayout();
+ const {keys,hidden}=layout;
  box.classList.toggle('splitDay',keys.every((key,i)=>key===defaults[i]));
  if(!hidden.has('next'))box.insertAdjacentHTML('beforeend',upNext());
  const blocks={next:$('.nextUp',box),progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
@@ -67,15 +68,25 @@ export function arrangeHome(root){
 }
 A.homeSettings=()=>{
  const {keys,hidden}=homeLayout();
- const el=sheet('Bugün ekranı',`${sw('start',conf('homeStart',false),'Açılışta Bugün’ü göster')}<h4>Kartlar</h4><div class="tabOrder"></div><p class="hint">İçeriği olmayan kartlar otomatik gizlenir. Günlük program her zaman görünür.</p>`,
+ const el=sheet('Bugün ekranı',`${sw('start',conf('homeStart',false),'Açılışta Bugün’ü göster')}<div class="orderTitle"><h4>Kartlar</h4><button class="btn sm" data-default-order>Sırayı sıfırla</button></div><div class="tabOrder"></div><p class="hint">Kartları soldan sürükle veya oklarla taşı. İçeriği olmayan kartlar gizlenir. Günlük program her zaman görünür.</p>`,
  {cls:'small tabPrefs',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});
  const list=$('.tabOrder',el);
  function draw(){
-  list.innerHTML=keys.map((k,i)=>`<div data-tab="${k}"><button class="ib" data-dir="-1" aria-label="${cards[k]} yukarı" ${i?'':'disabled'}>${ic('chevron-up')}</button><button class="ib" data-dir="1" aria-label="${cards[k]} aşağı" ${i===keys.length-1?'disabled':''}>${ic('chevron-down')}</button>${sw(k,!hidden.has(k),cards[k])}</div>`).join('');
+  list.innerHTML=keys.map((k,i)=>`<div data-tab="${k}">${grip}<button class="ib" data-dir="-1" aria-label="${cards[k]} yukarı" ${i?'':'disabled'}>${ic('chevron-up')}</button><button class="ib" data-dir="1" aria-label="${cards[k]} aşağı" ${i===keys.length-1?'disabled':''}>${ic('chevron-down')}</button>${sw(k,!hidden.has(k),cards[k])}</div>`).join('');
   $('[name=agenda]',list).disabled=true
  }
+ function move(key,index){
+  keys.splice(keys.indexOf(key),1);keys.splice(index,0,key);
+  el.dirty=true;draw()
+ }
+ reorder(list,move);
+ $('[data-default-order]',el).onclick=()=>{
+  keys.splice(0,keys.length,...defaults);el.dirty=true;draw()
+ };
  list.onchange=e=>e.target.checked?hidden.delete(e.target.name):hidden.add(e.target.name);
- list.onclick=e=>{const b=e.target.closest('[data-dir]');if(!b)return;const k=b.parentElement.dataset.tab,i=keys.indexOf(k);keys.splice(i,1);keys.splice(i+Number(b.dataset.dir),0,k);draw()};
+ list.onclick=e=>{const b=e.target.closest('[data-dir]');if(!b)return;const k=b.parentElement.dataset.tab,i=keys.indexOf(k);move(k,i+Number(b.dataset.dir));
+  const row=$('[data-tab="'+k+'"]',list);
+  ($('[data-dir="'+b.dataset.dir+'"]:enabled',row)||$('button:enabled',row)).focus()};
  draw();
  $('[data-ok]',el).onclick=()=>{
    if(setConf('homeOrder',keys)&&setConf('homeHidden',[...hidden])&&setConf('homeStart',$('[name=start]',el).checked)){el.close();render()}

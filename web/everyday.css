@@ -1,11 +1,9 @@
 #trail,#app #nav .navToday{display:none}
 @media(min-width:820px){
  [data-style=mist] #app{grid-template-rows:48px minmax(0,1fr)}
- [data-style=mist] #app #nav{grid-row:1/3;grid-column:1;position:relative;isolation:isolate;overflow-x:hidden;--sky:light-dark(#b5d9f5,#193756);--field:light-dark(#d0e7b7,#273e33);background:
- radial-gradient(ellipse 114% 25% at -10% 51%,light-dark(#fff7,#a0c6e313),transparent),
- linear-gradient(163deg,color-mix(in srgb,var(--cool) 32%,var(--sky)),var(--sky) 41%,color-mix(in srgb,var(--sky) 36%,var(--field)) 66%,var(--field) 84%,color-mix(in srgb,var(--field) 78%,var(--warm)));border-right:1px solid var(--line)}
+ [data-style=mist] #app #nav{grid-row:1/3;grid-column:1;position:relative;isolation:isolate;overflow-x:hidden;background:color-mix(in srgb,var(--cool) 30%,var(--bg));border-right:1px solid var(--line)}
  [data-style=mist] #nav:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.74' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
- [data-style=mist].hasbg #app #nav{background:color-mix(in srgb,var(--pane) 69%,transparent);backdrop-filter:blur(28px) saturate(1.2)}
+ [data-style=mist].hasbg #app :is(#nav,#deskPanel){background:color-mix(in srgb,var(--pane) 36%,transparent);backdrop-filter:blur(28px) saturate(1.2)}
  [data-style=mist] #app #main{grid-area:2/2;min-width:0;min-height:0}
  [data-style=mist]:not(.hasbg) #app #main{background:light-dark(#fefefd,#181b20)}
  [data-style=mist] #app #deskPanel{grid-row:1/3}
@@ -32,7 +30,7 @@
  #app #nav .nav2 .dotc{flex:none}
 }
 @media(min-width:1100px){
- [data-style=mist] #app:not(.compactNav,.withPanel){--rail:clamp(209px,17vw,270px);grid-template-columns:var(--rail) minmax(0,1fr)}
+ [data-style=mist] #app:not(.compactNav,.withPanel){--rail:var(--railWidth,clamp(209px,17vw,270px));grid-template-columns:var(--rail) minmax(0,1fr)}
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav{padding:17px 13px;gap:3px}
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav .brand{position:relative;display:grid;align-self:flex-start;margin:0 10px 13px}
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav .brand span{display:block;position:absolute;left:51px;top:8px;font-size:19px;letter-spacing:-.5px;font-weight:700;color:var(--ink)}
@@ -40,9 +38,9 @@
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav button.on{font-weight:620;box-shadow:none}
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav .nav2 button{padding:7px 9px;font-size:14px;min-height:34px;gap:9px}
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav button .ic{width:19px;height:19px}
- [data-style=mist] #app:not(.compactNav,.withPanel) .library{grid-template-columns:minmax(0,1fr)}
+ [data-style=mist] #app:not(.compactNav,.withPanel,.navOff) .library{grid-template-columns:minmax(0,1fr)}
  [data-style=mist] #app:not(.compactNav,.withPanel) #nav .nav2 button.libraryPick{display:none}
- [data-style=mist] body[data-view=notes]:not(.split):has(#app:not(.compactNav,.withPanel)):not(:has(.page~.page))>.page.tn{left:clamp(209px,17vw,270px);border-left:1px solid var(--line)}
+ [data-style=mist] body[data-view=notes]:not(.split):has(#app:not(.compactNav,.withPanel)):not(:has(.page~.page))>.page.tn{left:var(--railWidth,clamp(209px,17vw,270px));border-left:1px solid var(--line)}
 }
 
 /* Everyday cards */
@@ -246,3 +244,87 @@
 .basketLine input{width:21px;height:21px;accent-color:var(--acc)}
 .basketLine input:checked+button{opacity:.65;text-decoration:line-through}
 .countPanel summary{padding:12px;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px}
+
+/* Keep the grab area stationary while long folder trees scroll. */
+#railSize{display:none}
+@media screen and (min-width:1100px){
+ [data-style=mist] #app:not(.compactNav,.withPanel,.navOff) #railSize{
+  display:grid;place-items:center;position:fixed;inset:0 auto 0 calc(var(--railWidth) - 5px);
+  width:10px;z-index:8;touch-action:none;cursor:col-resize;outline:0
+ }
+ #railSize:before{content:"";height:40px;width:3px;border-radius:4px;background:var(--mute);opacity:.38}
+ #railSize:is(:hover,:focus-visible):before,.sizingRail #railSize:before{opacity:1;background:var(--acc);height:80px}
+ .sizingRail *{cursor:col-resize!important;user-select:none!important}
+}
+@media(min-width:820px){
+ [data-style=mist].nativeRail:not(.hasbg,.railPhoto) body{background:transparent}
+ [data-style=mist].nativeRail:not(.hasbg,.railPhoto) #app :is(#nav,#deskPanel){background:light-dark(#ffffff50,#11182060)}
+ [data-style=mist].railPhoto #app :is(#nav,#deskPanel){
+  background:linear-gradient(var(--veil) 0 100%),var(--railImage) center/cover no-repeat;
+  --veil:light-dark(#fcfdffac,#080f1bb0);backdrop-filter:none
+ }
+ [data-style=mist]:is(.nativeRail,.railPhoto,.hasbg) #app #nav button.on{
+  background:light-dark(#ffffff90,#ffffff24);box-shadow:inset 0 0 0 1px light-dark(#fff5,#fff2)
+ }
+ [data-style=mist]:is(.nativeRail,.railPhoto,.hasbg) #app #nav :is(.foldNav,.n-s,.deskToggle){color:var(--ink)}
+ .railLook>div:last-child{display:flex;flex-wrap:wrap;gap:6px}
+}
+@media(min-width:820px) and (prefers-reduced-transparency:reduce){
+ [data-style=mist] #app :is(#nav,#deskPanel){background:var(--bg)!important;backdrop-filter:none!important}
+}
+.pinToday{display:none}
+@media(max-width:819px){
+ .pinToday{display:block}
+ #app #nav .navToday[data-v]{display:grid}
+}
+.tabPrefs .tabOrder{position:relative;isolation:isolate}
+.tabPrefs .tabOrder>[data-tab]{grid-template-columns:32px 38px 38px minmax(0,1fr);gap:0}
+.tabPrefs .tabOrder .tg{grid-column:4}
+.tabPrefs .tabOrder .ib{width:100%}
+.orderGrip{width:100%;height:44px;display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab;color:var(--mute)}
+.orderGrip i{width:12px;height:18px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.7px) 0 0/6px 6px}
+.tabPrefs .moving{user-select:none}
+.tabPrefs .moving .lifted{position:relative;z-index:2;border-radius:12px;background:var(--card);box-shadow:0 5px 20px #1122322a,inset 0 0 0 1px var(--line)}
+.lifted .orderGrip{color:var(--acc);cursor:grabbing}
+@media(max-width:370px){
+ .tabPrefs .tabOrder>[data-tab]{grid-template-columns:28px 32px 32px minmax(0,1fr)}
+ .tabPrefs .tabOrder .tg{font-size:13px;gap:3px;padding:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-quiet]) .moving>[data-tab]:not(.lifted){transition:transform .14s ease}
+}
+.daily .homeAgenda{scroll-margin-top:12px}
+.daily .homeAgenda:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(min-width:1000px){
+ [data-style=mist] .daily.splitDay .jumpAgenda{display:none}
+}
+@media(max-width:819px){
+ #main .daily>.hb1{gap:3px}
+ #main .daily>.hb1 h1{font-size:clamp(18px,5.5vw,23px);overflow-wrap:anywhere}
+ #main .daily>.hb1 .ib{min-width:36px;width:clamp(36px,10vw,44px);flex:none}
+}
+.dailyLinks{container-type:inline-size}
+.dailyLinks .errands{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dailyLinks .errands button{padding:12px;gap:8px}
+@container (max-width:470px){
+ .dailyLinks .errands button{align-items:flex-start;flex-direction:column;padding:10px 7px;font-size:13px;line-height:1.3}
+ .errands span{max-width:100%}
+ .errands small{font-size:11.5px}
+}
+@container (max-width:310px){
+ .dailyLinks .errands{grid-template-columns:1fr}
+ .dailyLinks .errands button{flex-direction:row;align-items:center;padding:10px 12px}
+}
+.tabPrefs .orderTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tabPrefs .orderTitle h4{margin:0}
+.tabPrefs .sheet{overflow:hidden}
+.tabPrefs .tg:focus-within:not(:has(:focus-visible)){outline:none}
+@media(max-width:380px){
+ #app #nav.sevenTabs{margin-inline:3px}
+ #app #nav.sevenTabs button[data-v]{min-width:44px;flex-basis:max(44px,calc(100% / 7))}
+ #app #nav.sevenTabs::before{width:max(44px,calc((100% - 10px)/7))}
+}
+@media(max-width:355px){
+ .tabPrefs.ov{padding-inline:10px}
+ .tabPrefs .sb{padding-inline:15px}
+}

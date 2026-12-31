@@ -30,6 +30,13 @@ Prototipleri `node prototypes/everyday/build.cjs /tmp/Yaprak-3.html` ile tek bir
 - [ ] Bugün, Planla, Notlar, Yaşam ve Diğer düzenini mevcut menü tercihlerini koruyarak uygula. Sık kullanılan modüller sabitlenebilsin. Telefon ve masaüstünde ayrı gezinme düzenleri kullan.
 - [ ] Bir faturanın durumunu Bugün, Takvim ve Finans arasında tek kayıt üzerinden göster. Geri alma ve tekrarlayan faturaları test et. Ödeme tek başına ikinci bir gider yaratmamalı.
 
+### 3.0 Beta 1 · Derleme 37
+
+- [x] Geniş menünün boyutunu sakla, Windows arka plan efektlerini ve yerel fotoğraf seçimini ekle.
+- [x] Bugün kartlarını ve ana menüdeki bölümleri sürükleyerek sırala. Telefonda Bugün sekmesini isteğe bağlı göster.
+- [x] Çok günlük kayıtların aralık sınırlarını, gezinirken önbelleği ve azaltılmış hareket davranışını test et.
+- [ ] Windows 11 cihazında Acrylic ve Mica malzemelerini sistem saydamlığı açık ve kapalıyken dene. Android’de gerçek dokunma, kalem ve kenardan geri hareketlerini dene.
+
 ## 3. Günlük akışlar
 
 - [ ] Hızlı ekleme, Türkçe tarih ve saat önerileri, görev grupları, rutinler, özel günler, boş zaman ve çakışma yönetimi.

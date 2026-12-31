@@ -110,7 +110,19 @@ const clean=n=>String(n).replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/^\.+/,''
 H('save',async(n,b)=>{const r=TEST?{filePath:path.join(TEST,clean(n))}:await dialog.showSaveDialog(win,{defaultPath:path.join(app.getPath('downloads'),clean(n))});if(r.canceled||!r.filePath)return null;await fs.promises.writeFile(r.filePath,Buffer.from(b));return r.filePath});
 H('openFile',async(n,b)=>{n=clean(n);const d=fs.mkdtempSync(path.join(app.getPath('temp'),'yaprak-')),f=path.join(d,n);await fs.promises.writeFile(f,Buffer.from(b));if(!/\.(pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|md|csv|png|jpe?g|gif|webp|heic|bmp|svg|mp3|m4a|wav|ogg|webm|mp4|mov|zip|ics|json|epub)$/i.test(n)){shell.showItemInFolder(f);return ''}const e=await shell.openPath(f);return e?'Bu dosyayı açacak program bulunamadı':''});
 H('open',u=>ext(u));H('schedule',schedule);H('tray',l=>{lines=(l||[]).map(String);menu()});H('mini',o=>{mdat=o;miniSend()});H('miniShow',miniShow);H('test',x=>{setTimeout(()=>alertCard(x),300)});
-H('theme',t=>{nativeTheme.themeSource=t==='auto'?'system':t==='dark'?'dark':'light'});H('autostart',on=>{if(app.isPackaged&&process.platform==='win32')app.setLoginItemSettings({openAtLogin:!!on,args:['--gizli']})});H('server',server);
+// Use the compositor on Windows 11 22H2+. No capture or wallpaper file access.
+let appliedMaterial;
+H('theme',(t,material)=>{
+ nativeTheme.themeSource=t==='auto'?'system':t==='dark'?'dark':'light';
+ if(process.platform!=='win32'||Number(os.release().split('.')[2])<22621||!win.setBackgroundMaterial)return false;
+ const next=!nativeTheme.shouldUseHighContrastColors&&['mica','acrylic'].includes(material)?material:'none';
+ try{
+  if(next!==appliedMaterial){win.setBackgroundMaterial(next);appliedMaterial=next}
+  win.setBackgroundColor(next==='none'?(nativeTheme.shouldUseDarkColors?'#181b20':'#ffffff'):'#00000000');
+  return next!=='none'
+ }catch{return false}
+});
+H('autostart',on=>{if(app.isPackaged&&process.platform==='win32')app.setLoginItemSettings({openAtLogin:!!on,args:['--gizli']})});H('server',server);
 ipcMain.on('ready',e=>{if(!mine(e,win))return;ready=true;for(const [c,...a] of waiting.splice(0))win.webContents.send(c,...a);setTimeout(()=>backup(),2e4)});
 ipcMain.on('sync:r',(e,id,b)=>{if(mine(e,win)){pend.get(id)?.(b);pend.delete(id)}});
 app.whenReady().then(()=>{st=load('durum.json',{});L=load('uyarilar.json',[]);snz=load('ertele.json',[]);fired=load('calindi.json',{});protocol.handle('app',serveFile);Menu.setApplicationMenu(null);
