@@ -1,3 +1,12 @@
+# Yaprak 3.0.0-alpha.2 · Derleme 32
+
+Android sürüm kodu 32, Windows dosya sürümü 3.0.0.32. `trip` kaydının `date` ve `end` alanları yerel takvim günleridir. `from` ve `to` şehir kimlikleri, `mode` ulaşım türü, `pack` işaretli hazırlık listesi ve `notes` serbest metindir. Takvim, aynı kaydın istenen aralığa denk gelen günlerini hesaplar.
+
+- `web/travel` altındaki model, Natural Earth kara verisi, flag-icons bayrakları ve çizim araçlarını uygulama ve bağımsız taslak paylaşır. Örnek yolculuklar yalnızca taslakta bulunur. Pasaport çizimi Seyahat açıldığında yüklenir.
+- `tests/travel-app.cjs` ekleme, çakışma, düzenleme, işaretler, yeniden yükleme, Takvim, Bugün, arama, iki PNG, yedekten bağımsız oturuma dönme, silme ve geri almayı sınar. `tests/travel.cjs` çevrimdışı taslağı ve yıl sınırlarını sınar. `tests/study-sync.cjs` iki tarayıcı oturumuyla yerel eşitleme akışını denetler.
+- Derleme 30 APK içindeki web arayüzüyle örnek not ve ödeme kaydedildi. Aynı tarayıcı profilinde derleme 32 bu kayıtları ve menü tercihini korudu. Derleme 30 yedeği boş bir tarayıcı profiline de yüklendi.
+- Gerçek Android ve Windows cihazlarında kurulum, dosya indirme ve Wi-Fi bağlantısı ayrıca doğrulanmalı.
+
 # Yaprak 3.0.0-alpha.1 · Derleme 31
 
 Android sürüm kodu 31, Windows dosya sürümü 3.0.0.31. Yerel eşitleme protokolü aynı. `saving` ve `deposit` türleri ilk kez bu sürümde tanınıyor. Hedef tutarı ve hareketler kuruş cinsinden tam sayı. Hareketlerin `in` alanı hedef kaydını gösterir, böylece çöp kutusu kalıcı olarak boşaltıldığında hareketler de silinir.

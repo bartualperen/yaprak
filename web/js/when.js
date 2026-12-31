@@ -1,4 +1,5 @@
 // Tekrarlar, tatiller, ay evresi, Türkçe tarih anlama, uyarı hesabı
+import {validDate} from '../travel/model.js';
 import {pd,ds,addD,addM,diff,dow,dim,today,at,wkStart,norm,AY,GUN,m2t} from './util.js';
 import {all,version,conf,db} from './store.js';
 // rep:{f:'d'|'w'|'m'|'mn'|'y', i, wd:[0-6], until, count}
@@ -55,6 +56,12 @@ export function days(from,to,includeHidden=false){
   const o={},p=(d,x)=>{if(d>=from&&d<=to)(o[d]||=[]).push(x)};
   for(const r of all('event')){if(!includeHidden&&calOf(r).hidden)continue;const len=Math.max(0,diff(r.date,r.end||r.date));
     for(const s of occ(r.date,r.rep,addD(from,-len),to,r.ex))for(let i=0;i<=len;i++)p(addD(s,i),{k:'event',r,s,i,len,t:r.allDay?'':i?'':r.start})}
+  for(const r of all('trip')){
+    if(r.date>to||r.end<from||!validDate(r.date)||!validDate(r.end))continue;
+    const len=diff(r.date,r.end);
+    for(let d=r.date<from?from:r.date;d<=r.end&&d<=to;d=addD(d,1))
+      p(d,{k:'trip',r,s:r.date,i:diff(r.date,d),len,t:''})
+  }
   for(const r of all('ext'))if(includeHidden||!r.hidden)for(const e of r.items||[]){const len=Math.max(0,Math.min(400,diff(e.d,e.e||e.d)));for(let i=0;i<=len;i++)p(addD(e.d,i),{k:'ext',r:{id:r.id,title:e.t,date:e.d,end:e.e,start:e.s,stop:e.f,allDay:!e.s,color:e.c,loc:e.l,desc:e.n,src:e.k},s:e.d,i,len,t:i?'':e.s||''})}
   for(const r of all('task')){if(!r.date)continue;if(r.done)p(r.date,{k:'task',r,s:r.date,done:1,t:r.time||''});
     else for(const s of occ(r.date,r.rep,from,to))p(s,{k:'task',r,s,t:r.time||'',later:s!==r.date})}

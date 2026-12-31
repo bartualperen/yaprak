@@ -63,6 +63,8 @@ async function syncTest(browser){
   const host=await open(browser,1366),client=await open(browser,360);
   const pair=await host.evaluate(async()=>{
     const code=sync.newCode();store.setConf('pairCode',code);
+    store.put({id:'trip1',type:'trip',from:'ist',to:'rom',date:'2026-12-30',end:'2027-01-02',
+      title:'İstanbul → Roma',mode:'plane',allDay:true,pack:[{text:'Bilet',done:false}]});
     store.put({id:'note1',type:'note',title:'Başlangıç'});
     await store.addFile(new Blob([new Uint8Array(2100001).fill(37)]),'masaüstü.pdf');
     return {hosts:['127.0.0.1:47811'],code}
@@ -95,6 +97,15 @@ async function syncTest(browser){
       return store.all('file').length===2
     }))
   }
+  await client.evaluate(()=>{
+    const t=store.get('trip1');
+    store.patch(t.id,{pack:[{...t.pack[0],done:true}]})
+  });
+  assert(await client.evaluate(()=>sync.syncNow()));
+  assert(await host.evaluate(()=>store.get('trip1').pack[0].done));
+  await host.evaluate(()=>store.trash('trip1'));
+  assert(await client.evaluate(()=>sync.syncNow()));
+  assert.equal(await client.evaluate(()=>store.all('trip').length),0);
   // Deliberately put both edits in the same millisecond.
   const stamp=Date.now()+10;
   for(const p of [host,client])await p.evaluate(({stamp,title})=>{

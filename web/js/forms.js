@@ -49,7 +49,7 @@ A._move=async(id,s,to)=>{const r=get(id);if(!r||s===to)return;const n=diff(s,to)
 const pick=({id,created,updated,ex,...r})=>r;
 // ---- hızlı ekleme
 A.newat=(el)=>quick({date:el.dataset?.d,time:el.dataset?.t,stop:el.dataset?.e});
-A.new=()=>S.view==='notes'?A.newnote({}):S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
+A.new=()=>S.view==='travel'?A.newTrip():S.view==='notes'?A.newnote({}):S.view==='exp'?A.newexp():S.view==='docs'?A.newdocu():S.view==='files'?S.ds?A.newent():A.newdos():S.view==='focus'&&/prog|plan|sinav/.test(S.ft)?A[{prog:'newlesson',plan:'newstudy',sinav:'newexam'}[S.ft]]():quick({date:S.view==='cal'?S.sel:null,kind:{tasks:'task',notes:'note',pay:'pay',habit:'habit'}[S.view]});
 export function quick({date,time,stop,kind,text}={}){
   let k=kind||'event';
   const examples={
@@ -57,7 +57,7 @@ export function quick({date,time,stop,kind,text}={}){
     note:'Ders notları',ink:'Devre çizimi',pay:'Elektrik faturası',
     med:'D vitamini',habit:'20 sayfa kitap oku'
   };
-  const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['med','pill','İlaç'],['habit','flame','Alışkanlık']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
+  const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['med','pill','İlaç'],['habit','flame','Alışkanlık'],['trip','plane','Seyahat']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
    <input class="ti" id="qtext" autofocus autocomplete="off" value="${esc(text||'')}" aria-label="Ne eklensin?"><p class="qp" aria-live="polite"></p>`,{cls:'quick',foot:`<button class="btn" data-more>Ayrıntılar</button><button class="btn pri" data-add>Ekle</button>`});
   const i=$('#qtext',el),info=()=>{const p=parse(i.value);if(p.kind&&!el.manual)k=p.kind;
     i.placeholder=examples[k]||'Başlık';
@@ -67,7 +67,7 @@ export function quick({date,time,stop,kind,text}={}){
     q.textContent=k==='event'||k==='task'?[d?fmt(d,'g'):'Tarihsiz',t?t+(p.stop||stop?'–'+(p.stop||stop):''):k==='event'?'tüm gün':'',p.rep?repText(p.rep):''].filter(Boolean).join(', '):{note:'Not açılır, yazmaya başlarsın.',ink:'Boş sayfa açılır, kalemle yazarsın.',med:'Doz ve saatleri seçersin.',pay:'Banka veya servis seçip tutar ve günü girersin.',habit:'Her gün işaretlenen küçük hedef.'}[k];
     return {title:p.title,date:d,time:t,stop:p.stop||(p.time?null:stop),rep:p.rep}};
   i.oninput=info;info();
-  $$('[data-k]',el).forEach(b=>b.onclick=()=>{k=b.dataset.k;el.manual=1;if(k==='med'||k==='pay')return go(true);info();i.focus()});
+  $$('[data-k]',el).forEach(b=>b.onclick=()=>{k=b.dataset.k;el.manual=1;if(k==='trip'){const p=info();el.close();return A.newTrip(p.date||today(),p.title)}if(k==='med'||k==='pay')return go(true);info();i.focus()});
   const go=more=>{const p=info();if(k==='note'||k==='ink'){el.close();return A.newnote({dataset:{kind:k==='ink'?'ink':'text',title:p.title}})}
     if(k==='med'){el.close();return import('./saglik.js').then(({medForm})=>medForm({title:p.title,date:p.date,times:p.time?[p.time]:undefined}))}
     if(k==='pay'){el.close();return payForm({title:p.title,date:p.date})}if(k==='habit'){el.close();return habitForm({title:p.title})}

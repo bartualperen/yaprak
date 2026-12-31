@@ -1,9 +1,13 @@
+import {places,dateLabel,format,iso} from './model.js';
+import {land} from './land.js';
+const names=Array.from({length:12},(_,i)=>dateLabel(Date.UTC(2026,i,1),{month:'long'}));
+const flagSrc=id=>new URL('flags/'+id+'.svg',import.meta.url).href;
 // One high-resolution drawing is used on screen and for the shareable PNG.
 const readyFlags={};
 function loadFlag(id){
  if(!readyFlags[id]){
   const img=new Image();
-  img.src=flags[id];
+  img.src=flagSrc(id);
   readyFlags[id]=img.decode().then(()=>img)
  }
  return readyFlags[id]
@@ -128,3 +132,5 @@ async function drawYear(canvas,data,showHome){
  g.fillStyle='#f5d493';g.textAlign='center';g.font='38px Archivo';
  g.fillText(data.countries.length+' ülke   ·   '+data.cities.length+' şehir   ·   '+data.days.size+' gezi günü',540,1295)
 }
+
+export {drawPass,drawYear};

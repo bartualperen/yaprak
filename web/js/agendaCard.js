@@ -3,16 +3,16 @@ import {hm,ic,esc,today,addD,rel,money} from './util.js';
 import {medDue,payAmt} from './when.js';
 import {calendarDays} from './spaces.js';
 
-const labels={lesson:['graduation-cap','Ders'],task:['bell','Görev'],med:['pill','İlaç'],pay:['credit-card','Ödeme']};
+const labels={trip:['plane','Seyahat'],lesson:['graduation-cap','Ders'],task:['bell','Görev'],med:['pill','İlaç'],pay:['credit-card','Ödeme']};
 export function upNext(){
  const start=today(),now=hm(Date.now()),end=addD(start,6);
  const plan=calendarDays(start,end),chosen=new Map();
- for(let d=start;d<=end&&chosen.size<4;d=addD(d,1)){
+ for(let d=start;d<=end&&chosen.size<Object.keys(labels).length;d=addD(d,1)){
   const items=(plan[d]||[]).filter(x=>labels[x.k]&&!x.done);
   if(!chosen.has('med'))for(const x of medDue(d))if(!x.v)items.push({...x,k:'med',s:d});
   items.sort((a,b)=>(a.t||'24').localeCompare(b.t||'24'));
   for(const x of items){
-   if(chosen.has(x.k)||x.k==='lesson'&&d===start&&x.r.stop<=now)continue;
+   if(chosen.has(x.k)||x.k==='trip'&&x.s<start||x.k==='lesson'&&d===start&&x.r.stop<=now)continue;
    chosen.set(x.k,x)
   }
  }

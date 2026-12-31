@@ -1,7 +1,7 @@
 // Run against a local web/ server with Playwright and Chromium.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const views=['cal','tasks','notes','pay','exp','health','habit','diary','docs','files','codes','more','focus','prog','plan','sinav'];
+const views=['cal','tasks','notes','pay','exp','health','habit','diary','docs','files','codes','travel','more','focus','prog','plan','sinav'];
 const widths=[320,360,412,820,930,1024,1366];
 (async()=>{
   const b=await chromium.launch({executablePath:process.env.CHROME});

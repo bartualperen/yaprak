@@ -19,7 +19,7 @@ try{
   const result=await p.evaluate(width=>{
    const problems=[];
    const $=q=>document.querySelector(q),visible=q=>!!$(q)?.getClientRects().length;
-   for(const v of ['today','cal','tasks','notes','pay','exp','health','habit','diary','docs','files','codes','focus','more','rules','trash']){
+   for(const v of ['today','cal','tasks','notes','pay','exp','health','habit','diary','docs','files','codes','travel','focus','more','rules','trash']){
     if(v==='today')ui.A.showToday();else ui.A.go({dataset:{v}});
     if(visible('#trail')!==(width>=820))problems.push([v,'title']);
     if(visible('#nav>.nav2')!==(width>=1100&&v==='notes'))problems.push([v,'tree']);
@@ -34,6 +34,6 @@ try{
   },width);
   if(result.length)errors.push({width,result});
  }
- assert.deepEqual(errors,[]);console.log('144 frame checks passed')
+ assert.deepEqual(errors,[]);console.log('153 frame checks passed')
 }finally{await b.close()}
 })()

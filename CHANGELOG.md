@@ -1,3 +1,11 @@
+# 3.0.0-alpha.2 · Derleme 32
+
+- **Diğer → Seyahat** bölümünde şehirleri, ulaşım türünü ve gidiş dönüş tarihlerini seç. Geziyi menü düzenleyicisinden ana menüye sabitleyebilirsin. Takvimde bir günün ekleme düğmesinden de seyahat oluşturabilirsin.
+- **Bugün** ve **Takvim** aynı seyahati gösterir. Yolculuğun her gününden notlarına ve hazırlık listene ulaşabilir, gelecek yedi gündeki bir seyahati Sıradaki kartında görebilirsin.
+- **Pasaport** rotaları, varış ülkelerini, şehirleri, gezi günlerini, uçuşları ve tahmini uçuş mesafesini özetler. Planlanan seyahatler dahildir. **Takvim** sekmesinde aylara dokunarak bayraklı günleri inceleyebilirsin.
+- İki görünümü ayrı ayrı PNG olarak kaydedebilirsin. Görsellerde hazırlık listen ve notların yer almaz. Konum izni gerekmez.
+- Bu alfa gidiş dönüş seyahatlerini destekler. Çakışan tarihlerle ikinci seyahat eklenemez. Kurmadan önce yedek al ve seyahat kaydı içeren yedekleri veya eşitlemeyi kullanırken iki cihazı da güncelle.
+
 # 3.0.0-alpha.1 · Derleme 31
 
 - **Masaüstü** için Pus biçeminde yeni yan menü, Bugün kısayolu ve üst gezinme yolu eklendi. Notlar’da geniş menü açıkken klasör seçerek son notlara ulaşabilirsin. Kilitli notlar bu kısayollarda görünmez.

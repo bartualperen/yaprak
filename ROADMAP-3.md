@@ -45,9 +45,13 @@ Prototipleri `node prototypes/everyday/build.cjs /tmp/Yaprak-3.html` ile tek bir
 - [x] Bağımsız taslakta yılın on iki ayını bayraklarla göster. Aya dokunarak gün ayrıntısını aç. İstenirse boş günlerde Türkiye bayrağı göster. Bu görsel seçim istatistikleri değiştirmesin.
 - [x] Yıllık pasaportta rotaları, farklı varış ülkelerini ve şehirlerini, gezi günlerini, uçuşları ve tahmini kilometreyi göster. Pasaport ve takvim görsellerini ayrı PNG dosyaları olarak dışa aktar.
 - [x] Örnek gidiş dönüş kayıtlarında uçak, tren, otobüs, araba ve gemiyi ayır. Bir güne iki seyahat yazmayı engelle. Yılbaşını geçen yolculukta günleri ve uçuşları ilgili yıla dağıt.
-- [ ] Gerçek uygulamada seyahati tek kayıt olarak sakla. Düzenleme ve silmeyi Takvim, Bugün, yedek, geri yükleme ve cihazlar arası yerel eşitlemede sınayarak bağla. Eski yedeklerde seyahat kayıtlarının bulunmaması normal.
+- [x] Derleme 32 ile seyahati tek kayıt olarak Takvim, Bugün ve aramaya bağla. Eski yedeklerde seyahat kayıtlarının bulunmaması normal.
+- [x] Yıllık pasaportu ve bayraklı takvimi mobil ve masaüstü uygulamasına ekle. Türkiye'deki 81 il ve çevrimdışı yurt dışı seçenekleriyle çalış.
+- [x] Her seyahate not ve işaretlenebilir hazırlık listesi ekle. Düzenlemede korunan maddelerin işaretlerini sakla.
+- [x] İki tarayıcı oturumu arasında ilk aktarımı, hazırlık listesi güncellemesini ve silme işlemini doğrula. Derleme 30 yedeğini ve seyahat içeren derleme 32 yedeğini ayrı profillere yükle.
+- [ ] Gerçek telefon ve bilgisayar arasında yerel eşitlemeyi, Android dosya kaydını ve Windows kurulumunu ayrıca dene.
 - [ ] Tek yön, aktarma ve çok duraklı rotalar için ulaşım adımlarını ayrı kaydet. Aynı gün farklı ülkelere geçişi, saat dilimlerini ve gerçek uçuş süresini bilet saatleriyle ele al. Şehir seçimini genişlet.
-- [ ] Mevcut belgeleri, rezervasyonları, seyahat bütçesini, bavul listesini ve günlük notlarını geziye bağla. Paylaşılacak kartta kişisel belgeleri ve rezervasyon numaralarını gizli tut.
+- [ ] Mevcut belgeleri, rezervasyonları, seyahat bütçesini ve günlük notlarını geziye bağla. Paylaşılacak kartta kişisel belgeleri ve rezervasyon numaralarını gizli tut.
 
 Taslağı üretmek için `node prototypes/travel/build.cjs /tmp/Seyahat.html` çalıştır. Örneklerin yerini kendi denemelerinle değiştirmek için **Denemeyi sıfırla → Boş bir takvimle başla** seçeneğini kullan. Değişiklikler yalnızca sayfa belleğindedir. Harita Natural Earth 1:110m kara verisinden örneklenmiştir. Bayraklar flag-icons 7.3.2 (MIT) paketinden gelir. `tests/travel.cjs` derlenmiş çevrimdışı dosyayı denetler.
 
