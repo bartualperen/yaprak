@@ -21,7 +21,9 @@ const assert=require('node:assert/strict');
    st.put({type:'med',date,title:'D vitamini',times:['09:00'],dose:'1 damla'});
    st.put({type:'task',date,title:'Kütüphaneye uğra',time:'14:00'});
    st.put({type:'study',date,title:'Sınav hazırlığı',time:'16:00',min:45});
-   st.put({type:'pay',date:addM(date,-1),rep:{f:'m',i:1},amount:100,amounts:{[date]:150},title:'İnternet',kind:'sub'});
+   // If today is the 31st, last month may only have 30 days.
+   const firstBill=addM(date,-1),nextBill=addM(firstBill,1);
+   st.put({type:'pay',date:firstBill,rep:{f:'m',i:1},amount:100,amounts:{[nextBill]:150},title:'İnternet',kind:'sub'});
    ui.render();
  });
  assert.equal(await p.locator('#nav [data-v]').count(),4);

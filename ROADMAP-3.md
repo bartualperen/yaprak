@@ -8,14 +8,25 @@ Başlangıç sürümü 2.0.1 (Derleme 30). Geliştirme dalı `feature/everyday-3
 - [x] Kart sırası ve gizlilik ayarlarında yinelenen, eski ya da bozuk değerleri atla. Günlük programı görünür tut. Gizlenmiş kartlar için gereksiz işlemleri önle.
 - [x] Bugün ve masaüstü panelinde kilitli notları ve çalışma alanı dışındaki kayıtları ele. Son notları bulurken bütün kitaplığı sıralama.
 - [x] Aynı örneklerle Natural, Crystal ve Paper seçeneklerini Bugün, Takvim, Notlar ve Finans için karşılaştır.
-- [ ] Ana malzemeyi seç. Renkler, kart kenarları, metin kontrastı, hareket biçimi ve küçük ekran kullanımı birlikte değerlendirilecek.
+- [x] İlk alfada Pus biçemini temel al. Masaüstünde gökyüzünden yeşile geçen yan panel ve sade çalışma alanı, telefonda renkli günlük kartlar ve mevcut alt menü kullanılıyor.
 
 Prototipleri `node prototypes/everyday/build.cjs /tmp/Yaprak-3.html` ile tek bir HTML dosyasında üret. Dar ekranlarda üst düğmeler tasarımı değiştirir. Geniş ekranda **Yan yana** üç mobil düzeni gösterir. Tek tasarım seçildiğinde masaüstü yerleşimi açılır. Örnek tarih, hava, belgeler ve bakiye sabittir. Değişiklikler yalnızca o sayfanın belleğindedir. Bu dosyalar Android ve Windows paketlerine dahil edilmez.
 
 ## 2. Seçilen tasarımı uygulamaya bağlama
 
+### Derleme 31 · 3.0.0-alpha.1
+
+- [x] Pus biçeminde her ana sekmeye gezinme yolu ve ortak ekleme, arama ve menü düzenleme düğmelerini ekle.
+- [x] Geniş menüde seçilen klasörün son altı kilitsiz notunu göster. Metin notundan diğerine geçerken bekleyen düzenlemeyi kaydet. Paneli gizleme ve daraltmayı koru.
+- [x] Bugün ekranına gizlenebilir ve taşınabilir günlük kart grubu ekle. Verileri mevcut gelir, ödeme, harcama, spor ve beslenme kayıtlarından hesapla.
+- [x] Son yedi günün harcama grafiği, geçmiş haftalara geçiş, birikim hedefi, para ekleme ve çekme işlemlerini bağla. Birikimi gelir veya gider olarak iki kez sayma.
+- [x] Ağırlık seçme, kablo çekme, tekrar sayma ve karışım hazırlama işlemlerini Sağlık kayıtlarına bağla. Kaydetmeden kapanan ekranda yeni kayıt oluşturma.
+- [ ] Sonraki cihaz denemesinde S Pen, dar pencere, Windows ölçeklendirme, Android hareket ayarı ve iki gerçek cihaz arasında birikim kayıtlarını kontrol et.
+
+### Sonraki aşamalar
+
 - [ ] Seçilen tasarımın renklerini, yazı boyutlarını, düğmelerini ve hareketlerini ortak bileşenlere taşı. Klasik görünümü ve cihazın azaltılmış hareket tercihini koru.
-- [ ] Önce Bugün ekranını gerçek verilerle çalıştır. Açılış tercihi, gizlenen kartlar, sıralama, çalışma alanı ve boş durumları doğrula. Hava durumu verisi yokken kartı gizle.
+- [x] Önce Bugün ekranını gerçek verilerle çalıştır. Açılış tercihi, gizlenen kartlar, sıralama, çalışma alanı ve boş durumları doğrula. Hava durumu verisi yokken kartı gizle.
 - [ ] Bugün, Planla, Notlar, Yaşam ve Diğer düzenini mevcut menü tercihlerini koruyarak uygula. Sık kullanılan modüller sabitlenebilsin. Telefon ve masaüstünde ayrı gezinme düzenleri kullan.
 - [ ] Bir faturanın durumunu Bugün, Takvim ve Finans arasında tek kayıt üzerinden göster. Geri alma ve tekrarlayan faturaları test et. Ödeme tek başına ikinci bir gider yaratmamalı.
 

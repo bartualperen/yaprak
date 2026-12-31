@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 150">
+<defs>
+<linearGradient id="hide" x2=".25" y2="1"><stop stop-color="#47a979"/><stop offset=".46" stop-color="#19825c"/><stop offset="1" stop-color="#075440"/></linearGradient>
+<linearGradient id="gold" x2=".6" y2=".84"><stop stop-color="#fff5a5"/><stop offset=".43" stop-color="#ffd35e"/><stop offset="1" stop-color="#f99918"/></linearGradient>
+<linearGradient id="card" x2=".3" y2="1"><stop stop-color="#85c9ff"/><stop offset=".7" stop-color="#395ea8"/><stop offset="1" stop-color="#192b74"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".54" numOctaves="3" stitchTiles="stitch"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+</defs>
+<g transform="rotate(-10 90 78)">
+<rect x="26" y="42" width="128" height="90" rx="16" fill="#063426"/>
+<rect x="27" y="41" width="126" height="80" rx="15" fill="#106145"/>
+<g transform="rotate(-14 82 66)"><rect x="42" y="21" width="108" height="63" rx="9" fill="url(#card)"/><path d="M42 37h108" stroke="#223356" stroke-width="10"/><path d="M48 25h92" stroke="white" opacity=".3"/></g>
+<g transform="rotate(-4 80 70)"><rect x="40" y="42" width="108" height="65" rx="9" fill="#fff4d0"/><rect x="49" y="50" width="16" height="13" rx="3" fill="url(#gold)"/><circle cx="124" cy="55" r="7" fill="#ef6146"/><circle cx="133" cy="55" r="7" fill="#ffb54a" opacity=".85"/></g>
+<path id="flap" d="M26 53Q29 64 44 64H143Q154 64 154 75V117Q154 130 140 130H42Q26 130 26 112Z" fill="url(#hide)" stroke="#0f6750" stroke-width="1.4"/>
+<use href="#flap" filter="url(#grain)" opacity=".35"/>
+<path d="M32 66Q36 70 45 70H141Q149 70 149 78V116Q149 124 138 124H44Q32 124 32 112Z" stroke="#d2efd8" stroke-opacity=".71" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/>
+<path d="M155 84H125a14 14 0 1 0 0 28h30z" fill="#083626" opacity=".6"/>
+<path d="M156 81H125a13 13 0 1 0 0 26h31Q160 94 156 81" fill="#4cae7d" stroke="#106840"/>
+<circle cx="125" cy="95" r="7" fill="#166345"/><circle cx="125" cy="93" r="6" fill="url(#gold)" stroke="#ffeb9f"/>
+<path d="M49 104Q43 86 65 86Q64 104 49 104L60 90Z" fill="#aadab6"/>
+</g>
+<g transform="rotate(15 38 45)"><circle cx="39" cy="46" r="22" fill="#bd6f12"/><circle cx="36" cy="43" r="22" fill="url(#gold)" stroke="#ffefaa" stroke-width="2"/><circle cx="36" cy="43" r="16" fill="none" stroke="#eba22f" stroke-width="2"/><path d="M34 33v20q11-1 11-10M29 45l11-5m-11 1 11-5" fill="none" stroke="#be7012" stroke-width="3"/></g>
+</svg>

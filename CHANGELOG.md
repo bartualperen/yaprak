@@ -1,3 +1,11 @@
+# 3.0.0-alpha.1 · Derleme 31
+
+- **Masaüstü** için Pus biçeminde yeni yan menü, Bugün kısayolu ve üst gezinme yolu eklendi. Notlar’da geniş menü açıkken klasör seçerek son notlara ulaşabilirsin. Kilitli notlar bu kısayollarda görünmez.
+- **Bugün** ekranında ay sonu tahmini, günlük harcama, birikim, antrenman ve beslenme birlikte görünüyor. Göz düğmesi kartlardaki tutarları gizler. Günlük kartlar grubunu ekran ayarlarından taşıyabilir veya gizleyebilirsin.
+- **Harcamalar** içinden son yedi günün grafiğini inceleyebilir, geçmiş haftalara geçebilir ve birden fazla birikim hedefi tutabilirsin. Hedefe para eklemek veya hedeften çekmek gelir ve giderleri değiştirmez.
+- **Sağlık → Spor** altında ağırlığı seç ve ipi çekerek ya da düğmelerle tekrar say. Set ve süreyi girip kaydet. **Sağlık → Beslenme** içinde porsiyonlara dokunarak karışım hazırla. Besin değerleri yaklaşık olarak hesaplanır.
+- Önce yedek al. Yeni birikim kayıtlarını eşitlemek ve bu kayıtları içeren yedekleri açmak için iki cihazı da güncelle. Sunucu gerekmiyor.
+
 # 2.0.1 · Derleme 30 · Deneme sürümü
 
 - **Odaklan** ekranında üç çaydan birine dokun veya çayı fincana sürükle. Poşeti hareket ettirerek çayı karıştırabilirsin. Renk oturum ilerledikçe koyulaşır. Çayı değiştirmek süreyi etkilemez.

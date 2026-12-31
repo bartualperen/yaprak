@@ -5,7 +5,8 @@ import {get,all,conf,confIds,setConf} from './store.js';
 import {A,S,sheet,render,sw,toast} from './ui.js';
 
 import {upNext} from './agendaCard.js';
-const cards={progress:'Günün ilerlemesi',next:'Sıradaki',resume:'Kaldığın yer',agenda:'Günlük program',exam:'Yaklaşan sınav',links:'Kısayollar',week:'Haftalık özet',month:'Aylık rapor'};
+import {lifeCards} from './life.js';
+const cards={progress:'Günün ilerlemesi',life:'Günlük kartlar',next:'Sıradaki',resume:'Kaldığın yer',agenda:'Günlük program',exam:'Yaklaşan sınav',links:'Kısayollar',week:'Haftalık özet',month:'Aylık rapor'};
 // Keep the user's ordering when new cards are added. Agenda is always visible.
 const defaults=Object.keys(cards);
 export function homeLayout(){
@@ -50,6 +51,10 @@ export function arrangeHome(root){
  box.classList.toggle('splitDay',keys.every((key,i)=>key===defaults[i]));
  if(!hidden.has('next'))box.insertAdjacentHTML('beforeend',upNext());
  const blocks={next:$('.nextUp',box),progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
+ if(!hidden.has('life')){
+  box.insertAdjacentHTML('beforeend',lifeCards());
+  blocks.life=$('.lifeCards',box)
+ }
  const note=!hidden.has('resume')&&recentNotes(1)[0];
  if(note){
    const resume=document.createElement('section');resume.className='homeResume';

@@ -1,3 +1,12 @@
+# Yaprak 3.0.0-alpha.1 · Derleme 31
+
+Android sürüm kodu 31, Windows dosya sürümü 3.0.0.31. Yerel eşitleme protokolü aynı. `saving` ve `deposit` türleri ilk kez bu sürümde tanınıyor. Hedef tutarı ve hareketler kuruş cinsinden tam sayı. Hareketlerin `in` alanı hedef kaydını gösterir, böylece çöp kutusu kalıcı olarak boşaltıldığında hareketler de silinir.
+
+- `web/js/deskFrame.js` ve `web/everyday.css` Pus biçeminde 820 pikselden itibaren ortak masaüstü başlığını ve 1100 pikselden itibaren geniş yan menüyü sağlar. Dar menü veya gün paneli açıldığında klasörler kitaplığa döner.
+- `web/js/life.js` grafikleri, birikim işlemlerini ve kartları, `web/js/activity.js` karışım ve spor kayıtlarını yönetir. `meal` ve `work` şemaları değişmedi.
+- Yerel web sunucusuyla `CHROME=/usr/bin/chromium node tests/life.cjs` çalıştır. Test kart etkileşimlerini, kaydı, geri yüklemeyi ve metin notları arasında geçişi doğrular.
+- Windows kurulumunu ve fiziksel Android cihazı ayrıca denemek gerekiyor. Bağımsız seyahat prototipi paketlere dahil değil.
+
 # Yaprak 2.0.1 · Derleme 30 · Deneme paketi
 
 Android sürüm kodu 30, Windows dosya sürümü 2.0.1.30. Yerel eşitleme protokolü ve kayıt biçimi korunuyor.
