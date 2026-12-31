@@ -102,7 +102,7 @@ export async function addVer(id,force){const n=db[id];if(!n||n.lock||n.gone)retu
 }
 export const dropVers=id=>{mv.delete(id);if(idb)idb.transaction('ver','readwrite').objectStore('ver').delete(id)};
 // ---- birleştirme
-const T=new Set(['flash','event','task','pay','note','folder','cal','list','day','habit','file','ext','med','meas','work','meal','hday','dia','code','web','rule','focus','lesson','exam','study','doc','exp','income','saving','deposit','trip','dos','ent']);
+const T=new Set(['grocery','flash','event','task','pay','note','folder','cal','list','day','habit','file','ext','med','meas','work','meal','hday','dia','code','web','rule','focus','lesson','exam','study','doc','exp','income','saving','deposit','trip','dos','ent']);
 // Dosyalar ve kayıtlar aynı işlemde yazılır. Başarısız işlem belleği değiştirmez.
 export async function restoreBackup(recs,files){
   if(!idb||!await finishWrites())throw Error('Depolama kullanılamıyor');
@@ -172,4 +172,18 @@ export async function finishWrites(){
   const first=flush();
   const results=await Promise.all([first,...pendingWrites]);
   return await flush()!==false&&!results.includes(false)
+}
+
+// Array key cannot collide with a note ID. Clearing the version store clears backups too.
+export async function localHistory(){
+ if(!idb)throw Error('Yerel depolama kullanılamıyor.');
+ return await req(idb.transaction('ver').objectStore('ver').get(['snapshots']))||[]
+}
+export async function saveHistory(rows){
+ const tx=idb.transaction('ver','readwrite');
+ tx.objectStore('ver').put(rows,['snapshots']);
+ return new Promise((ok,no)=>{
+  tx.oncomplete=()=>ok();
+  tx.onabort=()=>no(Error('Yedek kaydedilemedi. Cihazdaki boş alanı kontrol et.'))
+ })
 }

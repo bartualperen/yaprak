@@ -427,3 +427,39 @@
 .ov.small .sheet:has(.fund){border-radius:22px;overflow:hidden}
 .fund .lifeTile>b{font-size:clamp(22px,6.6vw,28px)}
 .savingPlan strong{font-size:17px;text-wrap:balance}
+
+.briefTitle{display:flex;align-items:center;gap:4px;font:inherit;letter-spacing:inherit;white-space:nowrap;min-height:38px}
+.briefTitle .ic{width:16px;height:16px;color:var(--mute)}
+.briefTabs,.briefStats{display:grid;gap:4px;border-radius:16px;padding:4px;background:var(--soft)}
+.briefTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.briefTabs button{font-size:14px;font-weight:600;padding:9px 2px;border-radius:12px}
+.briefTabs [aria-pressed=true]{background:var(--card);box-shadow:0 1px 5px #0002}
+.briefStats{grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0;padding:20px 0;background:linear-gradient(125deg,light-dark(#dbf2f2,#183f43),light-dark(#e7ebff,#343754))}
+.briefStats div{text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.briefStats small,.snapshotList small{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+.briefBody h4{margin:20px 0 5px;font-size:14px}
+.briefBody .li{justify-content:space-between;gap:12px}
+.briefBody .li b{overflow-wrap:anywhere;min-width:0}
+.briefBody .li small{flex:none}
+.briefBody .btn{margin:10px 0}
+.snapshotList section{padding:16px 0;border-bottom:1px solid var(--line)}
+.snapshotList section>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ov.small .sheet:has(.snapshotList,.briefBody){overflow:hidden;border-radius:22px}
+@media(max-width:370px){.daily .briefTitle{font-size:16px;gap:1px}.briefStats div{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-quiet]) .briefStats{animation:briefIn .18s ease-out}
+}
+@keyframes briefIn{from{opacity:.65;transform:translateY(4px)}}
+.weekChart{padding:10px 0 14px;text-align:center;color:var(--mute)}
+.trendTabs{display:grid;grid-template-columns:1fr 1fr 1.3fr;background:var(--soft);border-radius:14px;padding:3px;font-size:13px}
+.trendTabs button{min-height:36px;border-radius:11px;text-align:center}
+.trendTabs [aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:0 2px 5px #0001}
+.trendBars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:14px 0 6px;min-height:106px}
+.trendBars div{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:4px;font-size:12px}
+.trendBars b{color:var(--ink);font-variant-numeric:tabular-nums}
+.trendBars i{width:min(55%,28px);border-radius:9px;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 65%,var(--card)));transform-origin:bottom}
+[data-style=mist] #main .blank>.ic{width:68px;height:68px;padding:16px;border-radius:22px;background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 18%,var(--card)),var(--soft));box-shadow:inset 0 1px 1px #ffffff47,0 5px 14px #1429370c}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-quiet]) .trendBars i{animation:trendGrow .28s cubic-bezier(.2,.75,.25,1)}
+}
+@keyframes trendGrow{from{transform:scaleY(.15)}}

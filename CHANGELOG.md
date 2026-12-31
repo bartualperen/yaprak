@@ -1,3 +1,12 @@
+# 3.1.0 · Derleme 43
+
+- Bugün ekranında selamlama başlığına dokunarak sabah planını ve akşam özetini aç. Gecikmiş veya önümüzdeki 30 gün içinde süresi dolacak ilk üç belgeyi buradan düzenleyebilirsin.
+- Haftalık özette odak, spor ve alışkanlık kayıtlarının günlük dağılımını incele. Önceki haftalara geçerken grafik seçimin korunur.
+- Ctrl+K veya Ara içinde /özet, /belge, /pasaport, /birikim ve /yedek komutları kullanılabilir.
+- Diğer → Eşitleme ve yedek → Yedek geçmişi ile isteğe bağlı günlük kopyaları aç. Uygulama ön planda, düzenleyici ve pencereler kapalıyken kontrol edilir. En son üç başarılı kopya aynı cihazda saklanır. Kopya başına sınır 48 MB. Büyük arşivlerde Yedek al ile harice kaydet.
+- Birleştir komutu eksik kayıtları ve daha güncel sürümleri içe alır. Mevcut daha yeni kayıtlar korunur. Uygulamayı kaldırmadan önce yedeklerini dışarı aktar.
+- Alışveriş listesi içeren yedeklerin yüklenememesi düzeltildi.
+
 # 3.0.2 · Derleme 42
 
 - Büyük PDF sayfalarında önbellek sınırı gerçek tuval boyutuyla hesaplanır. Arka planda tamamlanmış sayfa kopyaları bırakılır. Uzun aramalar arayüze işlem süresi verir.

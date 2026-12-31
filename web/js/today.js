@@ -2,9 +2,9 @@ import {errands} from "./errands.js";
 import {calendarDays as days,visible,linkedNotes} from './spaces.js';
 import {financeButton} from './finance.js';
 import {arrangeHome,homeLayout} from './home.js';
-import {$,esc,ic,hm,today,addD,addM,diff,fmt,money,norm} from './util.js';
+import {$,esc,ic,hm,dow,GUNK,today,addD,addM,diff,fmt,money,norm} from './util.js';
 import {all,get,conf,setConf} from './store.js';
-import {A,S,render,openDialogs,calm} from './ui.js';
+import {A,S,render,sheet,openDialogs,calm} from './ui.js';
 import {medDue,occ,recordedPay,cardDue} from './when.js';
 import {dayList} from './calendar.js';
 import {toTry} from './lists.js';
@@ -51,7 +51,7 @@ export function daily(root){
  for(const r of visible("task"))if(Array.isArray(r.log)&&r.log.includes(d)&&r.date!==d)checks.push(true)
  checks.push(...medDue(d).filter(x=>x.v>=0).map(x=>x.v>0));
  const done=checks.filter(Boolean).length;
- root.innerHTML=`<div class="col daily"><div class="hb1"><button class="ib" data-a="backMonth" aria-label="Takvime dön">${ic('chevron-left')}</button><h1>${h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar'}</h1><button class="ib jumpAgenda" data-a="jumpAgenda" title="Günlük programa git" aria-label="Günlük programa git">${ic('calendar-days')}</button><button class="ib" data-a="search"  aria-label="Ara">${ic('search')}</button></div>
+ root.innerHTML=`<div class="col daily"><div class="hb1"><button class="ib" data-a="backMonth" aria-label="Takvime dön">${ic('chevron-left')}</button><h1><button class="briefTitle" data-a="brief" title="Günün özeti">${h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar'}${ic('chevron-down')}</button></h1><button class="ib jumpAgenda" data-a="jumpAgenda" title="Günlük programa git" aria-label="Günlük programa git">${ic('calendar-days')}</button><button class="ib" data-a="search"  aria-label="Ara">${ic('search')}</button></div>
  ${checks.length?`<div class="dailyProgress"><b>Günün ilerlemesi</b><span>${done} / ${checks.length}</span><progress value="${done}" max="${checks.length}"></progress></div>`:''}
  <div class="homeAgenda" tabindex="-1">${dayList(d)}</div>
  ${exam?`<button class="li planHint" data-a="mkplan" data-id="${esc(exam.id)}">${ic('calendar-clock')}<span><b>${esc(exam.title)}</b><small>${diff(d,exam.date)} gün kaldı · Çalışma planı oluştur</small></span>${ic('chevron-right')}</button>`:''}
@@ -153,12 +153,28 @@ export function weekSummary(end){
  }
  return {start,end,spent,missing,paid,due,taken,doses,exercise:minutes('work'),focus:minutes('focus'),planned:plan.length,done:plan.filter(r=>r.done).length}
 }
-function weekBody(end){
+function weekChart(end,metric){
+ const dates=Array.from({length:7},(_,i)=>addD(end,i-6)),values=new Map(dates.map(d=>[d,0]));
+ const habits=metric==='habit';
+ for(const r of all(metric)){
+  if(habits){for(const day of dates)if(r.log?.[day])values.set(day,values.get(day)+1)}
+  else if(values.has(r.date))values.set(r.date,values.get(r.date)+Math.max(0,Number(r.min)||0))
+ }
+ const max=Math.max(1,...values.values());
+ return `<div class="trendTabs">${[['focus','Odak'],['work','Spor'],['habit','Alışkanlık']].map(([key,title])=>
+  `<button data-metric="${key}" aria-pressed="${key===metric}">${title}</button>`).join('')}</div>
+ <div class="trendBars">${dates.map(day=>{
+  const n=values.get(day);
+  return `<div title="${fmt(day,'g')}"><b>${n||'–'}</b><i style="height:${Math.round(62*n/max)+3}px"></i><small>${GUNK[dow(day)]}</small></div>`
+ }).join('')}</div><small>${habits?'Tamamlanan alışkanlıklar':'Günlük süre · dakika'}</small>`
+}
+function weekBody(end,metric){
  const w=weekSummary(end);
  const rows=[
-  ['Harcamalar',money(w.spent),'exp'],
+  ['Harcamalar',conf('maskCash')?'••••':money(w.spent),'exp'],
   ['Ödenen / vadesi gelen',w.paid+' / '+w.due,'pay'],
   ['Alınan / planlanan doz',w.taken+' / '+w.doses,'health'],
+  ['Alışkanlık kayıtları',all('habit').reduce((n,r)=>n+Object.keys(r.log||{}).filter(d=>d>=w.start&&d<=end&&r.log[d]).length,0),'habit'],
   ['Egzersiz',w.exercise+' dk','health'],
   ['Odaklanma',w.focus+' dk','focus'],
   ['Tamamlanan çalışma',w.done+' / '+w.planned,'focus']
@@ -166,19 +182,57 @@ function weekBody(end){
  return `<div class="weekHead"><button class="ib" data-week="-7" aria-label="Önceki hafta">${ic('chevron-left')}</button>
  <b>${fmt(w.start,'k')} – ${fmt(end,'k')}</b>
  <button class="ib" data-week="7" aria-label="Sonraki hafta" ${end>=today()?'disabled':''}>${ic('chevron-right')}</button></div>
+ <div class="weekChart">${weekChart(end,metric)}</div>
  ${rows.map(([label,value,v])=>`<button class="weekRow" data-a="go" data-v="${v}"><span>${label}</span><b>${value}</b>${ic('chevron-right')}</button>`).join('')}
  ${w.missing?'<small>Kur veya tutar eksik olduğu için '+w.missing+' harcama toplama katılmadı.</small>':''}`
 }
 function bindWeek(root){
  const panel=$('.weekPanel',root);
- let end=today();
- panel.ontoggle=()=>{if(panel.open&&!$('.weekHead',panel))$('.weekContent',panel).innerHTML=weekBody(end)};
+ let end=today(),metric="focus";
+ panel.ontoggle=()=>{if(panel.open&&!$('.weekHead',panel))$('.weekContent',panel).innerHTML=weekBody(end,metric)};
  panel.onclick=e=>{
+  const choice=e.target.closest('[data-metric]');
+  if(choice){
+   metric=choice.dataset.metric;
+   $('.weekChart',panel).innerHTML=weekChart(end,metric);
+   $('[data-metric][aria-pressed=true]',panel).focus({preventScroll:true});return
+  }
   const b=e.target.closest('[data-week]');if(!b)return;
   end=addD(end,+b.dataset.week);
   if(end>today())end=today();
-  $('.weekContent',panel).innerHTML=weekBody(end);
+  $('.weekContent',panel).innerHTML=weekBody(end,metric);
   const target=$('[data-week="'+b.dataset.week+'"]:enabled',panel)||$('[data-week]',panel);
   target.focus({preventScroll:true})
  }
 }
+
+A.brief=()=>{
+ const d=today(),tomorrow=addD(d,1),entries=days(d,tomorrow);
+ const current=entries[d]||[],next=entries[tomorrow]||[];
+ const pending=current.filter(x=>!x.done&&['study','pay','task'].includes(x.k));
+ const docs=all('doc').filter(r=>r.date&&r.date<=addD(d,30)).sort((a,b)=>a.date.localeCompare(b.date));
+ const habits=all('habit').filter(r=>!r.wd?.length||r.wd.includes(dow(d)));
+ const minutes=all('focus').reduce((n,r)=>n+(r.date===d?Number(r.min)||0:0),0);
+ const box=sheet('Günün özeti',`<div class="briefTabs"><button data-period="am">Sabah planı</button><button data-period="pm">Akşam özeti</button></div><div class="briefBody"></div>`,{cls:'small'});
+ function draw(evening){
+  const date=evening?tomorrow:d;
+  const items=(evening?next:current).filter(x=>!x.done&&['event','task','pay','study','lesson','exam'].includes(x.k));
+  const stats=evening?[[minutes+' dk','Odak'],[habits.filter(r=>r.log?.[d]).length+' / '+habits.length,'Alışkanlık'],[pending.length,'Kalan iş']]:
+   [[current.filter(x=>x.k==='event').length,'Etkinlik'],[pending.length,'Bekleyen iş'],[medDue(d).filter(x=>!x.v).length,'Kalan doz']];
+  for(const b of box.querySelectorAll('[data-period]'))b.setAttribute('aria-pressed',String((b.dataset.period==='pm')===evening));
+  $('.briefBody',box).innerHTML=`<div class="briefStats">${stats.map(([n,t])=>`<div><b>${n}</b><small>${t}</small></div>`).join('')}</div>
+   <h4>${evening?'Yarın':'Bugün'} · ${fmt(date,'g')}</h4>
+   ${items.slice(0,5).map(x=>`<button class="li" data-agenda="${date}"><small>${esc(x.t||'Tüm gün')}</small><b>${esc(x.r.title||'Kayıt')}</b></button>`).join('')||'<p class="hint">Planlanmış iş yok.</p>'}
+   <button class="btn sm" data-agenda="${date}">Günü aç ${ic('chevron-right')}</button>
+   ${docs.length?'<h4>Belge süreleri · 30 gün ve gecikenler</h4>'+docs.slice(0,3).map(r=>`<button class="li" data-doc="${esc(r.id)}"><b>${esc(r.title)}</b><small>${r.date<d?'Süresi geçti':fmt(r.date,'k')}</small></button>`).join(''):''}
+   <button class="li" data-log>${ic('clock')} Günün kayıtları ${ic('chevron-right')}</button>`
+ }
+ box.addEventListener('click',e=>{
+  const k=e.target.closest('button')?.dataset;if(!k)return;
+  if(k.period)return draw(k.period==='pm');
+  if(k.agenda){box.close();S.view='cal';S.daily=false;S.sel=S.cur=k.agenda;S.calv='day';render()}
+  if(k.doc){box.close();A.editdocu({dataset:{id:k.doc}})}
+  if('log' in k){box.close();A.dayLog()}
+ });
+ draw(new Date().getHours()>=18)
+};

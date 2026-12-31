@@ -342,3 +342,8 @@ export function showTrip(record){
   $('.trPage').scrollTop=0
  }
 }
+
+A.passport=()=>{
+ year=Number(today().slice(0,4));tab='pass';selected=null;
+ A.go({dataset:{v:'travel'}})
+};
