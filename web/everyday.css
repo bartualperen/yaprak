@@ -328,3 +328,16 @@
  .tabPrefs.ov{padding-inline:10px}
  .tabPrefs .sb{padding-inline:15px}
 }
+.workTabs{display:flex;align-items:center;gap:4px;min-width:0;flex:none;padding:4px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+#trail>.workTabs{flex:1;background:none;border:none;overflow:hidden;margin-left:12px}
+.workStrip,.workStrip>div{display:flex;align-items:center;gap:3px}
+.workStrip{overflow:auto;position:relative;scrollbar-width:thin;overscroll-behavior:contain}
+.workStrip>div{flex:none;border-radius:10px;background:var(--soft);padding:0 3px}
+.workStrip>.current{background:color-mix(in srgb,var(--acc) 17%,var(--card))}
+#trail .workTabs button,.workTabs button{display:flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:28px;height:32px;border-radius:8px;font-size:13px}
+.workTabs button:hover{background:var(--line)}
+.workTabs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
+#trail .workTabs .ic,.workTabs .ic{width:16px;height:16px}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+}

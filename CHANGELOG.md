@@ -1,3 +1,9 @@
+# 3.0.0-beta.2 · Derleme 38
+
+- 1100 piksel ve üzeri genişlikte son 12 not ve PDF için sekmeler eklendi. Artı simgesi sekmeyi cihazda sabitler. Kilitli notlar gösterilmez.
+- PDF ile metin notunu yan yana açmak için diğer sekmedeki iki sütun simgesini kullan. Geçişte belge kaydedilip yeniden açılır.
+- Sistem hareket azaltma tercihinde CSS animasyonlarının gecikmeleri kaldırıldı.
+
 # 3.0.0-beta.1 · Derleme 37
 
 - Windows’ta **Diğer → Görünüm → Pus → Yan panel zemini** üzerinden pencerenin arkasını, duvar kâğıdını ya da uygulama rengini seçebilirsin. Windows efektleri için Sade zemin, Windows 11 22H2 veya üzeri ve sistem saydamlığı gerekir. Diğer zeminlerde panel uygulama arka planını izler. Fotoğraf seçersen iki panelde de yerel bulanık kopyası kullanılır.
