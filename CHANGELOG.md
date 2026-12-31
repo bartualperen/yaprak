@@ -1,3 +1,8 @@
+# 3.0.0-beta.3 · Derleme 39
+
+- Bugün ayarlarında üç kart boyutu ve isteğe bağlı dokunma titreşimi. Pus temasında günün saatine göre değişen ilerleme kartı ve yatay tabletlerde iki sütun.
+- Kısayollarda sabitlenen ve favori notlar. Hızlı ekle ile TL tutarını ve tarihi ödeme formuna aktar.
+
 # 3.0.0-beta.2 · Derleme 38
 
 - 1100 piksel ve üzeri genişlikte son 12 not ve PDF için sekmeler eklendi. Artı simgesi sekmeyi cihazda sabitler. Kilitli notlar gösterilmez.

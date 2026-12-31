@@ -62,3 +62,9 @@ document.addEventListener('pointermove',e=>{
   target.style.setProperty('--glint',Math.round((e.clientX-r.x)*100/r.width)+'%')
  })
 },{passive:true});
+
+// One short pulse only on a completed touch, never on scroll or pointer cancellation.
+document.addEventListener('click',e=>{
+ if(e.pointerType!=='touch'||!enabled()||!e.target.closest('#nav button,.lifeTile,.walletOpen,.seg button,.timeControls button')||!conf('buzz',false))return;
+ try{navigator.vibrate?.(8)}catch{}
+},true)

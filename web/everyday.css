@@ -341,3 +341,36 @@
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
 }
+.dayFav{width:100%;min-width:0;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.dayFav strong{display:block;font-size:13px;margin:2px 6px 8px}
+#app #main .dayFav .homeLink{border:0;background:none;padding:8px 6px}
+#app #main .dayFav .homeLink:hover{background:var(--soft)}
+.daily[data-cards=mini] .lifeCards{gap:7px}
+.daily[data-cards=mini] .lifeCards>button{min-height:86px;padding:11px;height:auto}
+.daily[data-cards=mini] .lifeCards>button :is(.lifeObject,.lifeSpark,em){display:none}
+.daily[data-cards=mini] .walletOpen{padding:12px}
+.daily[data-cards=mini] .walletOpen>b{font-size:22px;margin-bottom:6px}
+.daily[data-cards=mini] .lifeTotals{padding-top:6px}
+.daily[data-cards=mini] .lifeTile>b{font-size:19px}
+.daily[data-cards=large] .lifeCards{grid-template-columns:minmax(0,1fr)}
+.daily[data-cards=large] .lifeCards>button{min-height:164px}
+.daily[data-cards=large] .lifeCards>button>b{font-size:28px}
+.daily[data-cards=large] .lifeObject{height:85px;width:30%}
+.daily[data-cards=large] .lifeTile>small{max-width:65%}
+[data-style=mist] .daily{--sun:#72b4ec}
+[data-style=mist] .daily[data-phase=morning]{--sun:#86bf77}
+[data-style=mist] .daily[data-phase=sunset]{--sun:#ff9a65}
+[data-style=mist] .daily[data-phase=night]{--sun:#9d8cdd}
+[data-style=mist] #main .daily .dailyProgress{background:radial-gradient(ellipse at 94% 12%,color-mix(in srgb,var(--sun) 32%,transparent),transparent 77%),var(--card)}
+.daily .dailyProgress progress{accent-color:var(--sun,var(--acc))}
+@media(min-width:740px) and (max-width:999px) and (orientation:landscape){
+ [data-style=mist] #main .daily.splitDay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start;gap:12px;padding-inline:14px}
+ [data-style=mist] #main .daily.splitDay>*{grid-column:1;margin:0}
+ [data-style=mist] #main .daily.splitDay>.hb1{grid-column:1/-1}
+ [data-style=mist] #main .daily.splitDay>.homeAgenda{grid-column:2;grid-row:2/span 8;padding:10px}
+ [data-style=mist] #main .daily.splitDay .jumpAgenda{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-quiet])[data-tactile] .lifeTile .lifeObject{transition:translate .2s ease}
+ :root:not([data-quiet])[data-tactile] .lifeTile:active .lifeObject{translate:0 3px}
+}

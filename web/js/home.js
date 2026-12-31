@@ -3,7 +3,7 @@ import {calendarDays as days,visible,within} from './spaces.js';
 
 import {$,esc,ic,today,fmt,plain,hm} from './util.js';
 import {get,all,conf,confIds,setConf} from './store.js';
-import {A,S,sheet,render,sw,toast} from './ui.js';
+import {A,S,sheet,render,sw,toast,seg,val} from './ui.js';
 
 import {upNext} from './agendaCard.js';
 import {lifeCards} from './life.js';
@@ -45,10 +45,22 @@ function link(n){
  const study=n.folder&&n.folder===conf('studyFolder');
  return `<button class="homeLink" data-a="${study?'studyOpen':'note'}" data-id="${esc(n.id)}" data-page="${page}">${ic(page?'file-text':'notebook-pen')}<span>${esc(n.title||'Adsız not')}<small>${esc(get(n.folder)?.name||'Notlar')}${page?' · '+page+' / '+n.pages.length:''}</small></span>${ic('chevron-right')}</button>`
 }
+export function updatePhase(box=$('.daily')){
+ if(!box)return;
+ const hour=new Date().getHours();
+ box.dataset.phase=hour<6||hour>=21?'night':hour<11?'morning':hour<17?'day':'sunset'
+}
 export function arrangeHome(root,layout=homeLayout()){
  const box=$('.daily',root),header=$('.hb1',box);
  header.insertAdjacentHTML('beforeend',`<button class="ib" aria-label="Bugün ekranını düzenle" data-a="homeSettings">${ic('settings-2')}</button>`);
  const {keys,hidden}=layout;
+ box.dataset.cards=conf('cardSize','normal');
+ updatePhase(box);
+ if(!hidden.has('links')){
+  const pins=new Set(confIds('workPins'));
+  const fav=visible('note').filter(n=>!n.lock&&!n.in&&(pins.has(n.id)||n.fav)).sort((a,b)=>Number(pins.has(b.id))-Number(pins.has(a.id))||b.updated-a.updated);
+  if(fav.length)$('.dailyLinks',box).insertAdjacentHTML('afterbegin','<div class="dayFav"><strong>Favoriler</strong>'+fav.slice(0,6).map(link).join('')+'</div>')
+ }
  box.classList.toggle('splitDay',keys.every((key,i)=>key===defaults[i]));
  if(!hidden.has('next'))box.insertAdjacentHTML('beforeend',upNext());
  const blocks={next:$('.nextUp',box),progress:$('.dailyProgress',box),agenda:$('.homeAgenda',box),exam:$('.planHint',box),links:$('.dailyLinks',box),week:$('.weekPanel',box),month:$('.moneyReport',box)};
@@ -68,7 +80,7 @@ export function arrangeHome(root,layout=homeLayout()){
 }
 A.homeSettings=()=>{
  const {keys,hidden}=homeLayout();
- const el=sheet('Bugün ekranı',`${sw('start',conf('homeStart',false),'Açılışta Bugün’ü göster')}<div class="orderTitle"><h4>Kartlar</h4><button class="btn sm" data-default-order>Sırayı sıfırla</button></div><div class="tabOrder"></div><p class="hint">Kartları soldan sürükle veya oklarla taşı. İçeriği olmayan kartlar gizlenir. Günlük program her zaman görünür.</p>`,
+ const el=sheet('Bugün ekranı',`${sw('start',conf('homeStart',false),'Açılışta Bugün’ü göster')}<div class="f"><span>Günlük kart boyutu</span>${seg('cardSize',conf('cardSize','normal'),[['mini','Küçük'],['normal','Normal'],['large','Büyük']])}</div>${sw('buzz',conf('buzz',false),'Dokunma titreşimi')}<div class="orderTitle"><h4>Kartlar</h4><button class="btn sm" data-default-order>Sırayı sıfırla</button></div><div class="tabOrder"></div><p class="hint">Kartları soldan sürükle veya oklarla taşı. İçeriği olmayan kartlar gizlenir. Günlük program her zaman görünür.</p>`,
  {cls:'small tabPrefs',foot:'<button class="btn" data-x>Vazgeç</button><button class="btn pri" data-ok>Kaydet</button>'});
  const list=$('.tabOrder',el);
  function draw(){
@@ -89,7 +101,7 @@ A.homeSettings=()=>{
   ($('[data-dir="'+b.dataset.dir+'"]:enabled',row)||$('button:enabled',row)).focus()};
  draw();
  $('[data-ok]',el).onclick=()=>{
-   if(setConf('homeOrder',keys)&&setConf('homeHidden',[...hidden])&&setConf('homeStart',$('[name=start]',el).checked)){el.close();render()}
+   if(setConf('cardSize',val(el,'cardSize')||'normal')&&setConf('buzz',$('[name=buzz]',el).checked)&&setConf('homeOrder',keys)&&setConf('homeHidden',[...hidden])&&setConf('homeStart',$('[name=start]',el).checked)){el.close();render()}
  }
 };
 export function desktop(){

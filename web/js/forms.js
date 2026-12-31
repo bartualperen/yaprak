@@ -59,18 +59,24 @@ export function quick({date,time,stop,kind,text}={}){
   };
   const el=sheet('Yeni',`<div class="kinds quick-types">${[['event','calendar','Etkinlik'],['task','bell','Hatırlatıcı'],['note','notebook-pen','Not'],['pay','credit-card','Ödeme'],['med','pill','İlaç'],['habit','flame','Alışkanlık'],['trip','plane','Seyahat']].map(([v,i,t])=>`<button type="button" data-k="${v}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
    <input class="ti" id="qtext" autofocus autocomplete="off" value="${esc(text||'')}" aria-label="Ne eklensin?"><p class="qp" aria-live="polite"></p>`,{cls:'quick',foot:`<button class="btn" data-more>Ayrıntılar</button><button class="btn pri" data-add>Ekle</button>`});
-  const i=$('#qtext',el),info=()=>{const p=parse(i.value);if(p.kind&&!el.manual)k=p.kind;
+  const i=$('#qtext',el),info=()=>{const raw=i.value;
+    const match=raw.match(/(?:^|\s)(\d{1,3}(?:\.\d{3})+|\d+)(,\d{1,2})?\s*(?:₺|tl|lira)(?=\s|$)/i);
+    const amount=match?num(match[1]+(match[2]||'')):null;
+    const payment=amount>0&&Number.isSafeInteger(Math.round(amount*100))&&(!el.manual&&!kind&&/(?:^|\s)(?:öde|ödeme|fatura|kira|abonelik)(?:\s|$)/i.test(raw)||k==='pay'&&(el.manual||kind==='pay'));
+    const p=parse(payment?raw.replace(match[0],' ').replace(/^\s*(?:ödeme|öde)\s+/i,''):raw);
+    if(!el.manual)k=payment?'pay':p.kind||kind||'event';
     i.placeholder=examples[k]||'Başlık';
     i.classList.remove('bad');
     $$('[data-k]',el).forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)});
     const d=p.date||date||(k==='event'?today():null),t=p.time||time;const q=$('.qp',el);
     q.textContent=k==='event'||k==='task'?[d?fmt(d,'g'):'Tarihsiz',t?t+(p.stop||stop?'–'+(p.stop||stop):''):k==='event'?'tüm gün':'',p.rep?repText(p.rep):''].filter(Boolean).join(', '):{note:'Not açılır, yazmaya başlarsın.',ink:'Boş sayfa açılır, kalemle yazarsın.',med:'Doz ve saatleri seçersin.',pay:'Banka veya servis seçip tutar ve günü girersin.',habit:'Her gün işaretlenen küçük hedef.'}[k];
-    return {title:p.title,date:d,time:t,stop:p.stop||(p.time?null:stop),rep:p.rep}};
+    if(payment)q.textContent=money(amount)+' · '+fmt(d||today(),'g')+' · Ödemeyi gözden geçir';
+    return {amount:payment?amount:null,title:p.title,date:d,time:t,stop:p.stop||(p.time?null:stop),rep:p.rep}};
   i.oninput=info;info();
   $$('[data-k]',el).forEach(b=>b.onclick=()=>{k=b.dataset.k;el.manual=1;if(k==='trip'){const p=info();el.close();return A.newTrip(p.date||today(),p.title)}if(k==='med'||k==='pay')return go(true);info();i.focus()});
   const go=more=>{const p=info();if(k==='note'||k==='ink'){el.close();return A.newnote({dataset:{kind:k==='ink'?'ink':'text',title:p.title}})}
     if(k==='med'){el.close();return import('./saglik.js').then(({medForm})=>medForm({title:p.title,date:p.date,times:p.time?[p.time]:undefined}))}
-    if(k==='pay'){el.close();return payForm({title:p.title,date:p.date})}if(k==='habit'){el.close();return habitForm({title:p.title})}
+    if(k==='pay'){el.close();return payForm({title:p.title,date:p.date,amount:p.amount,kind:p.amount?'bill':'card'})}if(k==='habit'){el.close();return habitForm({title:p.title})}
     if(!p.title&&!more){i.focus();i.classList.add('bad');return}
     const e=k==='event'?{type:'event',title:p.title,date:p.date,end:p.date,allDay:!p.time,start:p.time||'09:00',stop:p.stop||(p.time?m2t(t2m(p.time)+60):'10:00'),rep:p.rep,cal:conf('lastCal','cal:kisisel'),alerts:conf(p.time?'defAlert':'defAlertDay',p.time?[10]:[])}:{type:'task',title:p.title,date:p.date,time:p.time,rep:p.rep,list:conf('lastList','list:genel'),alerts:[0]};
     el.close();if(more)return k==='event'?eventForm(e):taskForm(e);
