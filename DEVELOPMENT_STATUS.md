@@ -1,3 +1,7 @@
+# Yaprak 3.0.0-alpha.5 · Derleme 35
+
+Uyku ölçümleri meas/uyku, ruh hâli hday.mood alanında tutulur. Günün en son saatli uyku ölçümü esas alınır. Beslenme ve uyku ortalamaları kayıtlı günlerle sınırlıdır. Health Connect bağlantısı yoktur. tests/wellness.cjs sağlık kartı ve kayıt tekrarını sınar.
+
 # Yaprak 3.0.0-alpha.4 · Derleme 34
 
 Alışveriş kayıtları grocery türünde tutulur. cents birim fiyatı kuruş olarak saklar. receipt aktarılan exp kaydının kimliğidir. tests/errands.cjs alışveriş, geri sayım ve abonelikleri doğrular.

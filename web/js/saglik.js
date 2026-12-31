@@ -29,7 +29,7 @@ export function dayHealth(d){const L=works(d,d),m=meals(d),b=[];
 A.hday=el=>{S.hd=el.dataset.d;S.ht='bugun';A.go({dataset:{v:'health'}})};
 // ---- görünüm
 export function healthView(root){const t=S.ht||='bugun',d=S.hd||=today(),T=today();
-  root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:d=>`<button class="btn sm activityLink" data-a="quickShake" data-d="${d}">Karışım hazırla</button>`+vFood(d),spor:()=>'<button class="btn sm activityLink" data-a="quickLift">Ağırlık çalış</button>'+vSport(),olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
+  root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:d=>`<button class="btn sm activityLink" data-a="quickShake" data-d="${d}">Karışım hazırla</button>`+repeatButton('meal')+vFood(d),spor:()=>'<button class="btn sm activityLink" data-a="quickLift">Ağırlık çalış</button>'+repeatButton('work')+vSport(),olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
 A.ht=el=>{S.doseBin=null;S.ht=el.dataset.v;render()};A.hdn=el=>{S.doseBin=null;S.hd=addD(S.hd,+el.dataset.n);render()};A.hdt=()=>{S.doseBin=null;S.hd=today();render()};
 A.hadd=async()=>{const k={ilac:'med',randevu:'doc',yemek:'meal',spor:'work',olcum:'meas'}[S.ht]||await choose('Ne eklensin?',[{v:'med',t:'İlaç',d:'Doz, saat ve stok takibi',icon:'pill'},{v:'doc',t:'Doktor randevusu',icon:'stethoscope'},{v:'meal',t:'Yemek veya içecek',icon:'utensils'},{v:'work',t:'Spor',icon:'dumbbell'},{v:'meas',t:'Ölçüm',d:'Kilo, tansiyon, şeker, uyku',icon:'activity'}]);if(k)({med:()=>medForm(),doc:()=>docForm(),meal:()=>mealForm(S.hd),work:()=>workForm({date:S.hd}),meas:()=>measForm()})[k]()};
 let pour;
@@ -47,11 +47,73 @@ A.water=el=>{
  const d=S.hd,w=hd(d).water||0,n=+el.dataset.n;
  pour={day:d,from:w,to:n===w?n-1:n};setHd(d,{water:pour.to})
 };
+const moods=['Çok kötü','Keyifsiz','Normal','İyi','Çok iyi'];
+function wellness(d){
+ const dates=Array.from({length:7},(_,i)=>addD(d,i-6));
+ const sleep=new Map();
+ for(const r of all('meas')){
+  if(r.kind!=='uyku'||!dates.includes(r.date))continue;
+  const last=sleep.get(r.date);
+  if(!last||(r.time||'')>(last.time||'')||((r.time||'')===(last.time||'')&&r.created>last.created))sleep.set(r.date,r)
+ }
+ const food=all('meal').filter(m=>dates.includes(m.date)),exercise=works(dates[0],d);
+ const days=new Set(food.map(m=>m.date)).size;
+ const doses=dates.flatMap(date=>medDue(date)),mood=hd(d).mood;
+ const duration=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' sa '+m%60+' dk'};
+ const peak=Math.max(10,...Array.from(sleep.values(),r=>r.v));
+ return `<section class="hc1 big1 wellness"><header><h3>${ic('moon')} Uyku ve ruh hâli</h3><button class="btn sm" data-a="sleepLog">${sleep.has(d)?'Düzenle':'Uyku ekle'}</button></header>
+ <div class="restDays">${dates.map(day=>{
+  const r=sleep.get(day),m=hd(day).mood;
+  return `<button data-a="restDay" data-d="${day}" aria-pressed="${day===d}" aria-label="${fmt(day,'k')} · ${r?duration(r.v):'Uyku kaydı yok'} · ${moods[m-1]||'Ruh hâli yok'}"><small>${r?n1(r.v):'–'}</small><i style="--rest:${r?Math.max(3,r.v/peak*100):0}%"></i><small>${GUNK[dow(day)]}</small><b>${m?['😞','🙁','😐','🙂','😄'][m-1]:'·'}</b></button>`
+ }).join('')}</div>
+ <p>${sleep.size?sleep.size+' günlük uyku ortalaması · '+duration(sum([...sleep.values()],'v')/sleep.size):'Uyku süreni saat olarak kaydet.'}</p>
+ <div class="moodRow">${moods.map((t,i)=>`<button data-a="restMood" data-m="${i+1}" aria-pressed="${mood===i+1}"><span>${['😞','🙁','😐','🙂','😄'][i]}</span>${t}</button>`).join('')}</div>
+ <details><summary>7 günlük özet · ${fmt(dates[0],'k')} – ${fmt(d,'k')}</summary>
+ <p>Hareket · ${exercise.length} antrenman, ${sum(exercise,'min')} dk</p>
+ <p>Beslenme · ${days?days+' kayıtlı günün ortalaması '+n1(sum(food,'k')/days,0)+' kcal, '+n1(sum(food,'p')/days)+' g protein':'Kayıt yok'}</p>
+ <p>Su · ${dates.reduce((n,day)=>n+(hd(day).water||0),0)} bardak kaydedildi</p>
+ <p>İlaç · ${doses.filter(x=>x.v>0).length} alındı, ${doses.filter(x=>x.v<0).length} atlandı, ${doses.filter(x=>!x.v).length} işaretlenmedi</p></details>
+ </section>`
+}
+A.restDay=b=>{S.hd=b.dataset.d;render();$('.wellness')?.scrollIntoView({block:'center'})};
+A.restMood=b=>{
+ const d=S.hd||today(),m=+b.dataset.m;
+ if(d>today())return toast('Gelecek güne ruh hâli eklenemez.');
+ setHd(d,{mood:hd(d).mood===m?null:m});render()
+};
+A.sleepLog=()=>{
+ const date=S.hd||today();
+ if(date>today())return toast('Gelecek güne uyku eklenemez.');
+ const r=all('meas').filter(m=>m.kind==='uyku'&&m.date===date).sort((a,b)=>(b.time||'').localeCompare(a.time||'')||b.created-a.created)[0];
+ const mins=Math.round((r?.v||0)*60);
+ const box=sheet('Uyku · '+fmt(date,'k'),`<div class="dt2"><label class="f"><span>Saat</span><input name="hours" type="number" min="0" max="24" value="${mins?Math.floor(mins/60):''}"></label><label class="f"><span>Dakika</span><input name="minutes" type="number" min="0" max="59" value="${mins%60}"></label></div>`,{foot:'<button class="btn pri" data-ok>Kaydet</button>'});
+ $('[data-ok]',box).onclick=()=>{
+  const h=+val(box,'hours'),m=+val(box,'minutes'),total=h*60+m;
+  if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||m<0||m>59||total<1||total>1440)return toast('1 dakika ile 24 saat arasında bir süre gir.');
+  if(r&&get(r.id)?.updated!==r.updated)return toast('Kayıt değişti. Tekrar aç.');
+  put({...r,type:'meas',kind:'uyku',date,title:'Uyku',time:r?.time||hm(Date.now()),v:total/60});
+  box.close();render()
+ }
+};
+A.repeatHealth=async b=>{
+ const type=b.dataset.type,date=S.hd||today(),meal=type==='meal';
+ const rows=all(type).filter(r=>r.date<=today()).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).slice(0,30);
+ const id=await choose(meal?'Öğünü tekrarla':'Antrenmanı tekrarla',rows.map(r=>({v:r.id,t:r.title,d:fmt(r.date,'k')+' · '+(meal?n1(r.k,0)+' kcal':r.min+' dk · '+(r.sets||[]).map(s=>s.t).join(', '))})));
+ const r=get(id);
+ if(!r||r.trash)return;
+ if(meal){
+  const n=r.n||1,u=Object.fromEntries(['k','p','c','f'].map(k=>[k,(r[k]||0)/n]));
+  foodQty({...r,n,u},date,r.slot)
+ }else workForm({date,title:r.title,min:r.min,km:r.km,sets:r.sets})
+};
+const repeatButton=type=>all(type).some(r=>r.date<=today())?`<button class="btn sm" data-a="repeatHealth" data-type="${type}">${ic('repeat')}${type==='meal'?'Öğünü tekrarla':'Antrenmanı tekrarla'}</button>`:'';
+
 function vToday(d,T){const G=goals(),m=meals(d),k=sum(m,'k'),M=medDue(d),ws=wkStart(d,conf('first',1)),W=works(ws,addD(ws,6)),wd=works(d,d),doc=docs(T)[0],bn=sum(wd,'kcal');
   return `<div class="hgr"><section class="hc1 big1"><header><h3><span class="healthMark">${ic('pill')}</span>İlaçlar</h3>${M.length?`<small>${M.filter(x=>x.v>0).length} / ${M.length} alındı</small>`:''}</header>${M.length?`<div class="dailyMeds ${conf('doseMotion',true)?'':'still'}">${packs(d,M)}</div><button class="btn sm" data-a="ht" data-v="ilac">Haftalık kutu ve stok</button>`:`<p class="empty">${all('med').length?'Bu gün ilaç yok.':'İlaç eklersen saatinde haber verir, stoğunu da sayar.'}</p><button class="btn sm" data-a="newmed">${ic('plus')}İlaç ekle</button>`}</section>
-  <section class="hc1"><header><h3><span class="healthMark">${ic('utensils')}</span>Beslenme</h3><button class="btn sm" data-a="newmeal">${ic('plus')}Ekle</button></header><div class="kal">${ring(k,G.kcal,'Kalori',`${n1(G.kcal,0)} kcal`)}<div>${meter('Protein',sum(m,'p'),G.p)}${meter('Karbonhidrat',sum(m,'c'),G.c)}${meter('Yağ',sum(m,'f'),G.f)}</div></div>${bn?`<p class="hint">Sporla yaklaşık ${n1(bn,0)} kcal harcadın.</p>`:''}</section>
+  <section class="hc1"><header><h3><span class="healthMark">${ic('utensils')}</span>Beslenme</h3><button class="btn sm" data-a="newmeal">${ic('plus')}Ekle</button></header><div class="kal">${ring(k,G.kcal,'Kalori',`${n1(G.kcal,0)} kcal`)}<div>${meter('Protein',sum(m,'p'),G.p)}${meter('Karbonhidrat',sum(m,'c'),G.c)}${meter('Yağ',sum(m,'f'),G.f)}</div></div>${bn?`<p class="hint">Sporla yaklaşık ${n1(bn,0)} kcal harcadın.</p>`:''}${repeatButton('meal')}</section>
   ${waterRow(d)}
-  <section class="hc1"><header><h3><span class="healthMark">${ic('dumbbell')}</span>Hareket</h3><button class="btn sm" data-a="newwork">${ic('plus')}Ekle</button></header>${meter('Bu hafta',sum(W,'min'),G.min,'dk')}${wd.map(workRow).join('')}</section>
+  ${wellness(d)}
+  <section class="hc1"><header><h3><span class="healthMark">${ic('dumbbell')}</span>Hareket</h3><button class="btn sm" data-a="newwork">${ic('plus')}Ekle</button></header>${meter('Bu hafta',sum(W,'min'),G.min,'dk')}${wd.map(workRow).join('')}${repeatButton('work')}</section>
   <section class="hc1"><header><h3><span class="healthMark">${ic('stethoscope')}</span>Sıradaki randevu</h3></header>${doc?row(doc,{date:1}):`<p class="empty">Randevu yok.</p><button class="btn sm" data-a="newdoc">${ic('plus')}Randevu ekle</button>`}</section></div>`}
 // ---- ilaçlar
 function vMed(){const L=all('med').sort((a,b)=>(a.stop?1:0)-(b.stop?1:0)||a.title.localeCompare(b.title,'tr')),T=today();if(!L.length)return `<div class="blank">${ic('pill')}<p>İlaçlarını saatleriyle ekle. Saati gelince bildirim gelir, “Aldım” dediğinde stoktan düşer.</p><button class="btn pri" data-a="newmed">İlaç ekle</button></div>`;

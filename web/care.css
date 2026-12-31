@@ -96,3 +96,18 @@
 @media(max-width:370px){.doseDots{gap:2px}.doseDots i{width:5px;height:5px}.doseTools .btn{font-size:13px;padding-inline:8px}.doseTools .ic{width:16px}.doseTray button>span:first-child{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.doseCell .pillArt{animation:none}}
 .pillChoice input{z-index:1;height:100%;width:100%;margin:0}
+.wellness .restDays,.wellness .moodRow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wellness .moodRow{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wellness :is(.moodRow,.restDays) button{display:grid;justify-items:center;align-content:center;padding:7px 0;gap:5px;font-size:clamp(10px,2.7vw,13px);border:1px solid transparent;border-radius:14px;overflow-wrap:anywhere}
+.wellness :is(.moodRow,.restDays) button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.restDays i{height:68px;width:min(60%,26px);border-radius:12px;background:linear-gradient(to top,#8474ce,#b2a4ff) bottom/100% var(--rest) no-repeat,color-mix(in srgb,currentColor 6%,transparent)}
+.wellness .moodRow span{font-size:23px}
+.wellness p,.wellness summary{font-size:13px;line-height:1.5;margin:12px 0}
+.wellness summary{cursor:pointer;font-weight:600}
+.hc1 [data-a=repeatHealth]{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+ .doseCell.burst .shell:after{animation:openFoil .44s ease-out}
+ .wellness .moodRow [aria-pressed=true] span{animation:moodLift .25s ease-out}
+}
+@keyframes openFoil{from{transform:scale(.1);opacity:.1}65%{transform:scale(1.06)}to{transform:scale(1)}}
+@keyframes moodLift{50%{transform:translateY(-3px) scale(1.12)}}

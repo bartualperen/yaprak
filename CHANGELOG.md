@@ -1,3 +1,9 @@
+# 3.0.0-alpha.5 · Derleme 35
+
+- Sağlık → Bugün ekranında son yedi günün uyku saatleri, ruh hâli, beslenme, spor, su ve ilaç özeti. Aynı ruh hâline tekrar dokunarak seçimi kaldırabilirsin.
+- Önceki 30 öğün ve antrenman arasından seç, düzenle ve yeni kayıt olarak kaydet.
+- İlaç ambalajının açılma animasyonu hareket tercihlerine uyar.
+
 # 3.0.0-alpha.4 · Derleme 34
 
 - Bugün → Kısayollar altında alışveriş listesi, abonelikler, gün akışı ve geri sayımlar.
