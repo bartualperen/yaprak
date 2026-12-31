@@ -68,6 +68,7 @@ export function runActions(list){for(const a of list||[]){const r=get(a.id);
   else if(a.op==='habit'&&r?.type==='habit'){if(!r.log?.[a.s])A.habit({dataset:{id:a.id,d:a.s}})}}}
 export const pullActions=()=>{if(And)try{runActions(JSON.parse(And.pending()||'[]'))}catch(e){console.warn(e)}};
 export function route(r){// {go,id,s,d,text}
+  if(r?.go==='quickPicture'&&Desk&&r.bytes instanceof ArrayBuffer)return quickPicture(r).catch(()=>toast('Görsel kaydedilemedi'));
   if(!r)return;if(r.go==='rule')return goRule(r.v);if(r.go==='open'&&r.id){const x=get(r.id);if(x&&/^(med|rule)$/.test(x.type)){if(x.type==='rule'&&x.go)return goRule(x.go);S.ht='bugun';return A.go({dataset:{v:x.type==='med'?'health':'rules'}})}if(x)A.open({dataset:{id:r.id,k:x.type,s:r.s||x.date}});return}
   if(r.go==='day'&&r.d){A.go({dataset:{v:'cal'}});S.sel=S.cur=r.d;if(S.calv==='year')S.calv='month';render();return}
   if(r.go==='new')return A._quick({kind:r.k,date:r.d});if(r.go==='note')return A.newnote({dataset:{kind:r.k||'text'}});if(r.go==='pair')return A._pair(r.h,r.k);
@@ -130,4 +131,9 @@ export async function clipboardImage(){
       And.clipboardImage(id)
     })
   }finally{clearTimeout(timer);delete httpCb[id]}
+}
+async function quickPicture(r){
+ const id=await addFile(new Blob([r.bytes],{type:'image/png'}),'Ekran görüntüsü.png');
+ put({type:'note',kind:'text',title:r.title||'Ekran görüntüsü',date:today(),files:[id],html:`<figure contenteditable="false" data-kind="image" data-file="${id}"></figure><p><br></p>`});
+ toast('Görsel notlara eklendi')
 }

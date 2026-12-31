@@ -152,3 +152,11 @@ ipcMain.on('timerAct',(e,op)=>{
  if(op==='close')timerWindow.close();
  if(op==='toggle')send('timerToggle')
 });
+
+ipcMain.handle('q:picture',(e,bytes,title)=>{
+ if(!mine(e,qk)||!ready||!qk.isFocused()||!(bytes instanceof ArrayBuffer)||bytes.byteLength>12000000)return false;
+ const data=Buffer.from(bytes);
+ if(data.length<24||data.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||data.readUInt32BE(16)*data.readUInt32BE(20)>40000000)return false;
+ send('route',{go:'quickPicture',bytes,title:String(title||'').slice(0,150)});
+ return true
+});

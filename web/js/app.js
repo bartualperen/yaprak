@@ -1,3 +1,4 @@
+import './rhythm.js';
 import {snapshots} from './snapshots.js';
 import './workTabs.js';
 import {grip,reorder} from './reorder.js';

@@ -235,13 +235,14 @@ A.brief=()=>{
    ${items.slice(0,5).map(x=>`<button class="li" data-agenda="${date}"><small>${esc(x.t||'Tüm gün')}</small><b>${esc(x.r.title||'Kayıt')}</b></button>`).join('')||'<p class="hint">Planlanmış iş yok.</p>'}
    <button class="btn sm" data-agenda="${date}">Günü aç ${ic('chevron-right')}</button>
    ${docs.length?'<h4>Belge süreleri · 30 gün ve gecikenler</h4>'+docs.slice(0,3).map(r=>`<button class="li" data-doc="${esc(r.id)}"><b>${esc(r.title)}</b><small>${r.date<d?'Süresi geçti':fmt(r.date,'k')}</small></button>`).join(''):''}
-   <button class="li" data-log>${ic('clock')} Günün kayıtları ${ic('chevron-right')}</button>`
+   <button class="li" data-rhythm>${ic("calendar")} Günüm ve arşiv ${ic("chevron-right")}</button><button class="li" data-log>${ic('clock')} Günün kayıtları ${ic('chevron-right')}</button>`
  }
  box.addEventListener('click',e=>{
   const k=e.target.closest('button')?.dataset;if(!k)return;
   if(k.period)return draw(k.period==='pm');
   if(k.agenda){box.close();S.view='cal';S.daily=false;S.sel=S.cur=k.agenda;S.calv='day';render()}
   if(k.doc){box.close();A.editdocu({dataset:{id:k.doc}})}
+  if('rhythm' in k){box.close();A.rhythm()}
   if('log' in k){box.close();A.dayLog()}
  });
  draw(new Date().getHours()>=18)

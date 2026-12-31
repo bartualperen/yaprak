@@ -9,6 +9,7 @@ const actions=[
  ['görev','bell','Yeni hatırlatıcı',text=>A._quick({kind:'task',text})],
  ['alan','layout-grid','Çalışma alanları',()=>A.spaces()],
  ['boş','calendar-clock','Boş zaman bul',()=>A.freeTime()],
+ ['günüm','calendar','Günüm ve kişisel arşiv',()=>A.rhythm()],
  ['özet','calendar-days','Günün özeti',()=>A.brief()],
  ['belge','shield-check','Belge hatırlatıcısı',()=>A.newdocu()],
  ['pasaport','plane','Yıllık seyahat pasaportu',()=>A.passport()],

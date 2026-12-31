@@ -58,7 +58,7 @@ function panel(m){
  ${line('Gelir',y.income)}<i style="width:${100*y.income/max}%"></i>
  ${line('Gider',y.out)}<i style="width:${100*y.out/max}%"></i>
  ${y.missing?'<small>Eksik kur veya tutar var. Toplamlar eksik.</small>':''}</section>`).join('')}
- <h4>Ödeme planı</h4>
+ ${cashCalendar(m)}<h4>Ödeme planı</h4>
  ${x.payments.map(({r,d,amount,done})=>{
   let label=done?'Ödendi':d<today()?'Gecikti':'Bekliyor';
   if(r.kind==='sub')label+=' · Abonelik';
@@ -102,4 +102,26 @@ function incomeForm(r,d=today()){
   put({...r,type:'income',title:val(box,'title')||'Gelir',date,amount,rep:monthly?{f:'m',i:1,until:until||null}:null});
   box.close();render();toast('Gelir kaydedildi')
  }
+}
+
+// Project net movement from the first day of the selected month, not a bank balance.
+export function dailyCash(month){
+ const x=forecast(month),last=end(month),map=new Map();
+ const add=(d,value)=>map.set(d,(map.get(d)||0)+Math.round(value*100));
+ if(x.missing)return [];
+ for(const {d,r} of x.rows)add(d,r.amount);
+ for(const r of all('exp'))if(r.date>=month&&r.date<=last)add(r.date,-toTry(r.amount,r.cur));
+ for(const {r,d,amount} of x.payments)if(!r.inExpenses)add(d,-toTry(amount,r.cur));
+ let balance=0;
+ const rows=[];
+ for(let day=month;day<=last;day=addD(day,1)){
+  const change=map.get(day)||0;balance+=change;
+  rows.push({day,change,balance})
+ }
+ return rows
+}
+function cashCalendar(m){
+ const list=dailyCash(m);
+ return `<details class="cashCalendar"><summary>Günlük nakit akışı</summary><p class="hint">Ay başından itibaren biriken net değişim. Önceki ay bakiyesi dahil değildir.</p>
+ ${list.map(({day,change,balance})=>`<div class="cashLine"><span>${fmt(day,'k')}<small>${change>0?'+':''}${tl(change)}</small></span><b>${tl(balance)}</b></div>`).join('')||'Tutar veya kur eksik.'}</details>`
 }

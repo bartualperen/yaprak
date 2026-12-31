@@ -34,6 +34,7 @@ export function errands(d){
  ${link('basket','shopping-cart','Alışveriş',items.length?items.filter(r=>r.checked).length+' / '+items.length+' · '+price(sum(items)):'Ürün ekle')}
  ${link('renewals','calendar-clock','Abonelikler',next?subs[0].r.title+' · '+remaining(d,next):'12 aylık plan')}
  ${link('dayLog','clock','Gün akışı','Bugünkü kayıtlar')}
+ ${link('rhythm','calendar','Günüm',new Date().getHours()<12?'Plan ve sınavlar':'Anılar ve arşiv')}
  </div>${counts.length?`<details class="countPanel"><summary>Geri sayımlar · ${esc(counts[0].r.title)} · ${remaining(d,counts[0].date)}</summary>${counts.map(({r,date})=>`<button class="li" data-a="open" data-k="event" data-id="${esc(r.id)}" data-s="${date}">${esc(r.title)} · ${fmt(date,'k')} · ${remaining(d,date)}</button>`).join('')}</details>`:''}`
 }
 A.renewals=()=>{
@@ -66,10 +67,27 @@ A.basket=()=>{
  <select name="group" aria-label="Kategori">${groups.map(g=>'<option>'+g+'</option>').join('')}</select>
  <input name="qty" type="number" aria-label="Adet" min="1" max="999" value="1" required>
  <input name="price" aria-label="Birim fiyat" placeholder="Birim fiyat ₺" inputmode="decimal">
- <button class="btn pri">Ekle</button></form><div class="basketRows"></div>`,{foot:'<button class="btn pri" data-transfer></button>'});
+ <button class="btn pri">Ekle</button></form><div class="frequent"></div><div class="basketRows"></div>`,{foot:'<button class="btn pri" data-transfer></button>'});
  const form=$('.basket',box),list=$('.basketRows',box),btn=$('[data-transfer]',box);
  function draw(){
   const items=basket(),checked=items.filter(r=>r.checked);
+  const normalize=s=>s.trim().toLocaleLowerCase('tr-TR');
+  const used=new Set(items.map(r=>normalize(r.title))),past=new Map();
+  for(const r of all('grocery')){
+   if(!r.receipt)continue;
+   const key=normalize(r.title);if(used.has(key))continue;
+   const old=past.get(key);
+   past.set(key,{r:old&&old.r.updated>r.updated?old.r:r,n:(old?.n||0)+1})
+  }
+  const picks=[...past.values()].sort((a,b)=>b.n-a.n||b.r.updated-a.r.updated).slice(0,6);
+  const frequent=$('.frequent',box);
+  frequent.innerHTML=picks.map(({r},i)=>`<button class="btn sm" data-again="${i}">+ ${esc(r.title)}</button>`).join('');
+  frequent.onclick=e=>{
+   const r=picks[e.target.closest('button')?.dataset.again]?.r;
+   if(!r)return;
+   reset();Object.assign(form.elements.product,{value:r.title});form.elements.group.value=r.group;
+   form.elements.price.value=r.cents?String(r.cents/100).replace('.',','):'';form.elements.qty.focus()
+  };
   list.innerHTML=groups.map(g=>{
    const rows=items.filter(r=>r.group===g);
    return rows.length?`<h4>${g}</h4>`+rows.map(r=>`<div class="basketLine" data-item="${esc(r.id)}"><input type="checkbox" aria-label="Alındı" ${r.checked?'checked':''}><button data-edit>${esc(r.title)}<small>${r.qty} adet · ${r.cents?price(sum([r])):'Fiyat gir'}</small></button><button class="ib" data-remove aria-label="Sil">${ic('trash-2')}</button></div>`).join(''):''
