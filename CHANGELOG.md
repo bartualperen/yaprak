@@ -1,3 +1,9 @@
+# 3.0.0-alpha.6 · Derleme 36
+
+- Seyahat → Harita ve şehir damgaları. Dünya, Türkiye veya seçtiğin şehir çevresindeki rotalara bak. Damgadan ilgili yolculuklara git.
+- Atlas yalnızca bugüne kadarki kayıtları sayar. Yıllık pasaport görselinde bilet, fotoğraf ve notlar yer almaz. Standart seyahat takvimi planları göstermeye devam eder.
+- Seyahati düzenlerken birden çok anı fotoğrafı ekleyebilirsin.
+
 # 3.0.0-alpha.5 · Derleme 35
 
 - Sağlık → Bugün ekranında son yedi günün uyku saatleri, ruh hâli, beslenme, spor, su ve ilaç özeti. Aynı ruh hâline tekrar dokunarak seçimi kaldırabilirsin.

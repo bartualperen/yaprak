@@ -156,3 +156,24 @@ body[data-view=travel] #fab{display:none}
 .trForm .trDates select{overflow:hidden;text-overflow:ellipsis}
 .trDetail .trBalance header .btn{flex:none}
 @media(max-width:385px){.trBalance header{flex-wrap:wrap}.trRank button{padding:9px 6px;gap:7px}}
+.atlasEntry{display:flex;align-items:center;width:100%;text-align:left;gap:12px;background:linear-gradient(115deg,#10273b,#165954);color:#fff4d7;border-radius:18px;margin:0 0 14px;padding:14px 18px;font-weight:650}
+.atlasEntry span{flex:1}
+.atlasEntry small{display:block;margin-top:4px;color:#bce2da;font-weight:400}
+.atlasMap{background:radial-gradient(ellipse at top,#19575a,#0b1d30);border-radius:18px;overflow:hidden}
+.atlasMap canvas{display:block;width:100%;cursor:crosshair}
+.atlasMap div,.atlasNumbers{display:flex;justify-content:space-evenly;text-align:center}
+.atlasMap button{font-size:13px;color:#fff5da;padding:12px 5px}
+.atlasNumbers{font-size:12px;gap:4px;flex-wrap:wrap;padding:18px 0}
+.atlasNumbers b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.atlasStamps,.trMemories{position:relative;display:flex;gap:10px;overflow-x:auto;padding:6px 0;scroll-snap-type:x proximity}
+.atlasStamps button{flex:0 0 116px;min-height:112px;display:grid;justify-items:center;align-content:center;gap:5px;border:4px double currentColor;border-radius:48%;scroll-snap-align:center;transform:rotate(-3deg);opacity:.74;overflow-wrap:anywhere}
+.atlasStamps button:nth-child(even){transform:rotate(3deg)}
+.atlasStamps b{font:700 24px monospace;letter-spacing:2px}
+.atlasStamps strong{font-size:13px}
+.atlasStamps small{font:11px monospace}
+.atlasStamps button[aria-pressed=true]{color:#ffe8b6;background:#12494c;opacity:1;transform:none}
+.atlasFocus{margin-top:14px;overflow-wrap:anywhere}
+.atlasFocus p{font-size:13px;margin:6px 0}
+.trMemories:empty{display:none}
+.trMemories button{flex:0 0 142px;scroll-snap-align:start}
+.trMemories img{display:block;width:142px;height:125px;object-fit:cover;border-radius:12px}

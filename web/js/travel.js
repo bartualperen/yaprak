@@ -1,6 +1,6 @@
 import {$,$$,ic,esc,AY,today,fmt,diff,norm,num,money} from './util.js';
 import {A,S,render,sheet,val,ask,toast,seg} from './ui.js';
-import {all,put,patch,get,setConf,conf,onChange,addFile,gcFile} from './store.js';
+import {all,put,patch,get,setConf,conf,onChange,addFile,gcFile,fileUrl} from './store.js';
 import {toTry} from './lists.js';
 import {undoTrash} from './forms.js';
 import {places,modes,country,format,km,validate,summary,validDate,legs,cityCode,cityColor} from '../travel/model.js';
@@ -88,6 +88,7 @@ export function travelView(root){
  <b>${year}</b><button class="ib" data-move="1" aria-label="Sonraki yıl" ${year>=2100?'disabled':''}>${ic('chevron-right')}</button></div>
  <div class="seg">${[['pass','Pasaport'],['year','Ülkeler'],['cities','Şehirler']].map(([v,t])=>`<button data-tr-tab="${v}" class="${tab===v?'on':''}" aria-pressed="${tab===v}">${t}</button>`).join('')}</div></div>
  ${overlaps?'<p role="alert">Bazı seyahatler çakışıyor. Takvimde her güne tek bayrak sığar. Yolculuk listesinden tarihleri düzeltebilirsin.</p>':''}
+ <button class="atlasEntry" data-atlas>${ic('map-pin')}<span>Harita ve şehir damgaları<small>${year} · Bugüne kadarki seyahatler</small></span>${ic('chevron-right')}</button>
  <div class="trSpread" data-tab="${tab}">
  ${byCity?citiesPanel(data):''}
  <section class="trPass">
@@ -112,6 +113,10 @@ export function travelView(root){
   const b=e.target.closest('button');if(!b)return;
   const k=b.dataset;
   if(k.move){year+=Number(k.move);render();$('[data-move="'+k.move+'"]',root)?.focus({preventScroll:true})}
+  if('atlas' in k){
+   try{(await import('./atlas.js')).atlas(journeys(),year,id=>showTrip(get(id)),exportCard)}
+   catch{toast('Harita açılamadı.')}
+  }
   if(k.trTab){
    tab=k.trTab;render();$('[data-tr-tab="'+tab+'"]',root)?.focus({preventScroll:true})
   }
@@ -178,12 +183,20 @@ function routeEditor(box,t){
 const ticketIds=t=>Array.isArray(t.files)?t.files.filter(id=>typeof id==='string'):[];
 // Hold File objects until Save so cancelling a trip never stores a private document.
 function ticketEditor(box,t){
- const rows=ticketIds(t).map(id=>({id,name:get(id)?.name||'Dosya'}));
+ const rows=ticketIds(t).map(id=>({id,photo:t.photos?.includes(id),name:get(id)?.name||'Dosya'}));
  const root=$('.trFiles',box),input=$('[data-ticket]',box);
- const draw=()=>root.innerHTML=rows.map((file,i)=>`<button class="trAttachment" data-remove-ticket="${i}" aria-label="${esc(file.name)} ekini kaldır">${ic('paperclip')}<span>${esc(file.name)}</span>${ic('x')}</button>`).join('');
+ const draw=()=>root.innerHTML=rows.map((file,i)=>`<button class="trAttachment" data-remove-ticket="${i}" aria-label="${esc(file.name)} ekini kaldır">${ic(file.photo?'image':'paperclip')}<span>${esc(file.name)}</span>${ic('x')}</button>`).join('');
  root.onclick=e=>{
   const b=e.target.closest('[data-remove-ticket]');if(!b)return;
   rows.splice(+b.dataset.removeTicket,1);box.dirty=true;draw()
+ };
+ const photo=$('[data-photo]',box);
+ photo.onchange=()=>{
+  for(const file of photo.files){
+   if(!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)){toast('JPG, PNG, WebP veya GIF seç.');continue}
+   rows.push({name:file.name,file,photo:true})
+  }
+  photo.value='';box.dirty=true;draw()
  };
  input.onchange=()=>{
   for(const file of input.files)rows.push({name:file.name,file});
@@ -204,7 +217,7 @@ function edit(original,date,notes=''){
  <div class="trDates"><div class="trEnd">${dateField('end',t.end,'Dönüş')}</div>
  <label class="f trReturn"><span data-return></span><select name="returnMode"><option value="">Gidişle aynı</option>${modeOptions(t.returnMode)}</select></label></div>
  <label class="f"><span>Seyahat bütçesi (₺) · İsteğe bağlı</span><input inputmode="decimal" name="budget" placeholder="Örn. 12.500" value="${t.budget?String(t.budget/100).replace('.',','):''}"></label>
- <div><div class="trFiles"></div><label class="btn sm">${ic('paperclip')}Bilet veya belge ekle<input type="file" multiple hidden data-ticket></label></div>
+ <div><div class="trFiles"></div><label class="btn sm">${ic('paperclip')}Bilet veya belge ekle<input type="file" multiple hidden data-ticket></label> <label class="btn sm">${ic('image')}Anı fotoğrafı ekle<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden data-photo></label></div>
  <label class="f"><span>Hazırlık listesi · Her satıra bir madde</span><textarea rows="3" name="pack" maxlength="3000" placeholder="Bilet&#10;Şarj cihazı">${esc(pack(t).map(x=>x.text).join('\n'))}</textarea></label>
  <button class="btn sm" data-suggest>Temel eşyaları ekle</button>
  <label class="f"><span>Notlar</span><textarea rows="2" name="notes" maxlength="4000" placeholder="Otel, rezervasyon, buluşma yeri…">${esc(t.notes||'')}</textarea></label>`,
@@ -240,7 +253,7 @@ function edit(original,date,notes=''){
    if(box.inert)return;
    const changed=check();if(changed)return toast(changed);
    const {start,...fields}=trip;
-   const r=put({...t,...fields,type:'trip',date:start,title:path(trip),budget,files,
+   const r=put({...t,...fields,type:'trip',date:start,title:path(trip),budget,files,photos:files.filter((_,i)=>attachments[i].photo),
     allDay:true,color:'#187f7b',notes:val(box,'notes'),pack:lines().map(text=>({text,done:checked.has(text)}))});
    for(const id of ticketIds(t))if(!files.includes(id))gcFile(id);
    if(!original||r.date>year+'-12-31'||r.end<year+'-01-01')year=+r.date.slice(0,4);
@@ -286,12 +299,16 @@ export function showTrip(record){
  let t=current();if(!valid(t))return toast('Seyahat bulunamadı.');
  const box=sheet(t.stops?.length?'Yolculuk':places[t.to][0],`
  ${itinerary(t)}
- ${ticketIds(t).map(id=>`<button class="trAttachment" data-attachment="${esc(id)}">${ic('paperclip')}<span>${esc(get(id)?.name||'Bilet')}</span>${ic('chevron-right')}</button>`).join('')}
+ <div class="trMemories">${ticketIds(t).filter(id=>t.photos?.includes(id)).map(id=>`<button data-attachment="${esc(id)}"><img loading="lazy" alt="${esc(get(id)?.name||'Anı')}"></button>`).join('')}</div>
+ ${ticketIds(t).filter(id=>!t.photos?.includes(id)).map(id=>`<button class="trAttachment" data-attachment="${esc(id)}">${ic('paperclip')}<span>${esc(get(id)?.name||'Bilet')}</span>${ic('chevron-right')}</button>`).join('')}
  <div data-budget="${esc(t.id)}">${budgetPanel(t)}</div>
  ${t.notes?'<p class="trNotes">'+esc(t.notes)+'</p>':''}
  ${pack(t).length?`<div class="trPack"><strong></strong>${pack(t).map((x,i)=>`<label><input type="checkbox" data-index="${i}" ${x.done?'checked':''}>${esc(x.text)}</label>`).join('')}</div>`:''}
  <button class="btn" data-route>${ic('map-pin')}Haritada göster</button>`,
  {cls:'small trDetail',foot:'<button class="btn danger" data-remove>Sil</button><button class="btn pri" data-edit>Düzenle</button>'});
+ for(const b of $$('.trMemories button',box)){
+  fileUrl(b.dataset.attachment).then(url=>{if(url&&b.isConnected)$('img',b).src=url}).catch(()=>{})
+ }
  const progress=()=>{if(pack(t).length)$('.trPack strong',box).textContent='Hazırlık · '+packed(t)+'/'+pack(t).length};
  progress();
  function stale(){

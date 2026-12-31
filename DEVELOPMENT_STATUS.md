@@ -1,3 +1,7 @@
+# Yaprak 3.0.0-alpha.6 · Derleme 36
+
+Seyahat fotoğrafları files içinde tutulur. photos alanı fotoğraf kimliklerini ayırır. Atlas bugünden sonraki rotaları hesaplamaya katmaz. Harita verisi Natural Earth 1:50m, kamu malı. tests/atlas.cjs kaydetme, damga, fotoğraf ve PNG akışını sınar.
+
 # Yaprak 3.0.0-alpha.5 · Derleme 35
 
 Uyku ölçümleri meas/uyku, ruh hâli hday.mood alanında tutulur. Günün en son saatli uyku ölçümü esas alınır. Beslenme ve uyku ortalamaları kayıtlı günlerle sınırlıdır. Health Connect bağlantısı yoktur. tests/wellness.cjs sağlık kartı ve kayıt tekrarını sınar.

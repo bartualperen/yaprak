@@ -51,6 +51,7 @@ Prototipleri `node prototypes/everyday/build.cjs /tmp/Yaprak-3.html` ile tek bir
 - [x] İki tarayıcı oturumu arasında ilk aktarımı, hazırlık listesi güncellemesini ve silme işlemini doğrula. Derleme 30 yedeğini ve seyahat içeren derleme 32 yedeğini ayrı profillere yükle.
 - [ ] Gerçek telefon ve bilgisayar arasında yerel eşitlemeyi, Android dosya kaydını ve Windows kurulumunu ayrıca dene.
 - [x] Tek yön, çok duraklı rota, şehir takvimi, bilet ekleri ve seyahat bütçesi.
+- [x] Çevrimdışı dünya ve Türkiye haritası, şehir damgaları, fotoğraflı anılar ve bugüne kadar olan seyahatlerin pasaportu.
 - [ ] Aynı gün farklı ülkelere geçişi, saat dilimlerini ve gerçek uçuş süresini bilet saatleriyle ele al. Şehir seçimini genişlet.
 - [ ] Mevcut belgeleri, rezervasyonları, günlük notlarını geziye bağla. Paylaşılacak kartta kişisel belgeleri ve rezervasyon numaralarını gizli tut.
 
