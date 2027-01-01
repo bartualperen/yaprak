@@ -39,6 +39,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  });
  assert.equal(await p.evaluate(()=>ui.S.calv),'week');
  await p.setViewportSize({width:1366,height:820});
+ // Boyut değişince takvim 120 ms sonra yeniden çizilir; tutamak o sırada değişmesin
+ await p.waitForTimeout(300);
  await p.evaluate(()=>{st.setConf('deskPanel',true);ui.render()});
  await p.locator('.agendaGrip').press('ArrowLeft');
  assert.equal(await p.evaluate(()=>st.conf('agendaWidth')),292);

@@ -19,7 +19,7 @@ export function leafHtml(d){const D=pd(d),h=hol(d),m=moon(d),r=dayRec(d),red=isR
   return `<div class="leaf ${red?'red':''}"><div class="lt"><b>${AY[D.getMonth()]}</b><b>${D.getFullYear()}</b></div>
   <div class="ln">${D.getDate()}${r?.sticker?`<em>${esc(r.sticker)}</em>`:''}</div><div class="lg">${GUN[D.getDay()]}</div>
   <div class="lh">${h.length?esc(h.map(x=>x[0]).join(' · ')):`${doy(d)}. gün, ${weekNo(d)}. hafta`}</div>
-  <div class="lf"><span>${esc(hijri(d))}</span><span class="mo">${moonSvg(d)}${m.name}</span><span>${halk(d)}</span></div></div>`}
+  <div class="lf"><span>${esc(hijri(d))}</span><span class="mo">${moonSvg(d)}<i>${m.name}</i></span><span>${halk(d)}</span></div></div>`}
 export const leafBox=(d,c='')=>`<div class="pad ${c}" data-leaf="${d}" tabindex="0" role="group" aria-label="Takvim yaprağı, ${fmt(d,'gy')}. Çevirmek için ok tuşları."><div class="under">${leafHtml(d)}</div><i class="rings"></i></div>`;
 const mkLeaf=d=>{const t=document.createElement('template');t.innerHTML=leafHtml(d);return t.content.firstElementChild};
 export function flip(pad,dir,{done,to,ms}={}){const d=pad.dataset.leaf,u=$('.under',pad);to??=addD(d,dir);if(to===d)return;const o=u.firstElementChild,n=mkLeaf(to);pad.dataset.leaf=to;u.replaceChildren(n);
@@ -107,7 +107,7 @@ export function monthGrid(c){const dots=useDots();const [s,e]=monthRange(c),D=da
     // çok günlü öğeler için şerit hesabı
     const lanes=[],place={};for(let i=0;!dots&&i<7;i++){const d=addD(ws,i);for(const x of D[d]||[]){if(!x.len)continue;const key=x.r.id+x.s;if(place[key]!=null)continue;const n=Math.min(7-i,x.len-x.i+1);let l=0;while(lanes[l]&&lanes[l].slice(i,i+n).some(Boolean))l++;(lanes[l]||=Array(7).fill(0));for(let j=i;j<i+n;j++)lanes[l][j]={x,first:j===i,n,cont:x.i>0};place[key]=l}}
     h+=`<div class="wk">${wn?`<span class="wnn">${weekNo(ws)}</span>`:''}`;
-    for(let i=0;i<7;i++){const d=addD(ws,i),L=(D[d]||[]).filter(x=>!x.len),hd=hol(d),r=dayRec(d),out=d.slice(0,7)!==M;const it=[];
+    for(let i=0;i<7;i++){const d=addD(ws,i),Q=(D[d]||[]).filter(x=>x.k!=='lesson'),L=Q.filter(x=>!x.len),hd=hol(d),r=dayRec(d),out=d.slice(0,7)!==M;const it=[];
       if(!dots){
       let ml=0;lanes.forEach((l,j)=>{if(l[i])ml=j+1});
       for(let j=0;j<ml;j++){const q=lanes[j][i];it.push(!q?'<span class="pl gap"></span>':q.first?`<button class="pl span ${q.cont?'cont':''}" ${itemAttr(q.x)} draggable="${q.x.k==='event'}" style="--c:${col(q.x)};--n:${q.n}">${stick(q.x)}${esc(q.x.r.title)}</button>`:'<span class="pl gap"></span>')}
@@ -116,7 +116,7 @@ export function monthGrid(c){const dots=useDots();const [s,e]=monthRange(c),D=da
         x.k==='task'?`<button class="pl tk ${x.done?'done':''}" ${itemAttr(x)} draggable="true" style="--c:${col(x)}"><i class="rd"></i><span>${esc(x.r.title)}</span></button>`:
         `<button class="pl ${x.r.allDay?'full':'tm'}" ${itemAttr(x)} draggable="${x.k==='event'}" style="--c:${col(x)}">${stick(x)}${x.t&&!small()?`<i>${x.t}</i>`:''}<span>${esc(x.r.title)}</span></button>`));
       }
-      h+=`<div class="dc ${out?'out':''} ${d===today()?'td':''} ${d===S.sel?'sel':''} ${isRed(d)?'r':dow(d)===6?'s':''}" data-d="${d}" data-a="day" tabindex="${d===S.sel?0:-1}" role="button" aria-label="${fmt(d,'g')}${L.length?`, ${L.length} kayıt`:''}"><div class="dt"><span class="nn">${pd(d).getDate()}</span>${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:''}${r?.text?'<i class="dot"></i>':''}${diaDay(d).length?'<i class="dot dia" title="Günlük"></i>':''}</div>${dots?dayMarks(d,D[d]||[],hd):`<div class="its">${it.join('')}</div>`}</div>`}
+      h+=`<div class="dc ${out?'out':''} ${d===today()?'td':''} ${d===S.sel?'sel':''} ${isRed(d)?'r':dow(d)===6?'s':''}" data-d="${d}" data-a="day" tabindex="${d===S.sel?0:-1}" role="button" aria-label="${fmt(d,'g')}${L.length?`, ${L.length} kayıt`:''}"><div class="dt"><span class="nn">${pd(d).getDate()}</span>${r?.sticker?`<em class="st">${esc(r.sticker)}</em>`:''}${r?.text?'<i class="dot"></i>':''}${diaDay(d).length?'<i class="dot dia" title="Günlük"></i>':''}</div>${dots?dayMarks(d,Q,hd):`<div class="its">${it.join('')}</div>`}</div>`}
     h+='</div>'}
   return h+'</div>'}
 // taşanları "+3" olarak göster
@@ -162,7 +162,7 @@ const ttl=()=>esc(title())+ic('chevron-down');let shown;
 export function view(root){const sm=small(),side=!sm&&S.side&&S.calv!=='leaf',v=S.calv,nd=shown&&shown!==S.sel?'nw':'';shown=S.sel;swp=null;
   root.innerHTML=`<div class="cal ${side?'side':''} v-${v}">${side?`<aside class="desk">${leafBox(S.sel)}<div class="dsk">${dayList(S.sel)}</div></aside>`:''}
   <div class="cm"><div class="cb">${sm?'':`<button class="ib" data-a="side" aria-pressed="${S.side}" title="Yaprağı göster / gizle" aria-label="Yaprağı göster veya gizle">${ic(S.side?'maximize-2':'panel-left')}</button>`}<h1><button data-a="jump">${ttl()}</button></h1><div class="nv"><button class="ib" data-a="step" data-n="-1" aria-label="Önceki">${ic('chevron-left')}</button><button class="btn sm" data-a="today">Bugün</button><button class="ib" data-a="step" data-n="1" aria-label="Sonraki">${ic('chevron-right')}</button></div>
-  ${sm||side&&innerWidth<1250||document.getElementById('app').classList.contains('withPanel')&&innerWidth<1560?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button><button class="ib" data-a="calDisplay" title="Yazı boyutu ve görünüm" aria-label="Yazı boyutu ve görünüm">${ic('settings-2')}</button>`}</div>
+  ${sm||side&&innerWidth<(v==='week'?1420:1250)||document.getElementById('app').classList.contains('withPanel')&&innerWidth<1560?`<button class="btn sm" data-a="calvmenu">${VIEWS.find(x=>x[0]===v)[1]}${ic('chevron-down')}</button>`:`<div class="seg vs">${VIEWS.map(([k,t])=>`<button data-a="calv" data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('')}</div><button class="ib" data-a="cals" aria-label="Takvimler" title="Takvimler">${ic('eye')}</button><button class="ib" data-a="calDisplay" title="Yazı boyutu ve görünüm" aria-label="Yazı boyutu ve görünüm">${ic('settings-2')}</button>`}</div>
   <div class="cv">${body()}</div>${sm&&v==='month'?`<div class="mday ${nd}">${dayList(S.sel)}</div>`:''}</div></div>`;
   $$('.pad',root).forEach(p=>wireLeaf(p,d=>{
     S.sel=S.cur=d;

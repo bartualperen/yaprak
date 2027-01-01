@@ -120,7 +120,7 @@
 [data-style=mist] .study-actions button{border-radius:10px}
 [data-style=mist] .courseProgress{background:var(--bg);margin-block:10px}
 [data-style=mist] .hc1 h3{display:flex;align-items:center;gap:10px;font-size:17px}
-[data-style=mist] .hc1 .btn{background:var(--soft)}
+[data-style=mist] .hc1 .btn:not(.pri){background:var(--soft)}
 [data-style=mist] .healthMark .ic{width:18px;height:18px}
 [data-style=mist] .hc1:has([data-a=newmeal]){--pigment:#eaa441}
 [data-style=mist] .hc1:has(.wtr){--pigment:#4ea5ed}

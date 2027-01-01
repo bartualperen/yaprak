@@ -33,13 +33,15 @@ export function lifeCards(){
  const meals=all('meal').filter(r=>r.date===d),kcal=Math.round(meals.reduce((sum,r)=>sum+r.k,0));
  const sessions=all('work').filter(r=>r.date===d);
  const load=sessions.reduce((n,w)=>n+volume(w),0);
+ // Gelir girilmediyse bakiye anlamsız: kart gideri gösterir
+ const spendOnly=!cash.income;
  const hide=conf('maskCash',false),show=n=>hide?'••••':tl(n);
  return `<section class="lifeCards" aria-label="Günlük kartlar">
   <div class="lifeTile mint">
    <button class="walletOpen" data-a="finance" data-d="${m}">
-    <span class="lifeLabel">Ay sonu tahmini</span><b>${cash.missing?'Eksik veri':show(cash.net)}</b>
+    <span class="lifeLabel">${spendOnly?'Bu ay gider':'Ay sonu tahmini'}</span><b>${show(spendOnly?cash.out:cash.net)}</b>${cash.missing?`<small class="lifeNote">${cash.missing} kaydın tutarı veya kuru eksik</small>`:''}
     ${art('wallet')}
-    <span class="lifeTotals"><span>Gelir<strong>${cash.missing?'—':show(cash.income)}</strong></span><span>Gider ve ödemeler<strong>${cash.missing?'—':show(cash.out)}</strong></span></span>
+    <span class="lifeTotals"><span>Gelir<strong>${spendOnly?'Ekle':show(cash.income)}</strong></span>${spendOnly?`<span>Ödenecek<strong>${show(cash.pending)}</strong></span>`:`<span>Gider ve ödemeler<strong>${show(cash.out)}</strong></span>`}</span>
    </button>
    <button class="lifeHide" data-a="maskCash" aria-label="${hide?'Kart tutarlarını göster':'Kart tutarlarını gizle'}" aria-pressed="${hide}">${ic('eye')}</button>
   </div>

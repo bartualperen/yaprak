@@ -1,3 +1,13 @@
+# 3.5.0 · Derleme 49
+
+- Sağlık → Spor → Programlarım. Kendi programını kur veya evde, dambıl ve salon için hazır programlardan başla.
+- Canlı antrenman: setleri tek tek işaretle, ağırlık ve tekrarı o anda değiştir. Dinlenme süresi kendiliğinden sayılır, bitince titreşim ve ses verir. Uygulama kapanırsa antrenman kaldığı yerden sürer. Her harekette geçen seferki ağırlığın görünür, yeni en iyiler bitişte gösterilir.
+- Son 7 günde çalışan kasların haritası. En iyi ağırlığa dokununca o hareketin gelişim çizgisi açılır. Egzersiz rehberi 48 harekete çıktı.
+- İlaç kartındaki “Aldım” düğmesinin bütün temalarda okunmaması düzeltildi.
+- Dersler ay görünümünü doldurmaz. Hafta, gün ve gün listesinde görünmeye devam eder.
+- Bugün ekranındaki büyük kart, gelir girilmediyse ayın giderini gösterir. Tutarı eksik kayıtlar toplamı gizlemez, sayısı yazılır.
+- Takvim yaprağının alt satırı, hafta araç çubuğu, öğün listesi, haftalık çubuklar, klasör kartları ve sağlık düğmelerinin hizası düzeltildi. Sayfanın kendi Ekle düğmesi varken ikinci artı düğmesi gösterilmez.
+
 # 3.4.0 · Derleme 48
 
 - Sağlık → Spor → Egzersiz rehberi. Ön ve arka kas haritasında sekiz bölge ve 24 hareket çevrimdışı kullanılabilir.
