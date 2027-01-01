@@ -1,3 +1,8 @@
+# 3.4.0 · Derleme 48
+
+- Sağlık → Spor → Egzersiz rehberi. Ön ve arka kas haritasında sekiz bölge ve 24 hareket çevrimdışı kullanılabilir.
+- Ekipmansız, dambıl veya salon filtresiyle hareket seç. Farklı bölgelerden seçtiğin hareketleri antrenmana aktar. Kaydetmeden önce set, tekrar, ağırlık ve süreyi düzenleyebilirsin.
+
 # 3.3.0 · Derleme 47
 
 3.1.1, 3.1.2 ve 3.2 değişiklikleri bu pakete dahildir. Ara sürümleri ayrıca kurmak gerekmez.

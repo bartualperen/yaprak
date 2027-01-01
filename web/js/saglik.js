@@ -1,3 +1,4 @@
+import {gym} from "./gym.js";
 import {pill,medicine,shapeField,wireShape,packs,takeMed} from './dose.js';
 export {takeMed};
 // Sağlık: ilaçlar, randevular, beslenme ve su, spor, ölçümler. Hepsi takvimdeki güne bağlı.
@@ -8,6 +9,7 @@ import {undoTrash,eventForm} from './forms.js';
 import {medDue,medLeft,medPerDay,occ} from './when.js';
 import {row,small} from './calendar.js';
 import {startLift} from './activity.js';
+A.gym=()=>gym(workForm);
 A.quickLift=()=>startLift(goals().w);
 import {FOODS,SPOR} from './besin.js';
 const TAB=[['bugun','Bugün'],['ilac','İlaçlar'],['randevu','Randevular'],['yemek','Beslenme'],['spor','Spor'],['olcum','Ölçümler']];
@@ -29,7 +31,7 @@ export function dayHealth(d){const L=works(d,d),m=meals(d),b=[];
 A.hday=el=>{S.hd=el.dataset.d;S.ht='bugun';A.go({dataset:{v:'health'}})};
 // ---- görünüm
 export function healthView(root){const t=S.ht||='bugun',d=S.hd||=today(),T=today();
-  root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:d=>vFood(d),spor:()=>'<button class="btn sm activityLink" data-a="quickLift">Ağırlık çalış</button>'+repeatButton('work')+vSport(),olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
+  root.innerHTML=`<div class="col wide hv"><div class="hb1"><h1>Sağlık</h1><button class="ib" data-a="hset" aria-label="Hedefler ve bilgiler" title="Hedefler ve bilgiler">${ic('settings-2')}</button><button class="btn pri sm" data-a="hadd">${ic('plus')}Ekle</button></div><div class="seg hseg">${TAB.map(([k,n])=>`<button data-a="ht" data-v="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${/bugun|yemek/.test(t)?`<div class="hdn"><button class="ib" data-a="hdn" data-n="-1" aria-label="Önceki gün">${ic('chevron-left')}</button><button data-a="hdt"><b>${rel(d)}</b> <small>${fmt(d,'g')}</small></button><button class="ib" data-a="hdn" data-n="1" aria-label="Sonraki gün">${ic('chevron-right')}</button></div>`:''}${({bugun:vToday,ilac:()=>medicine(d,vMed()),randevu:vDoc,yemek:d=>vFood(d),spor:()=>'<div class="gymActions"><button class="btn sm" data-a="gym">Egzersiz rehberi</button><button class="btn sm" data-a="quickLift">Ağırlık çalış</button></div>'+repeatButton('work')+vSport(),olcum:vMeas})[t](d,T)}</div>`;$('.hseg .on',root)?.scrollIntoView({inline:'nearest',block:'nearest'})}
 A.ht=el=>{S.doseBin=null;S.ht=el.dataset.v;render()};A.hdn=el=>{S.doseBin=null;S.hd=addD(S.hd,+el.dataset.n);render()};A.hdt=()=>{S.doseBin=null;S.hd=today();render()};
 A.hadd=async()=>{const k={ilac:'med',randevu:'doc',yemek:'meal',spor:'work',olcum:'meas'}[S.ht]||await choose('Ne eklensin?',[{v:'med',t:'İlaç',d:'Doz, saat ve stok takibi',icon:'pill'},{v:'doc',t:'Doktor randevusu',icon:'stethoscope'},{v:'meal',t:'Yemek veya içecek',icon:'utensils'},{v:'work',t:'Spor',icon:'dumbbell'},{v:'meas',t:'Ölçüm',d:'Kilo, tansiyon, şeker, uyku',icon:'activity'}]);if(k)({med:()=>medForm(),doc:()=>docForm(),meal:()=>mealForm(S.hd),work:()=>workForm({date:S.hd}),meas:()=>measForm()})[k]()};
 let pour;
